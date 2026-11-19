@@ -5,18 +5,25 @@ import path from 'node:path';
 describe('PayrollPrintStyles - AGENTS.md Print & Report Printing Rules Verification', () => {
   const payrollPrintCssPath = path.resolve(__dirname, 'PayrollPrint.css');
   const printCssPath = path.resolve(__dirname, '../styles/print.css');
+  const a4PrintCssPath = path.resolve(__dirname, '../styles/a4-print.css');
 
   const payrollPrintCss = fs.readFileSync(payrollPrintCssPath, 'utf8');
   const printCss = fs.readFileSync(printCssPath, 'utf8');
+  const a4PrintCss = fs.readFileSync(a4PrintCssPath, 'utf8');
 
-  it('asserts print.css still contains the original global @page A5 landscape line and new payroll pages', () => {
+  it('asserts print.css contains the global @page A5 landscape line, and a4-print.css contains the named A4 pages', () => {
     expect(printCss).toContain('size: A5 landscape;');
-    expect(printCss).toContain('@page payroll-slip');
-    expect(printCss).toContain('size: A4 portrait;');
-    expect(printCss).toContain('margin: 10mm;');
-    expect(printCss).toContain('@page payroll-report');
-    expect(printCss).toContain('size: A4 landscape;');
+    expect(printCss).not.toContain('@page payroll-slip');
+    expect(printCss).not.toContain('@page payroll-report');
     expect(printCss).toContain('body.printing-payroll');
+
+    // Named A4 pages now live in a4-print.css per Step 1
+    expect(a4PrintCss).toContain('@page a4-portrait');
+    expect(a4PrintCss).toContain('size: A4 portrait;');
+    expect(a4PrintCss).toContain('margin: 12mm 15mm;');
+    expect(a4PrintCss).toContain('@page a4-landscape');
+    expect(a4PrintCss).toContain('size: A4 landscape;');
+    expect(a4PrintCss).toContain('margin: 12mm 15mm;');
   });
 
   it('asserts all printable rules in PayrollPrint.css follow AGENTS.md black and white rules', () => {
@@ -122,9 +129,11 @@ describe('PayrollPrintStyles - AGENTS.md Print & Report Printing Rules Verificat
     }
   });
 
-  it('asserts page properties are set for named pages on container classes', () => {
-    expect(payrollPrintCss).toMatch(/\.payroll-slip-container\s*\{[^}]*page:\s*payroll-slip/);
-    expect(payrollPrintCss).toMatch(/\.payroll-report-container\s*\{[^}]*page:\s*payroll-report/);
+  it('asserts page properties are set for named pages in a4-print.css and container classes', () => {
+    expect(a4PrintCss).toMatch(/\.a4-sheet--portrait\s*\{[^}]*page:\s*a4-portrait/);
+    expect(a4PrintCss).toMatch(/\.a4-sheet--landscape\s*\{[^}]*page:\s*a4-landscape/);
+    expect(payrollPrintCss).not.toContain('page: payroll-slip');
+    expect(payrollPrintCss).not.toContain('page: payroll-report');
   });
 
   it('asserts print.css contains scoped print isolation rules for payroll printing (Stage 6f)', () => {
@@ -142,10 +151,12 @@ describe('PayrollPrintStyles - AGENTS.md Print & Report Printing Rules Verificat
     expect(printCss).toContain('display: table !important');
     expect(printCss).toContain('border-color: #bdbdbd !important');
 
-    // Must still contain the original global @page A5 landscape and named payroll pages
+    // Must still contain the original global @page A5 landscape
     expect(printCss).toContain('@page {');
     expect(printCss).toContain('size: A5 landscape;');
-    expect(printCss).toContain('@page payroll-slip');
-    expect(printCss).toContain('@page payroll-report');
+
+    // Named A4 pages live in a4-print.css
+    expect(a4PrintCss).toContain('@page a4-portrait');
+    expect(a4PrintCss).toContain('@page a4-landscape');
   });
 });

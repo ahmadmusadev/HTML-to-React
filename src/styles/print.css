@@ -157,17 +157,6 @@
   }
 }
 
-/* --- Named Page Definitions for Payroll Printing per AGENTS.md --- */
-@page payroll-slip {
-  size: A4 portrait;
-  margin: 10mm;
-}
-
-@page payroll-report {
-  size: A4 landscape;
-  margin: 10mm;
-}
-
 @media print {
   /* Scoped rules for body.printing-payroll: hide the app and show print portal */
   body.printing-payroll #root,

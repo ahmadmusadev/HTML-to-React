@@ -223,14 +223,14 @@ export default function PayrollPrint({
         <div className="payroll-print-document" dir="rtl">
           {/* View: Single Salary Slip */}
           {targetType === 'slip' && singleSlipData && (
-            <div className="payroll-slip-container">
+            <div className="a4-sheet a4-sheet--portrait payroll-slip-container">
               {/* Header */}
               <div className="payroll-slip-header">
                 {singleSlipData.madrasa_name && (
-                  <div className="payroll-slip-madrasa">{singleSlipData.madrasa_name}</div>
+                  <div className="payroll-slip-madrasa a4-title">{singleSlipData.madrasa_name}</div>
                 )}
-                <div className="payroll-slip-title">{singleSlipData.title_urdu}</div>
-                <div className="payroll-slip-subtitle">
+                <div className="payroll-slip-title a4-heading">{singleSlipData.title_urdu}</div>
+                <div className="payroll-slip-subtitle a4-meta">
                   <span>{singleSlipData.month_label}</span>
                 </div>
               </div>
@@ -247,63 +247,58 @@ export default function PayrollPrint({
                 </div>
               </div>
 
-              {/* Attendance & Time Grid */}
-              <div className="payroll-slip-columns-grid">
-                <div className="payroll-slip-box">
-                  <div className="payroll-slip-box-title">
-                    {singleSlipData.attendance_section_title}
-                  </div>
-                  <table className="payroll-slip-mini-table">
-                    <tbody>
-                      <tr>
-                        <td>کل ایام کار</td>
-                        <td>{singleSlipData.working_days}</td>
-                        <td>قابل ادائیگی ایام</td>
-                        <td>{singleSlipData.payable_days}</td>
-                      </tr>
-                      <tr>
-                        <td>حاضر ایام</td>
-                        <td>{singleSlipData.present_days}</td>
-                        <td>غیر حاضر ایام</td>
-                        <td>{singleSlipData.absent_days}</td>
-                      </tr>
-                      <tr>
-                        <td>کل رخصت</td>
-                        <td>{singleSlipData.leave_days_taken}</td>
-                        <td>باقی رخصت</td>
-                        <td>{singleSlipData.leave_balance_after}</td>
-                      </tr>
-                      <tr>
-                        <td>بامعاوضہ رخصت</td>
-                        <td>{singleSlipData.paid_leave_days}</td>
-                        <td>بلا معاوضہ رخصت</td>
-                        <td>{singleSlipData.unpaid_leave_days}</td>
-                      </tr>
-                    </tbody>
-                  </table>
+              {/* Attendance Box (Full Width) */}
+              <div className="payroll-slip-box">
+                <div className="payroll-slip-box-title">
+                  {singleSlipData.attendance_section_title}
                 </div>
+                <table className="a4-table payroll-slip-mini-table">
+                  <tbody>
+                    <tr>
+                      <td>کل ایام کار</td>
+                      <td>{singleSlipData.working_days}</td>
+                      <td>قابل ادائیگی ایام</td>
+                      <td>{singleSlipData.payable_days}</td>
+                    </tr>
+                    <tr>
+                      <td>حاضر ایام</td>
+                      <td>{singleSlipData.present_days}</td>
+                      <td>غیر حاضر ایام</td>
+                      <td>{singleSlipData.absent_days}</td>
+                    </tr>
+                    <tr>
+                      <td>کل رخصت</td>
+                      <td>{singleSlipData.leave_days_taken}</td>
+                      <td>باقی رخصت</td>
+                      <td>{singleSlipData.leave_balance_after}</td>
+                    </tr>
+                    <tr>
+                      <td>بامعاوضہ رخصت</td>
+                      <td>{singleSlipData.paid_leave_days}</td>
+                      <td>بلا معاوضہ رخصت</td>
+                      <td>{singleSlipData.unpaid_leave_days}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
 
-                <div className="payroll-slip-box">
-                  <div className="payroll-slip-box-title">
-                    {singleSlipData.time_section_title}
-                  </div>
-                  <table className="payroll-slip-mini-table">
-                    <tbody>
-                      <tr>
-                        <td>یومیہ ڈیوٹی</td>
-                        <td>{singleSlipData.shift_minutes} منٹ</td>
-                      </tr>
-                      <tr>
-                        <td>{singleSlipData.late_minutes_label_urdu}</td>
-                        <td>{singleSlipData.late_minutes_charged} منٹ</td>
-                      </tr>
-                      <tr>
-                        <td>{singleSlipData.early_minutes_label_urdu}</td>
-                        <td>{singleSlipData.early_minutes_charged} منٹ</td>
-                      </tr>
-                    </tbody>
-                  </table>
+              {/* Time Box (Full Width) */}
+              <div className="payroll-slip-box">
+                <div className="payroll-slip-box-title">
+                  {singleSlipData.time_section_title}
                 </div>
+                <table className="a4-table payroll-slip-mini-table">
+                  <tbody>
+                    <tr>
+                      <td>یومیہ ڈیوٹی</td>
+                      <td>{singleSlipData.shift_minutes} منٹ</td>
+                      <td>{singleSlipData.late_minutes_label_urdu}</td>
+                      <td>{singleSlipData.late_minutes_charged} منٹ</td>
+                      <td>{singleSlipData.early_minutes_label_urdu}</td>
+                      <td>{singleSlipData.early_minutes_charged} منٹ</td>
+                    </tr>
+                  </tbody>
+                </table>
               </div>
 
               {/* Earnings & Deductions Tables */}
@@ -311,7 +306,7 @@ export default function PayrollPrint({
                 <div className="payroll-slip-box-title">آمدنی و کٹوتیاں</div>
                 <div className="payroll-slip-columns-grid">
                   {/* Earnings */}
-                  <table className="payroll-slip-table">
+                  <table className="a4-table payroll-slip-table">
                     <thead>
                       <tr>
                         <th colSpan="2">{singleSlipData.earnings_section_title}</th>
@@ -342,7 +337,7 @@ export default function PayrollPrint({
                   </table>
 
                   {/* Deductions */}
-                  <table className="payroll-slip-table">
+                  <table className="a4-table payroll-slip-table">
                     <thead>
                       <tr>
                         <th colSpan="2">{singleSlipData.deductions_section_title}</th>
@@ -441,18 +436,18 @@ export default function PayrollPrint({
 
           {/* View: Monthly Payroll Report */}
           {targetType === 'report' && reportData && (
-            <div className="payroll-report-container">
+            <div className="a4-sheet a4-sheet--landscape payroll-report-container">
               {/* Header */}
               <div className="payroll-report-header">
-                {madrasaName && <div className="payroll-report-madrasa">{madrasaName}</div>}
-                <div className="payroll-report-title">ماہانہ پے رول رپورٹ</div>
-                <div className="payroll-report-month">
+                {madrasaName && <div className="payroll-report-madrasa a4-title">{madrasaName}</div>}
+                <div className="payroll-report-title a4-heading">ماہانہ پے رول رپورٹ</div>
+                <div className="payroll-report-month a4-meta">
                   {monthLabelUrdu(run?.month_date || run?.month || '')}
                 </div>
               </div>
 
               {/* Table */}
-              <table className="payroll-report-table">
+              <table className="a4-table a4-table--dense payroll-report-table">
                 <thead>
                   <tr>
                     <th>کوڈ</th>
@@ -461,7 +456,7 @@ export default function PayrollPrint({
                     <th>حاضر</th>
                     <th>غیر حاضر</th>
                     <th>رخصت</th>
-                    <th>غیر حاضری و رخصت کٹوتی</th>
+                    <th>حاضری و رخصت کٹوتی</th>
                     <th>اوقات کٹوتی</th>
                     <th>بونس</th>
                     <th>پیشگی و دیگر کٹوتی</th>
