@@ -240,6 +240,21 @@
     display: table-cell !important;
     border-color: #bdbdbd !important;
   }
+
+  /* Neutralize background gradients and fixed pseudo-elements (e.g. index.css:53 body::before) for pure white A4 print */
+  body.printing-payroll::before,
+  body.printing-payroll::after,
+  body.printing-payroll #print-portal-root::before,
+  body.printing-payroll #print-portal-root::after {
+    display: none !important;
+    content: none !important;
+    background-image: none !important;
+  }
+
+  body.printing-payroll,
+  body.printing-payroll #print-portal-root {
+    background-image: none !important;
+  }
 }
 
 

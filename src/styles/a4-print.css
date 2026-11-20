@@ -23,17 +23,6 @@
   --a4-dense-pad-x: 3px;
 }
 
-/* Note: CSS variables (var()) are not supported inside @page rules in browser print engines */
-@page a4-portrait {
-  size: A4 portrait;
-  margin: 12mm 15mm;
-}
-
-@page a4-landscape {
-  size: A4 landscape;
-  margin: 12mm 15mm;
-}
-
 /* --- Shared A4 Sheet Containers --- */
 .a4-sheet {
   background: #ffffff;
@@ -47,12 +36,18 @@
   padding: 0;
 }
 
+/* Orientation hooks (actual @page styling is dynamically injected via applyPrintPage in printPage.js) */
 .a4-sheet--portrait {
-  page: a4-portrait;
+  width: 100%;
 }
 
 .a4-sheet--landscape {
-  page: a4-landscape;
+  width: 100%;
+}
+
+/* Number / Amount formatting: prevent wrapping or clipping of numeric figures */
+.a4-num {
+  white-space: nowrap !important;
 }
 
 /* --- Shared Typography & Structure --- */
@@ -96,6 +91,7 @@
   width: 100%;
   min-width: 0;
   max-width: 100%;
+  table-layout: auto;
   border-collapse: collapse;
   font-size: var(--a4-td);
   line-height: var(--a4-line);
@@ -110,6 +106,8 @@
   background: transparent;
   text-align: right;
   color: #000000;
+  overflow: visible;
+  text-overflow: clip;
 }
 
 .a4-table td {
@@ -119,6 +117,8 @@
   background: transparent;
   text-align: right;
   color: #000000;
+  overflow: visible;
+  text-overflow: clip;
 }
 
 .a4-table thead {
@@ -169,6 +169,7 @@
     width: 100% !important;
     min-width: 0 !important;
     max-width: 100% !important;
+    table-layout: auto !important;
     display: table !important;
   }
 
@@ -194,5 +195,12 @@
   #print-portal-root .a4-sheet td {
     display: table-cell !important;
     border-color: #bdbdbd !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    max-width: none !important;
+  }
+
+  #print-portal-root .a4-sheet .a4-num {
+    white-space: nowrap !important;
   }
 }

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
+import { applyPrintPage } from '../utils/printPage';
 
 describe('A4PrintStandard - Shared A4 Foundation & Specifications', () => {
   const a4PrintCssPath = path.resolve(__dirname, 'a4-print.css');
@@ -9,18 +10,26 @@ describe('A4PrintStandard - Shared A4 Foundation & Specifications', () => {
   const a4PrintCss = fs.readFileSync(a4PrintCssPath, 'utf8');
   const payrollPrintCss = fs.readFileSync(payrollPrintCssPath, 'utf8');
 
-  it('asserts both named pages exist with size A4 and margin 12mm 15mm', () => {
-    // a4-portrait named page
-    expect(a4PrintCss).toMatch(/@page\s+a4-portrait\s*\{[^}]*size:\s*A4\s+portrait;[^}]*margin:\s*12mm\s+15mm;/);
+  it('asserts no named pages or page: declarations exist in a4-print.css (dynamic injection replaces them)', () => {
+    expect(a4PrintCss).not.toContain('@page a4-portrait');
+    expect(a4PrintCss).not.toContain('@page a4-landscape');
+    expect(a4PrintCss).not.toMatch(/\bpage:\s*a4-/);
+  });
 
-    // a4-landscape named page
-    expect(a4PrintCss).toMatch(/@page\s+a4-landscape\s*\{[^}]*size:\s*A4\s+landscape;[^}]*margin:\s*12mm\s+15mm;/);
+  it('asserts applyPrintPage injects size A4 and margin 12mm 15mm for both portrait and landscape', () => {
+    const cleanupPortrait = applyPrintPage('portrait');
+    const portraitEl = document.querySelector('style[data-print-page="a4-portrait"]');
+    expect(portraitEl?.textContent).toBe('@page { size: A4 portrait; margin: 12mm 15mm; }');
+    cleanupPortrait();
+
+    const cleanupLandscape = applyPrintPage('landscape');
+    const landscapeEl = document.querySelector('style[data-print-page="a4-landscape"]');
+    expect(landscapeEl?.textContent).toBe('@page { size: A4 landscape; margin: 12mm 15mm; }');
+    cleanupLandscape();
   });
 
   it('asserts no margin: 0 appears in a4-print.css', () => {
-    // Specifically test that @page margin is not 0
     expect(a4PrintCss).not.toMatch(/@page[^{]*\{[^}]*margin:\s*0/i);
-    // And no page-level zero margin rule
     expect(a4PrintCss).not.toMatch(/margin:\s*0\s*;?\s*\}\s*$/m);
   });
 
@@ -90,10 +99,12 @@ describe('A4PrintStandard - Shared A4 Foundation & Specifications', () => {
   });
 
   it('asserts PayrollPrint.css contains no @page and uses the a4 classes/variables', () => {
-    // Must NOT contain @page
     expect(payrollPrintCss).not.toContain('@page');
-
-    // Must use a4 classes or custom properties
     expect(payrollPrintCss).toMatch(/var\(--a4-|a4-sheet|a4-table|a4-title|a4-heading|a4-meta/);
+  });
+
+  it('asserts a4-print.css contains text-overflow: clip override and does NOT contain ellipsis', () => {
+    expect(a4PrintCss).toContain('text-overflow: clip !important');
+    expect(a4PrintCss).not.toContain('ellipsis');
   });
 });
