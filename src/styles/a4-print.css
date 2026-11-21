@@ -24,7 +24,7 @@
 }
 
 /* --- Shared A4 Sheet Containers --- */
-.a4-sheet {
+.print-a4-sheet {
   background: #ffffff;
   color: #000000;
   direction: rtl;
@@ -37,21 +37,21 @@
 }
 
 /* Orientation hooks (actual @page styling is dynamically injected via applyPrintPage in printPage.js) */
-.a4-sheet--portrait {
+.print-a4-sheet--portrait {
   width: 100%;
 }
 
-.a4-sheet--landscape {
+.print-a4-sheet--landscape {
   width: 100%;
 }
 
 /* Number / Amount formatting: prevent wrapping or clipping of numeric figures */
-.a4-num {
+.print-a4-num {
   white-space: nowrap !important;
 }
 
 /* --- Shared Typography & Structure --- */
-.a4-title {
+.print-a4-title {
   font-size: var(--a4-title);
   font-weight: 800;
   line-height: 1.25;
@@ -60,7 +60,7 @@
   color: #000000;
 }
 
-.a4-heading {
+.print-a4-heading {
   font-size: var(--a4-heading);
   font-weight: 700;
   line-height: 1.3;
@@ -68,17 +68,17 @@
   color: #000000;
 }
 
-.a4-meta {
+.print-a4-meta {
   font-size: var(--a4-meta);
   line-height: var(--a4-line);
   color: #000000;
 }
 
-.a4-section {
+.print-a4-section {
   margin-bottom: 8px;
 }
 
-.a4-signatures {
+.print-a4-signatures {
   display: flex;
   justify-content: space-between;
   margin-top: 16px;
@@ -87,7 +87,7 @@
 }
 
 /* --- Shared Tables: Standard Tier --- */
-.a4-table {
+.print-a4-table {
   width: 100%;
   min-width: 0;
   max-width: 100%;
@@ -98,7 +98,7 @@
   background: transparent;
 }
 
-.a4-table th {
+.print-a4-table th {
   font-size: var(--a4-th);
   font-weight: 700;
   padding: var(--a4-pad-y) var(--a4-pad-x);
@@ -110,7 +110,7 @@
   text-overflow: clip;
 }
 
-.a4-table td {
+.print-a4-table td {
   font-size: var(--a4-td);
   padding: var(--a4-pad-y) var(--a4-pad-x);
   border: 1px solid #bdbdbd;
@@ -121,35 +121,35 @@
   text-overflow: clip;
 }
 
-.a4-table thead {
+.print-a4-table thead {
   display: table-header-group;
 }
 
-.a4-table tr {
+.print-a4-table tr {
   break-inside: avoid;
   page-break-inside: avoid;
 }
 
 /* --- Shared Tables: Dense Tier --- */
-.a4-table--dense {
+.print-a4-table--dense {
   font-size: var(--a4-dense-td);
   line-height: var(--a4-dense-line);
 }
 
-.a4-table--dense th {
+.print-a4-table--dense th {
   font-size: var(--a4-dense-th);
   padding: var(--a4-dense-pad-y) var(--a4-dense-pad-x);
 }
 
-.a4-table--dense td {
+.print-a4-table--dense td {
   font-size: var(--a4-dense-td);
   padding: var(--a4-dense-pad-y) var(--a4-dense-pad-x);
 }
 
 /* --- Print Isolation per AGENTS.md --- */
 @media print {
-  #print-portal-root .a4-sheet,
-  #print-portal-root .a4-sheet * {
+  #print-portal-root .print-a4-sheet,
+  #print-portal-root .print-a4-sheet * {
     background: transparent !important;
     background-color: transparent !important;
     background-image: none !important;
@@ -160,12 +160,12 @@
     opacity: 1 !important;
   }
 
-  #print-portal-root .a4-sheet {
+  #print-portal-root .print-a4-sheet {
     background: #ffffff !important;
     background-color: #ffffff !important;
   }
 
-  #print-portal-root .a4-sheet table {
+  #print-portal-root .print-a4-sheet table {
     width: 100% !important;
     min-width: 0 !important;
     max-width: 100% !important;
@@ -173,26 +173,26 @@
     display: table !important;
   }
 
-  #print-portal-root .a4-sheet thead {
+  #print-portal-root .print-a4-sheet thead {
     display: table-header-group !important;
   }
 
-  #print-portal-root .a4-sheet tbody {
+  #print-portal-root .print-a4-sheet tbody {
     display: table-row-group !important;
   }
 
-  #print-portal-root .a4-sheet tfoot {
+  #print-portal-root .print-a4-sheet tfoot {
     display: table-footer-group !important;
   }
 
-  #print-portal-root .a4-sheet tr {
+  #print-portal-root .print-a4-sheet tr {
     display: table-row !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
   }
 
-  #print-portal-root .a4-sheet th,
-  #print-portal-root .a4-sheet td {
+  #print-portal-root .print-a4-sheet th,
+  #print-portal-root .print-a4-sheet td {
     display: table-cell !important;
     border-color: #bdbdbd !important;
     overflow: visible !important;
@@ -200,7 +200,7 @@
     max-width: none !important;
   }
 
-  #print-portal-root .a4-sheet .a4-num {
+  #print-portal-root .print-a4-sheet .print-a4-num {
     white-space: nowrap !important;
   }
 }

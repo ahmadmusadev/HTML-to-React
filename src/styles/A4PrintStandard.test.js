@@ -98,13 +98,32 @@ describe('A4PrintStandard - Shared A4 Foundation & Specifications', () => {
     }
   });
 
-  it('asserts PayrollPrint.css contains no @page and uses the a4 classes/variables', () => {
+  it('asserts PayrollPrint.css contains no @page and uses the print-a4 classes/variables', () => {
     expect(payrollPrintCss).not.toContain('@page');
-    expect(payrollPrintCss).toMatch(/var\(--a4-|a4-sheet|a4-table|a4-title|a4-heading|a4-meta/);
+    expect(payrollPrintCss).toMatch(/var\(--a4-|print-a4-sheet|print-a4-table|print-a4-title|print-a4-heading|print-a4-meta/);
   });
 
   it('asserts a4-print.css contains text-overflow: clip override and does NOT contain ellipsis', () => {
     expect(a4PrintCss).toContain('text-overflow: clip !important');
     expect(a4PrintCss).not.toContain('ellipsis');
+  });
+
+  it('asserts shared classes in a4-print.css use the print-a4- prefix and avoid collision with Admissions .a4-table', () => {
+    expect(a4PrintCss).toContain('.print-a4-sheet');
+    expect(a4PrintCss).toContain('.print-a4-sheet--portrait');
+    expect(a4PrintCss).toContain('.print-a4-sheet--landscape');
+    expect(a4PrintCss).toContain('.print-a4-title');
+    expect(a4PrintCss).toContain('.print-a4-heading');
+    expect(a4PrintCss).toContain('.print-a4-meta');
+    expect(a4PrintCss).toContain('.print-a4-section');
+    expect(a4PrintCss).toContain('.print-a4-signatures');
+    expect(a4PrintCss).toContain('.print-a4-table');
+    expect(a4PrintCss).toContain('.print-a4-table--dense');
+    expect(a4PrintCss).toContain('.print-a4-num');
+
+    // Unprefixed classes must NOT be declared in a4-print.css
+    expect(a4PrintCss).not.toMatch(/^\.a4-table\b/m);
+    expect(a4PrintCss).not.toMatch(/^\.a4-sheet\b/m);
+    expect(a4PrintCss).not.toMatch(/^\.a4-num\b/m);
   });
 });

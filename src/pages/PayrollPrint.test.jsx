@@ -611,4 +611,93 @@ describe('PayrollPrint Component - Stage 6b Printable Slips & Reports', () => {
     expect(screen.queryByText('تمام سلپس')).not.toBeInTheDocument();
     expect(screen.queryByText('سلپ')).not.toBeInTheDocument();
   });
+
+  // Stage A4-3 Tests: "کل آمدنی" and hiding empty "عہدہ / شعبہ"
+  it('displays correct "کل آمدنی" in salary slip matching base pay + bonus + encashment', async () => {
+    mockRole = 'admin';
+    const rowWith12k = {
+      id: 'item-12k',
+      staff_id: 'staff-1',
+      base_salary: 12000,
+      working_days_in_month: 30,
+      payable_working_days: 30,
+      present_days: 30,
+      absent_days: 0,
+      leave_days_taken: 0,
+      paid_leave_days: 0,
+      unpaid_leave_days: 0,
+      absence_deduction: 0,
+      unpaid_leave_deduction: 0,
+      time_deduction: 0,
+      bonus: 0,
+      leave_encashment_amount: 0,
+      net_salary: 12000
+    };
+
+    render(
+      <PayrollPrint
+        run={runFixture}
+        rows={[rowWith12k]}
+        staffList={staffListFixture}
+        madrasaName="جامعہ دارالعلوم"
+        target={{ type: 'slip', staffId: 'staff-1' }}
+        onClose={vi.fn()}
+      />
+    );
+
+    const portalRoot = document.getElementById('print-portal-root');
+    expect(portalRoot).not.toBeNull();
+
+    // Verify "کل آمدنی" row shows 12,000 روپے (not 0 روپے)
+    const totalEarningsLabel = screen.getByText('کل آمدنی');
+    expect(totalEarningsLabel).toBeInTheDocument();
+    const tr = totalEarningsLabel.closest('tr');
+    expect(tr?.textContent).toContain('12,000 روپے');
+  });
+
+  it('hides "عہدہ:" and "شعبہ:" in staff meta strip when empty, and shows them when populated', async () => {
+    mockRole = 'admin';
+    // Case A: Empty designation and department (default in staffListFixture)
+    const { unmount } = render(
+      <PayrollPrint
+        run={runFixture}
+        rows={rowsFixture}
+        staffList={staffListFixture}
+        madrasaName="جامعہ دارالعلوم"
+        target={{ type: 'slip', staffId: 'staff-1' }}
+        onClose={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByText('عہدہ:')).not.toBeInTheDocument();
+    expect(screen.queryByText('شعبہ:')).not.toBeInTheDocument();
+    unmount();
+
+    // Case B: Populated designation and department
+    const staffWithMeta = [
+      {
+        id: 'staff-1',
+        staff_code: '1',
+        name: 'قاری محمد احمد',
+        designation: 'مدرس حفظ و تجوید',
+        department: 'حفظ'
+      }
+    ];
+
+    render(
+      <PayrollPrint
+        run={runFixture}
+        rows={rowsFixture}
+        staffList={staffWithMeta}
+        madrasaName="جامعہ دارالعلوم"
+        target={{ type: 'slip', staffId: 'staff-1' }}
+        onClose={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('عہدہ:')).toBeInTheDocument();
+    expect(screen.getByText('مدرس حفظ و تجوید')).toBeInTheDocument();
+    expect(screen.getByText('شعبہ:')).toBeInTheDocument();
+    expect(screen.getByText('حفظ')).toBeInTheDocument();
+  });
 });

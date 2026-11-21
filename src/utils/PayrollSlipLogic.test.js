@@ -532,4 +532,88 @@ describe('PayrollSlipLogic Pure Utility', () => {
       expect(report.inconsistent_staff_names).toEqual([]);
     });
   });
+
+  describe('buildSlipData gross_earnings & staff designation/department (Stage A4-3)', () => {
+    const runFixture = { id: 'run-1', month_date: '2026-07-01', status: 'finalized' };
+    const madrasaName = 'جامعہ دارالعلوم';
+
+    it('calculates gross_earnings with no extras as exactly 12,000 when base pay is 12,000', () => {
+      const row = {
+        id: 'item-10',
+        staff_id: 'staff-10',
+        base_salary: 12000,
+        working_days_in_month: 30,
+        payable_working_days: 30,
+        bonus: 0,
+        leave_encashment_amount: 0,
+        net_salary: 12000
+      };
+      const staff = { id: 'staff-10', name: 'استاذ احمد', staff_code: '10' };
+      const slip = buildSlipData(row, staff, runFixture, madrasaName);
+
+      expect(slip.base_salary).toBe(12000);
+      expect(slip.base_pay_display).toBe(12000);
+      expect(slip.gross_earnings).toBe(12000);
+    });
+
+    it('calculates gross_earnings with bonus (12,000 base + 2,500 bonus = 14,500)', () => {
+      const row = {
+        id: 'item-11',
+        staff_id: 'staff-11',
+        base_salary: 12000,
+        working_days_in_month: 30,
+        payable_working_days: 30,
+        bonus: 2500,
+        leave_encashment_amount: 0,
+        net_salary: 14500
+      };
+      const staff = { id: 'staff-11', name: 'استاذ بلال', staff_code: '11' };
+      const slip = buildSlipData(row, staff, runFixture, madrasaName);
+
+      expect(slip.base_pay_display).toBe(12000);
+      expect(slip.bonus).toBe(2500);
+      expect(slip.gross_earnings).toBe(14500);
+    });
+
+    it('calculates gross_earnings with leave encashment (12,000 base + 1,600 encashment = 13,600)', () => {
+      const row = {
+        id: 'item-12',
+        staff_id: 'staff-12',
+        base_salary: 12000,
+        working_days_in_month: 30,
+        payable_working_days: 30,
+        leave_encashment_days: 4,
+        leave_encashment_amount: 1600,
+        bonus: 0,
+        net_salary: 13600
+      };
+      const staff = { id: 'staff-12', name: 'استاذ عثمان', staff_code: '12' };
+      const slip = buildSlipData(row, staff, runFixture, madrasaName);
+
+      expect(slip.base_pay_display).toBe(12000);
+      expect(slip.leave_encashment_amount).toBe(1600);
+      expect(slip.gross_earnings).toBe(13600);
+    });
+
+    it('maps staff designation and department when present, or empty string when missing', () => {
+      const row = {
+        base_salary: 12000,
+        working_days_in_month: 30,
+        payable_working_days: 30
+      };
+      const staffWithMeta = {
+        name: 'استاذ قاسم',
+        designation: 'مدرس حفظ',
+        department: 'حفظ'
+      };
+      const slipWithMeta = buildSlipData(row, staffWithMeta, runFixture, madrasaName);
+      expect(slipWithMeta.designation).toBe('مدرس حفظ');
+      expect(slipWithMeta.department).toBe('حفظ');
+
+      const staffWithoutMeta = { name: 'استاذ قاسم' };
+      const slipWithoutMeta = buildSlipData(row, staffWithoutMeta, runFixture, madrasaName);
+      expect(slipWithoutMeta.designation).toBe('');
+      expect(slipWithoutMeta.department).toBe('');
+    });
+  });
 });
