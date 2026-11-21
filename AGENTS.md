@@ -271,3 +271,50 @@ After completing ANY new feature, update, or fix:
    Only deploy / merge after user says: "OK, deploy it"
 
 Do NOT skip local testing.
+
+
+## A4 Print Standard (every print, report and sheet EXCEPT Fee Print)
+
+Reference implementation: src/pages/PayrollPrint.jsx and PayrollPrint.css. Shared files:
+src/styles/a4-print.css and src/utils/printPage.js.
+
+1. Page setup (mandatory): do NOT use named @page rules or the CSS `page:` property (Chrome ignored them
+   here and the global A5 landscape rule in print.css won). Call applyPrintPage('portrait' | 'landscape')
+   from src/utils/printPage.js inside the same requestAnimationFrame callback, immediately before adding
+   the printing-<feature> body class and calling window.print(). Run the returned cleanup everywhere the
+   body class is removed (afterprint, close button, Escape, effect cleanup, unmount). It injects
+   `@page { size: A4 ...; margin: 12mm 15mm; }` as the last element of <head>, which overrides the global
+   A5 rule. NEVER edit or remove the global @page A5 landscape rule or any Fee rule in print.css.
+2. Margins: 15 mm left and right, 12 mm top and bottom. Never 0 and never smaller.
+3. Type scale (equal to the Fee receipt's printed text): use the variables in a4-print.css, pt units only.
+   Standard tier: title 20pt (800), heading 16pt, table header 14pt, table cell 13.5pt, meta/footer 12pt,
+   line-height 1.35 (never below 1.3; Nastaliq needs it). Dense tier (wide landscape tables): header
+   11pt, cell 10.5pt, line-height 1.3. Nothing in any print may be smaller than 10pt.
+4. Compact rows: cell padding 2px 6px (dense 1.5px 3px). No min-height, no spacer blocks, no decorative
+   gaps. Goal: the fewest pages at this text size.
+5. Structure: wrap the document in .print-a4-sheet plus .print-a4-sheet--portrait or --landscape; tables
+   use .print-a4-table (plus .print-a4-table--dense); every amount or number cell gets .print-a4-num
+   (never wrapped, never clipped: no ellipsis, no overflow hidden). The table header repeats on every
+   page, rows never split across pages, the signature block stays together. Shared class names carry the
+   print-a4- prefix because generic names such as .a4-table collide with Admissions.css.
+6. Colour: pure white page, black text, 1px light-gray (#bdbdbd) borders only. No fills, gradients,
+   shadows, print-color-adjust or theme colours. Screen decoration (for example the body::before texture
+   in index.css) and the dark-mode, Entry and Admissions table rules are neutralized by the isolation
+   rules (a4-print.css plus a body.printing-<feature> block in print.css): add such a block for every new
+   feature class, additive only.
+7. Print path: render through <PrintPortal>; add and always remove the printing-<feature> class on
+   document.body; use StrictMode-safe print-once logic (marker set inside the animation frame, keyed per
+   target); show an on-screen toast with a close button and support Escape; apply role checks the feature
+   needs.
+8. Language and fonts: Urdu-only labels; use the app's font stack ('Alvi Nastaleeq' first).
+9. The browser's own header/footer (date, title, URL) cannot be removed by CSS: users untick
+   "Headers and footers" in the Chrome print dialog.
+10. Automated guards: add every new print stylesheet to src/styles/A4PrintStandard.test.js (no margin 0,
+    no print-color-adjust, minimum font sizes, white/transparent backgrounds, no ellipsis). Tests cannot
+    prove the paper output.
+11. Acceptance (required before any print is called done): save as PDF with Paper size A4, Margins
+    Default, Headers and footers off, Background graphics off, then check: page size 595x842 pt (portrait)
+    or 842x595 pt (landscape), margins about 15 mm left/right and 12 mm top, every amount printed in
+    full, expected page count, and owner approval of the PDF.
+12. Fee Print is exempt: never touch Fees.jsx, Fees.css, FeeReceiptModal.jsx or the Fee rules in print.css;
+    the global A5 landscape @page stays for it.
