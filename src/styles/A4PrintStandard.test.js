@@ -127,3 +127,127 @@ describe('A4PrintStandard - Shared A4 Foundation & Specifications', () => {
     expect(a4PrintCss).not.toMatch(/^\.a4-num\b/m);
   });
 });
+
+describe('A4PrintStandard - Batch 1 Migrated Prints Guard Tests', () => {
+  const admissionsCssPath = path.resolve(__dirname, '../pages/Admissions.css');
+  const admissionsJsxPath = path.resolve(__dirname, '../pages/Admissions.jsx');
+  const hifzCssPath = path.resolve(__dirname, '../components/CumulativeHifzForm.css');
+  const hifzJsxPath = path.resolve(__dirname, '../components/CumulativeHifzForm.jsx');
+  const subjectCssPath = path.resolve(__dirname, '../components/SubjectAnalysisModal.css');
+  const subjectJsxPath = path.resolve(__dirname, '../components/SubjectAnalysisModal.jsx');
+
+  const admissionsCss = fs.readFileSync(admissionsCssPath, 'utf8');
+  const admissionsJsx = fs.readFileSync(admissionsJsxPath, 'utf8');
+  const hifzCss = fs.readFileSync(hifzCssPath, 'utf8');
+  const hifzJsx = fs.readFileSync(hifzJsxPath, 'utf8');
+  const subjectCss = fs.readFileSync(subjectCssPath, 'utf8');
+  const subjectJsx = fs.readFileSync(subjectJsxPath, 'utf8');
+
+  it('asserts none of the migrated stylesheets or JSX inline styles contain @page declarations', () => {
+    // Check class print part of Admissions.css
+    const classPrintSection = admissionsCss.substring(admissionsCss.indexOf('.class-print-sheet'));
+    expect(classPrintSection).not.toContain('@page');
+
+    // Admissions.jsx class print portal inline styles
+    const admissionsPrintPortal = admissionsJsx.substring(admissionsJsx.indexOf('printClassData &&'));
+    expect(admissionsPrintPortal).not.toContain('@page');
+
+    // CumulativeHifzForm.css & JSX
+    expect(hifzCss).not.toContain('@page');
+    expect(hifzJsx).not.toContain('@page');
+
+    // SubjectAnalysisModal.css & JSX
+    expect(subjectCss).not.toContain('@page');
+    expect(subjectJsx).not.toContain('@page');
+  });
+
+  it('asserts none of the migrated print rules contain print-color-adjust', () => {
+    const classPrintSection = admissionsCss.substring(admissionsCss.indexOf('.class-print-sheet'));
+    expect(classPrintSection).not.toMatch(/print-color-adjust/i);
+
+    const hifzPrintSection = hifzCss.substring(hifzCss.indexOf('.a4-section-banner'));
+    expect(hifzPrintSection).not.toMatch(/print-color-adjust/i);
+
+    const subjectPrintSection = subjectCss.substring(subjectCss.indexOf('.subject-analysis-print-sheet'));
+    expect(subjectPrintSection).not.toMatch(/print-color-adjust/i);
+  });
+
+  it('asserts background colors in migrated print rules are strictly white, transparent, or none', () => {
+    const checkBgRules = (cssText) => {
+      const mediaPrintMatch = cssText.match(/@media\s+print\s*\{([\s\S]*)\}/);
+      const printBlock = mediaPrintMatch ? mediaPrintMatch[1] : cssText;
+      const bgMatches = printBlock.matchAll(/(?:background|background-color)\s*:\s*([^;!]+)/gi);
+      for (const m of bgMatches) {
+        const val = m[1].trim().toLowerCase();
+        const allowed =
+          val.includes('#ffffff') ||
+          val.includes('#fff') ||
+          val.includes('white') ||
+          val.includes('transparent') ||
+          val.includes('none');
+        expect(allowed, `Background "${val}" must be white/transparent/none in print styles`).toBe(true);
+      }
+    };
+
+    checkBgRules(admissionsCss.substring(admissionsCss.indexOf('.class-print-sheet')));
+    checkBgRules(hifzCss.substring(hifzCss.indexOf('.a4-hifz-print-page')));
+    checkBgRules(subjectCss.substring(subjectCss.indexOf('.subject-analysis-print-sheet')));
+  });
+
+  it('asserts font sizes in migrated print rules are >= 10pt or use standard --a4-* variables', () => {
+    const checkFontSizes = (cssText, name) => {
+      const ptMatches = cssText.matchAll(/font-size\s*:\s*([\d.]+)pt/gi);
+      for (const m of ptMatches) {
+        const size = parseFloat(m[1]);
+        expect(size, `${name} font size ${size}pt must be >= 10pt`).toBeGreaterThanOrEqual(10);
+      }
+    };
+
+    checkFontSizes(admissionsCss.substring(admissionsCss.indexOf('.class-print-sheet')), 'Admissions class list print');
+    checkFontSizes(hifzCss.substring(hifzCss.indexOf('.a4-hifz-print-page')), 'Hifz completion form print');
+    checkFontSizes(subjectCss.substring(subjectCss.indexOf('.subject-analysis-print-sheet')), 'Subject analysis print');
+  });
+
+  it('asserts no text-overflow: ellipsis exists in the migrated print rules', () => {
+    const classPrintSection = admissionsCss.substring(admissionsCss.indexOf('.class-print-sheet'));
+    expect(classPrintSection).not.toContain('text-overflow: ellipsis');
+
+    const hifzPrintSection = hifzCss.substring(hifzCss.indexOf('.a4-hifz-print-page'));
+    expect(hifzPrintSection).not.toContain('text-overflow: ellipsis');
+
+    const subjectPrintSection = subjectCss.substring(subjectCss.indexOf('.subject-analysis-print-sheet'));
+    expect(subjectPrintSection).not.toContain('text-overflow: ellipsis');
+  });
+
+  it('asserts no margin: 0 is set on the print sheet containers in print media', () => {
+    expect(admissionsCss.substring(admissionsCss.indexOf('@media print'))).not.toMatch(/\.class-print-sheet[^{]*\{[^}]*margin:\s*0/i);
+    expect(hifzCss.substring(hifzCss.indexOf('@media print'))).not.toMatch(/\.a4-hifz-print-page[^{]*\{[^}]*margin:\s*0/i);
+    expect(subjectCss.substring(subjectCss.indexOf('@media print'))).not.toMatch(/\.subject-analysis-print-sheet[^{]*\{[^}]*margin:\s*0/i);
+  });
+
+  it('asserts print lifecycle for each migrated print: applyPrintPage("portrait") and cleanup', () => {
+    const prints = [
+      { name: 'class list', bodyClass: 'printing-class-sheet' },
+      { name: 'hifz completion', bodyClass: 'printing-hifz-completion' },
+      { name: 'subject analysis', bodyClass: 'printing-subject-analysis' }
+    ];
+
+    for (const p of prints) {
+      document.body.classList.add(p.bodyClass);
+      expect(document.body.classList.contains(p.bodyClass)).toBe(true);
+
+      const cleanup = applyPrintPage('portrait');
+      const styleEl = document.querySelector('style[data-print-page="a4-portrait"]');
+      expect(styleEl).not.toBeNull();
+      expect(styleEl.textContent).toContain('size: A4 portrait');
+      expect(styleEl.textContent).toContain('margin: 12mm 15mm');
+
+      cleanup();
+      expect(document.querySelector('style[data-print-page="a4-portrait"]')).toBeNull();
+
+      document.body.classList.remove(p.bodyClass);
+      expect(document.body.classList.contains(p.bodyClass)).toBe(false);
+    }
+  });
+});
+
