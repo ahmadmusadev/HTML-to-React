@@ -1,4 +1,5 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef, useEffect } from 'react';
+import { applyPrintPage } from '../utils/printPage';
 import PrintPortal from './PrintPortal';
 import { calculateSubjectAnalysis } from '../utils/mizanAnalysis';
 import { formatAcademicYear } from '../utils/academicYear';
@@ -14,6 +15,24 @@ export default function SubjectAnalysisModal({
   year = '',
   madrasaName = 'جامعہ حفظ القرآن الکریم'
 }) {
+  const printPageCleanupRef = useRef(null);
+
+  const cleanupPrintPageStyle = () => {
+    if (typeof printPageCleanupRef.current === 'function') {
+      printPageCleanupRef.current();
+      printPageCleanupRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      if (typeof document !== 'undefined') {
+        document.body.classList.remove('printing-subject-analysis');
+      }
+      cleanupPrintPageStyle();
+    };
+  }, []);
+
   const analysis = useMemo(() => {
     if (!isOpen) return null;
     return calculateSubjectAnalysis(students, subjectKey);
@@ -26,16 +45,23 @@ export default function SubjectAnalysisModal({
   const handlePrint = () => {
     if (typeof document !== 'undefined') {
       document.body.classList.add('printing-subject-analysis');
-      const cleanup = () => {
-        document.body.classList.remove('printing-subject-analysis');
-        window.removeEventListener('afterprint', cleanup);
-      };
-      window.addEventListener('afterprint', cleanup);
-      setTimeout(cleanup, 3000);
     }
-    setTimeout(() => {
+    requestAnimationFrame(() => {
+      cleanupPrintPageStyle();
+      printPageCleanupRef.current = applyPrintPage('portrait');
+
+      if (typeof document !== 'undefined') {
+        const cleanup = () => {
+          document.body.classList.remove('printing-subject-analysis');
+          cleanupPrintPageStyle();
+          window.removeEventListener('afterprint', cleanup);
+        };
+        window.addEventListener('afterprint', cleanup);
+        setTimeout(cleanup, 3000);
+      }
+
       window.print();
-    }, 120);
+    });
   };
 
   return (
@@ -242,46 +268,46 @@ export default function SubjectAnalysisModal({
 
       {/* 2. Print-Ready Sheet via PrintPortal */}
       <PrintPortal>
-        <div className="subject-analysis-print-sheet" dir="rtl">
+        <div className="print-a4-sheet print-a4-sheet--portrait subject-analysis-print-sheet" dir="rtl">
           {/* Printable Header */}
           <div className="subject-print-header">
-            <h1 className="subject-print-inst-name">{madrasaName || 'جامعہ حفظ القرآن الکریم'}</h1>
-            <h2 className="subject-print-doc-title">تجزیاتی رپورٹ برائے ماہانہ جائزہ — {analysis.subjectName}</h2>
-            <div style={{ fontSize: '10pt', color: '#475569' }}>
+            <h1 className="subject-print-inst-name print-a4-title">{madrasaName || 'جامعہ حفظ القرآن الکریم'}</h1>
+            <h2 className="subject-print-doc-title print-a4-title">تجزیاتی رپورٹ برائے ماہانہ جائزہ — {analysis.subjectName}</h2>
+            <div className="print-a4-meta" style={{ color: '#000000' }}>
               تعلیمی جائزہ تجزیہ و کیٹگری تقسیم (Mizan Analysis Report)
             </div>
           </div>
 
           {/* Printable Meta Information */}
-          <div className="subject-print-meta-grid">
+          <div className="subject-print-meta-grid print-a4-meta">
             <div className="subject-print-meta-item">
               کلاس: <b>{className || '—'}</b>
             </div>
             <div className="subject-print-meta-item">
-              ماہ و سال: <b>{month} {formattedYear}</b>
+              ماہ و سال: <b>{month} <span className="print-a4-num">{formattedYear}</span></b>
             </div>
             <div className="subject-print-meta-item">
               مضمون: <b>{analysis.fullName}</b>
             </div>
             <div className="subject-print-meta-item">
-              کل اندراجات: <b>{analysis.totalEntries}</b>
+              کل اندراجات: <b className="print-a4-num">{analysis.totalEntries}</b>
             </div>
             <div className="subject-print-meta-item">
-              شریک طلبہ: <b>{analysis.participating}</b>
+              شریک طلبہ: <b className="print-a4-num">{analysis.participating}</b>
             </div>
             <div className="subject-print-meta-item">
-              غیر حاضر: <b>{analysis.absent}</b>
+              غیر حاضر: <b className="print-a4-num">{analysis.absent}</b>
             </div>
             <div className="subject-print-meta-item">
-              تاریخِ پرنٹ: <b>{new Date().toLocaleDateString('ur-PK')}</b>
+              تاریخِ پرنٹ: <b className="print-a4-num">{new Date().toLocaleDateString('ur-PK')}</b>
             </div>
             <div className="subject-print-meta-item">
-              میزانِ فیصد: <b>{analysis.totalPct}٪</b>
+              میزانِ فیصد: <b><span className="print-a4-num">{analysis.totalPct}</span>٪</b>
             </div>
           </div>
 
           {/* Printable Mizan Category Analysis Table */}
-          <table className="subject-print-mizan-table">
+          <table className="print-a4-table subject-print-mizan-table">
             <thead>
               <tr className="main-head">
                 <th style={{ width: '90px' }}>کیٹگری</th>
@@ -294,26 +320,26 @@ export default function SubjectAnalysisModal({
             </thead>
             <tbody>
               <tr className="values-row">
-                <td style={{ background: '#f8fafc', fontWeight: '800' }}>تعداد</td>
-                <td><b>{analysis.counts[0]}</b></td>
-                <td><b>{analysis.counts[1]}</b></td>
-                <td><b>{analysis.counts[2]}</b></td>
-                <td><b>{analysis.counts[3]}</b></td>
-                <td><b>{analysis.participating}</b></td>
+                <td style={{ fontWeight: '800' }}>تعداد</td>
+                <td><b className="print-a4-num">{analysis.counts[0]}</b></td>
+                <td><b className="print-a4-num">{analysis.counts[1]}</b></td>
+                <td><b className="print-a4-num">{analysis.counts[2]}</b></td>
+                <td><b className="print-a4-num">{analysis.counts[3]}</b></td>
+                <td><b className="print-a4-num">{analysis.participating}</b></td>
               </tr>
               <tr className="values-row">
-                <td style={{ background: '#f8fafc', fontWeight: '800' }}>فیصد</td>
-                <td><b>{analysis.pct[0]}٪</b></td>
-                <td><b>{analysis.pct[1]}٪</b></td>
-                <td><b>{analysis.pct[2]}٪</b></td>
-                <td><b>{analysis.pct[3]}٪</b></td>
-                <td><b>{analysis.totalPct}٪</b></td>
+                <td style={{ fontWeight: '800' }}>فیصد</td>
+                <td><b><span className="print-a4-num">{analysis.pct[0]}</span>٪</b></td>
+                <td><b><span className="print-a4-num">{analysis.pct[1]}</span>٪</b></td>
+                <td><b><span className="print-a4-num">{analysis.pct[2]}</span>٪</b></td>
+                <td><b><span className="print-a4-num">{analysis.pct[3]}</span>٪</b></td>
+                <td><b><span className="print-a4-num">{analysis.totalPct}</span>٪</b></td>
               </tr>
             </tbody>
           </table>
 
           {/* Printable Student List Table */}
-          <table className="subject-print-student-table">
+          <table className="print-a4-table subject-print-student-table">
             <thead>
               <tr>
                 <th style={{ width: '45px' }}>شمار</th>
@@ -327,14 +353,14 @@ export default function SubjectAnalysisModal({
             <tbody>
               {analysis.students.map((st) => (
                 <tr key={st.regNo || st.srNo}>
-                  <td>{st.srNo}</td>
-                  <td>{st.regNo}</td>
+                  <td className="print-a4-num">{st.srNo}</td>
+                  <td className="print-a4-num">{st.regNo}</td>
                   <td className="print-student-name">{st.name}</td>
                   <td>
-                    {st.isAbsent ? 'غیر حاضر' : `${st.mark} / ${analysis.maxMarks}`}
+                    {st.isAbsent ? 'غیر حاضر' : <span className="print-a4-num">{`${st.mark} / ${analysis.maxMarks}`}</span>}
                   </td>
                   <td>
-                    {st.isAbsent ? '—' : `${st.percentage.toFixed(1)}٪`}
+                    {st.isAbsent ? '—' : <span><span className="print-a4-num">{st.percentage.toFixed(1)}</span>٪</span>}
                   </td>
                   <td>
                     {st.isAbsent ? 'غیر حاضر / غیر درج' : st.categoryDef?.fullLabel || st.categoryLabel}
@@ -345,7 +371,7 @@ export default function SubjectAnalysisModal({
           </table>
 
           {/* Printable Signatures */}
-          <div className="subject-print-signatures">
+          <div className="subject-print-signatures print-a4-signatures">
             <div className="subject-print-sig-col">دستخط استاد / معلّم</div>
             <div className="subject-print-sig-col">دستخط ممتحن / ناظم تعلیمات</div>
             <div className="subject-print-sig-col">دستخط مہتمم / صدر مدرس</div>
