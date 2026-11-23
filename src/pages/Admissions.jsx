@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useMadrasa } from '../context/MadrasaContext';
 import { DEFAULT_CLASSES } from '../constants/defaults';
 import { isValidUUID } from '../lib/supabaseClient';
 import PrintPortal from '../components/PrintPortal';
 import BulkStudentImportExport from '../components/BulkStudentImportExport';
 import { initializeDepartmentStartDates } from '../utils/hifzCompletionFormLogic';
+import { applyPrintPage } from '../utils/printPage';
 import './Admissions.css';
 import './BulkStudentImportExport.css';
 
@@ -298,6 +299,23 @@ export default function Admissions() {
   const [expandedClassId, setExpandedClassId] = useState(null);
   const [classActionLoading, setClassActionLoading] = useState(false);
   const [printClassData, setPrintClassData] = useState(null);
+  const classPageCleanupRef = useRef(null);
+
+  const cleanupClassPageStyle = () => {
+    if (typeof classPageCleanupRef.current === 'function') {
+      classPageCleanupRef.current();
+      classPageCleanupRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      if (typeof document !== 'undefined') {
+        document.body.classList.remove('printing-class-sheet');
+      }
+      cleanupClassPageStyle();
+    };
+  }, []);
 
   const triggerClassPrint = (cls, studentsList = null) => {
     const listToPrint = (studentsList && Array.isArray(studentsList))
@@ -309,19 +327,26 @@ export default function Admissions() {
       students: listToPrint
     });
 
-    if (typeof document !== 'undefined') {
-      document.body.classList.add('printing-class-sheet');
-      const cleanup = () => {
-        document.body.classList.remove('printing-class-sheet');
-        setPrintClassData(null);
-        window.removeEventListener('afterprint', cleanup);
-      };
-      window.addEventListener('afterprint', cleanup);
-      setTimeout(cleanup, 2500);
-    }
-    setTimeout(() => {
+    requestAnimationFrame(() => {
+      cleanupClassPageStyle();
+      classPageCleanupRef.current = applyPrintPage('portrait');
+
+      if (typeof document !== 'undefined') {
+        document.body.classList.add('printing-class-sheet');
+
+        const cleanup = () => {
+          document.body.classList.remove('printing-class-sheet');
+          cleanupClassPageStyle();
+          setPrintClassData(null);
+          window.removeEventListener('afterprint', cleanup);
+        };
+
+        window.addEventListener('afterprint', cleanup);
+        setTimeout(cleanup, 3000);
+      }
+
       window.print();
-    }, 150);
+    });
   };
 
   // Class Add/Edit Modal State
@@ -2760,38 +2785,7 @@ export default function Admissions() {
       {/* Class Print Sheet Portal */}
       {printClassData && (
         <PrintPortal>
-          <div className="class-print-sheet" dir="rtl" style={{ color: '#000000', backgroundColor: '#ffffff' }}>
-            <style>{`
-              @page {
-                size: A4 portrait;
-                margin: 8mm;
-              }
-              .class-print-sheet,
-              .class-print-sheet *,
-              .class-print-sheet td,
-              .class-print-sheet td *,
-              .class-print-sheet td strong,
-              [data-theme="dark"] .class-print-sheet,
-              [data-theme="dark"] .class-print-sheet *,
-              [data-theme="dark"] .class-print-sheet td,
-              [data-theme="dark"] .class-print-sheet td *,
-              [data-theme="dark"] .class-print-sheet td strong {
-                color: #000000 !important;
-                -webkit-text-fill-color: #000000 !important;
-              }
-              .class-print-sheet th,
-              .class-print-sheet th *,
-              [data-theme="dark"] .class-print-sheet th,
-              [data-theme="dark"] .class-print-sheet th * {
-                background-color: #f1f5f9 !important;
-                color: #000000 !important;
-                -webkit-text-fill-color: #000000 !important;
-                text-align: center !important;
-                font-weight: 900 !important;
-                border: 1px solid #000000 !important;
-                border-bottom: 2px solid #000000 !important;
-              }
-            `}</style>
+          <div className="print-a4-sheet print-a4-sheet--portrait class-print-sheet" dir="rtl">
             
             {/* Header */}
             <div className="class-print-header">
@@ -2800,14 +2794,14 @@ export default function Admissions() {
                   <img src={activeLogo} alt={activeMadrasa?.name || ''} className="class-print-logo" />
                 ) : null}
                 <div className="class-print-title-area">
-                  <h1 style={{ color: '#000000' }}>{activeMadrasa?.name || 'جامعہ حفظ القرآن الکریم'}</h1>
-                  <p style={{ color: '#334155' }}>تعلیمی ریکارڈ و باضابطہ فہرستِ طلباء (Official Class Register)</p>
+                  <h1 className="print-a4-title" style={{ color: '#000000' }}>{activeMadrasa?.name || 'جامعہ حفظ القرآن الکریم'}</h1>
+                  <p className="print-a4-meta" style={{ color: '#000000' }}>تعلیمی ریکارڈ و باضابطہ فہرستِ طلباء (Official Class Register)</p>
                 </div>
               </div>
               <div className="class-print-badge-area">
                 <div className="class-print-badge" style={{ color: '#000000' }}>کلاس وائز تفصیلی فہرست</div>
-                <div className="class-print-date" style={{ color: '#475569' }}>
-                  تاریخِ پرنٹ: {new Date().toLocaleDateString('ur-PK', { year: 'numeric', month: 'long', day: 'numeric' })}
+                <div className="class-print-date print-a4-meta" style={{ color: '#000000' }}>
+                  تاریخِ پرنٹ: <span className="print-a4-num">{new Date().toLocaleDateString('ur-PK', { year: 'numeric', month: 'long', day: 'numeric' })}</span>
                 </div>
               </div>
             </div>
@@ -2824,40 +2818,40 @@ export default function Admissions() {
                 <>
                   <div className="class-print-info-grid">
                     <div className="class-print-info-item">
-                      <span className="class-print-info-label" style={{ color: '#475569' }}>کلاس / شعبہ:</span>
-                      <span className="class-print-info-val" style={{ color: '#000000' }}>{printClassData.name || printClassData.class_name}</span>
+                      <span className="class-print-info-label">کلاس / شعبہ:</span>
+                      <span className="class-print-info-val">{printClassData.name || printClassData.class_name}</span>
                     </div>
                     <div className="class-print-info-item">
-                      <span className="class-print-info-label" style={{ color: '#475569' }}>نگران استاد / مدرس:</span>
-                      <span className="class-print-info-val" style={{ color: '#000000' }}>{printClassData.teacher || printClassData.teacher_name || 'استاد کا نام درج نہیں'}</span>
+                      <span className="class-print-info-label">نگران استاد / مدرس:</span>
+                      <span className="class-print-info-val">{printClassData.teacher || printClassData.teacher_name || 'استاد کا نام درج نہیں'}</span>
                     </div>
                     <div className="class-print-info-item">
-                      <span className="class-print-info-label" style={{ color: '#475569' }}>کل داخل شدہ طلباء:</span>
-                      <span className="class-print-info-val" style={{ color: '#000000' }}>{enrolledStudents.length} طلباء</span>
+                      <span className="class-print-info-label">کل داخل شدہ طلباء:</span>
+                      <span className="class-print-info-val"><span className="print-a4-num">{enrolledStudents.length}</span> طلباء</span>
                     </div>
                     <div className="class-print-info-item">
-                      <span className="class-print-info-label" style={{ color: '#475569' }}>تعلیمی سال:</span>
-                      <span className="class-print-info-val" style={{ color: '#000000' }}>{new Date().getFullYear()}ء - {new Date().getFullYear() + 1}ء</span>
+                      <span className="class-print-info-label">تعلیمی سال:</span>
+                      <span className="class-print-info-val"><span className="print-a4-num">{new Date().getFullYear()}</span>ء - <span className="print-a4-num">{new Date().getFullYear() + 1}</span>ء</span>
                     </div>
                   </div>
 
                   {/* Students Table */}
-                  <table className="class-print-table" style={{ border: '1.5px solid #000000', tableLayout: 'fixed', width: '100%' }}>
+                  <table className="print-a4-table class-print-table" dir="rtl" style={{ tableLayout: 'fixed', width: '100%' }}>
                     <thead>
-                      <tr style={{ backgroundColor: '#f1f5f9', borderBottom: '2px solid #000000' }}>
-                        <th style={{ width: '5%', textAlign: 'center', color: '#000000', backgroundColor: '#f1f5f9', padding: '5px 6px', border: '1px solid #000000', fontWeight: '900' }}>شمار</th>
-                        <th style={{ width: '12%', textAlign: 'center', color: '#000000', backgroundColor: '#f1f5f9', padding: '5px 6px', border: '1px solid #000000', fontWeight: '900' }}>داخلہ نمبر</th>
-                        <th style={{ width: '20%', textAlign: 'center', color: '#000000', backgroundColor: '#f1f5f9', padding: '5px 6px', border: '1px solid #000000', fontWeight: '900' }}>نام طالب علم</th>
-                        <th style={{ width: '20%', textAlign: 'center', color: '#000000', backgroundColor: '#f1f5f9', padding: '5px 6px', border: '1px solid #000000', fontWeight: '900' }}>ولدیت</th>
-                        <th style={{ width: '15%', textAlign: 'center', color: '#000000', backgroundColor: '#f1f5f9', padding: '5px 6px', border: '1px solid #000000', fontWeight: '900' }}>رابطہ نمبر</th>
-                        <th style={{ width: '11%', textAlign: 'center', color: '#000000', backgroundColor: '#f1f5f9', padding: '5px 6px', border: '1px solid #000000', fontWeight: '900' }}>رہائش</th>
-                        <th style={{ width: '17%', textAlign: 'center', color: '#000000', backgroundColor: '#f1f5f9', padding: '5px 6px', border: '1px solid #000000', fontWeight: '900' }}>کیفیت / دستخط</th>
+                      <tr>
+                        <th style={{ width: '5%', textAlign: 'center' }}>شمار</th>
+                        <th style={{ width: '12%', textAlign: 'center' }}>داخلہ نمبر</th>
+                        <th style={{ width: '20%', textAlign: 'center' }}>نام طالب علم</th>
+                        <th style={{ width: '20%', textAlign: 'center' }}>ولدیت</th>
+                        <th style={{ width: '15%', textAlign: 'center' }}>رابطہ نمبر</th>
+                        <th style={{ width: '11%', textAlign: 'center' }}>رہائش</th>
+                        <th style={{ width: '17%', textAlign: 'center' }}>کیفیت / دستخط</th>
                       </tr>
                     </thead>
                     <tbody>
                       {enrolledStudents.length === 0 ? (
                         <tr>
-                          <td colSpan="7" style={{ textAlign: 'center', padding: '16px', color: '#475569', backgroundColor: '#ffffff' }}>
+                          <td colSpan="7" style={{ textAlign: 'center', padding: '16px' }}>
                             اس کلاس میں فی الحال کوئی طالب علم داخل نہیں ہے۔
                           </td>
                         </tr>
@@ -2870,22 +2864,22 @@ export default function Admissions() {
                           const residential = std.admResidential || std.residential || (std.isHostel ? 'مقیم' : 'غیر مقیم');
 
                           return (
-                            <tr key={std.id || idx} style={{ color: '#000000', backgroundColor: idx % 2 === 0 ? '#ffffff' : '#f8fafc' }}>
-                              <td style={{ textAlign: 'center', color: '#000000', border: '1px solid #000000', padding: '5px 6px' }}>{idx + 1}</td>
-                              <td style={{ textAlign: 'center', color: '#000000', border: '1px solid #000000', padding: '5px 6px', fontFamily: 'monospace, sans-serif', fontWeight: 'bold' }}>
+                            <tr key={std.id || idx}>
+                              <td className="print-a4-num" style={{ textAlign: 'center' }}>{idx + 1}</td>
+                              <td className="print-a4-num" style={{ textAlign: 'center' }}>
                                 {regNo}
                               </td>
-                              <td style={{ textAlign: 'center', color: '#000000', border: '1px solid #000000', padding: '5px 6px', fontWeight: '800' }}>
-                                <strong style={{ color: '#000000', fontWeight: '800' }}>{studentName}</strong>
+                              <td style={{ textAlign: 'center', fontWeight: 'bold' }}>
+                                <strong>{studentName}</strong>
                               </td>
-                              <td style={{ textAlign: 'center', color: '#000000', border: '1px solid #000000', padding: '5px 6px' }}>
-                                <span style={{ color: '#000000' }}>{fatherName}</span>
+                              <td style={{ textAlign: 'center' }}>
+                                <span>{fatherName}</span>
                               </td>
-                              <td dir="ltr" style={{ textAlign: 'center', color: '#000000', border: '1px solid #000000', padding: '5px 6px', fontFamily: 'monospace, sans-serif' }}>
+                              <td dir="ltr" className="print-a4-num" style={{ textAlign: 'center' }}>
                                 {mobile}
                               </td>
-                              <td style={{ textAlign: 'center', color: '#000000', border: '1px solid #000000', padding: '5px 6px' }}>{residential}</td>
-                              <td className="empty-cell" style={{ textAlign: 'center', color: '#000000', border: '1px solid #000000', padding: '5px 6px', backgroundColor: '#ffffff' }}></td>
+                              <td style={{ textAlign: 'center' }}>{residential}</td>
+                              <td className="empty-cell" style={{ textAlign: 'center' }}></td>
                             </tr>
                           );
                         })
@@ -2894,28 +2888,28 @@ export default function Admissions() {
                   </table>
 
                   {/* Summary Row */}
-                  <div className="class-print-summary" style={{ color: '#000000', border: '1px solid #000000' }}>
-                    <span style={{ color: '#000000' }}>کل تعدادِ طلباء: {enrolledStudents.length}</span>
-                    <span style={{ color: '#000000' }}>مقیم طلباء: {muqeemCount}</span>
-                    <span style={{ color: '#000000' }}>غیر مقیم طلباء: {ghairMuqeemCount}</span>
+                  <div className="class-print-summary print-a4-meta" style={{ color: '#000000', border: '1px solid #bdbdbd' }}>
+                    <span style={{ color: '#000000' }}>کل تعدادِ طلباء: <span className="print-a4-num">{enrolledStudents.length}</span></span>
+                    <span style={{ color: '#000000' }}>مقیم طلباء: <span className="print-a4-num">{muqeemCount}</span></span>
+                    <span style={{ color: '#000000' }}>غیر مقیم طلباء: <span className="print-a4-num">{ghairMuqeemCount}</span></span>
                   </div>
 
                   {/* Signatures */}
-                  <div className="class-print-signatures">
+                  <div className="class-print-signatures print-a4-signatures">
                     <div className="class-print-sig-col">
-                      <div className="class-print-sig-line" style={{ borderBottom: '1.5px solid #000000' }}></div>
-                      <div className="class-print-sig-title" style={{ color: '#000000' }}>دستخط نگران استاد</div>
-                      <div className="class-print-sig-sub" style={{ color: '#475569' }}>{printClassData.teacher || printClassData.teacher_name || '—'}</div>
+                      <div className="class-print-sig-line"></div>
+                      <div className="class-print-sig-title">دستخط نگران استاد</div>
+                      <div className="class-print-sig-sub">{printClassData.teacher || printClassData.teacher_name || '—'}</div>
                     </div>
                     <div className="class-print-sig-col">
-                      <div className="class-print-sig-line" style={{ borderBottom: '1.5px solid #000000' }}></div>
-                      <div className="class-print-sig-title" style={{ color: '#000000' }}>دستخط ناظمِ تعلیمات</div>
-                      <div className="class-print-sig-sub" style={{ color: '#475569' }}>شعبہ حفظ و تجوید</div>
+                      <div className="class-print-sig-line"></div>
+                      <div className="class-print-sig-title">دستخط ناظمِ تعلیمات</div>
+                      <div className="class-print-sig-sub">شعبہ حفظ و تجوید</div>
                     </div>
                     <div className="class-print-sig-col">
-                      <div className="class-print-sig-line" style={{ borderBottom: '1.5px solid #000000' }}></div>
-                      <div className="class-print-sig-title" style={{ color: '#000000' }}>مہر و دستخط مہتمم / ایڈمن</div>
-                      <div className="class-print-sig-sub" style={{ color: '#475569' }}>{activeMadrasa?.name || 'ادارہ'}</div>
+                      <div className="class-print-sig-line"></div>
+                      <div className="class-print-sig-title">مہر و دستخط مہتمم / ایڈمن</div>
+                      <div className="class-print-sig-sub">{activeMadrasa?.name || 'ادارہ'}</div>
                     </div>
                   </div>
                 </>

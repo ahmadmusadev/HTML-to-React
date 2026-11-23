@@ -203,4 +203,30 @@
   #print-portal-root .print-a4-sheet .print-a4-num {
     white-space: nowrap !important;
   }
+
+  /* Specificity overrides for class print sheet inside print portal */
+  #print-portal-root .print-a4-sheet.class-print-sheet th {
+    background-color: #ffffff !important;
+    border-color: #bdbdbd !important;
+  }
+
+  #print-portal-root .print-a4-sheet.class-print-sheet td {
+    border-color: #bdbdbd !important;
+  }
 }
+
+/* Neutralize body pseudo-element gradient overlays for migrated A4 print sheets */
+@media print {
+  body.printing-class-sheet::before,
+  body.printing-class-sheet::after,
+  body.printing-hifz-completion::before,
+  body.printing-hifz-completion::after,
+  body.printing-subject-analysis::before,
+  body.printing-subject-analysis::after {
+    display: none !important;
+    content: none !important;
+    background: transparent !important;
+    background-image: none !important;
+  }
+}
+

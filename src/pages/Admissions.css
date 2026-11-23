@@ -2618,13 +2618,10 @@ textarea:focus {
 
 .class-print-sheet {
   width: 100%;
-  max-width: 210mm;
-  margin: 0 auto;
   background-color: #FFFFFF !important;
-  color: #0f172a !important;
+  color: #000000 !important;
   font-family: 'Noto Nastaliq Urdu', 'Noto Sans Arabic', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
   line-height: 1.4;
-  padding: 10mm;
   box-sizing: border-box;
 }
 
@@ -2636,9 +2633,9 @@ textarea:focus {
 
 /* Header */
 .class-print-header {
-  border-bottom: 2px solid #0f172a;
-  padding-bottom: 10px;
-  margin-bottom: 12px;
+  border-bottom: 1.5px solid #000000;
+  padding-bottom: 8px;
+  margin-bottom: 10px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -2659,16 +2656,16 @@ textarea:focus {
 
 .class-print-title-area h1 {
   margin: 0;
-  font-size: 1.35rem;
+  font-size: var(--a4-h1-size, 20pt);
   font-weight: 900;
-  color: #0f172a !important;
+  color: #000000 !important;
   line-height: 1.25;
 }
 
 .class-print-title-area p {
   margin: 2px 0 0;
-  font-size: 0.8rem;
-  color: #475569 !important;
+  font-size: var(--a4-meta-size, 12pt);
+  color: #000000 !important;
   font-weight: 600;
 }
 
@@ -2678,18 +2675,18 @@ textarea:focus {
 
 .class-print-badge {
   display: inline-block;
-  background-color: #f1f5f9 !important;
-  border: 1.5px solid #0f172a !important;
+  background-color: transparent !important;
+  border: 1px solid #bdbdbd !important;
   border-radius: 4px;
   padding: 3px 10px;
-  font-size: 0.74rem;
+  font-size: var(--a4-meta-size, 12pt);
   font-weight: 800;
-  color: #0f172a !important;
+  color: #000000 !important;
 }
 
 .class-print-date {
-  font-size: 0.72rem;
-  color: #64748b !important;
+  font-size: var(--a4-meta-size, 12pt);
+  color: #000000 !important;
   margin-top: 4px;
   font-weight: 600;
 }
@@ -2699,11 +2696,11 @@ textarea:focus {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 8px;
-  background-color: #f8fafc !important;
-  border: 1.5px solid #cbd5e1 !important;
+  background-color: transparent !important;
+  border: 1px solid #bdbdbd !important;
   border-radius: 6px;
   padding: 8px 12px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .class-print-info-item {
@@ -2712,15 +2709,15 @@ textarea:focus {
 }
 
 .class-print-info-label {
-  font-size: 0.66rem;
-  color: #64748b !important;
+  font-size: var(--a4-meta-size, 12pt);
+  color: #000000 !important;
   font-weight: 700;
   margin-bottom: 1px;
 }
 
 .class-print-info-val {
-  font-size: 0.92rem;
-  color: #0f172a !important;
+  font-size: var(--a4-td-size, 13.5pt);
+  color: #000000 !important;
   font-weight: 800;
   font-family: 'Noto Sans Arabic', sans-serif;
 }
@@ -2729,9 +2726,9 @@ textarea:focus {
 .class-print-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.8rem;
+  font-size: var(--a4-td-size, 13.5pt);
   margin-bottom: 12px;
-  border: 1.5px solid #000000 !important;
+  border: 1px solid #bdbdbd !important;
   table-layout: fixed;
 }
 
@@ -2739,8 +2736,8 @@ textarea:focus {
 .class-print-table td,
 [data-theme="dark"] .class-print-table th,
 [data-theme="dark"] .class-print-table td {
-  border: 1px solid #000000 !important;
-  padding: 5px 6px !important;
+  border: 1px solid #bdbdbd !important;
+  padding: var(--a4-table-cell-pad-y, 4px) var(--a4-table-cell-pad-x, 6px) !important;
   text-align: center !important;
   vertical-align: middle !important;
   color: #000000 !important;
@@ -2749,15 +2746,15 @@ textarea:focus {
 
 .class-print-table th,
 [data-theme="dark"] .class-print-table th {
-  background-color: #f1f5f9 !important;
+  background-color: #ffffff !important;
   color: #000000 !important;
   font-weight: 900 !important;
-  font-size: 0.8rem;
+  font-size: var(--a4-th-size, 14pt) !important;
   letter-spacing: 0.2px;
   text-align: center !important;
-  padding: 6px 6px !important;
-  border: 1px solid #000000 !important;
-  border-bottom: 2px solid #000000 !important;
+  padding: var(--a4-table-cell-pad-y, 4px) var(--a4-table-cell-pad-x, 6px) !important;
+  border: 1px solid #bdbdbd !important;
+  border-bottom: 1.5px solid #000000 !important;
 }
 
 .class-print-table tbody tr,
@@ -2768,7 +2765,7 @@ textarea:focus {
 
 .class-print-table tbody tr:nth-child(even),
 [data-theme="dark"] .class-print-table tbody tr:nth-child(even) {
-  background-color: #f8fafc !important;
+  background-color: #ffffff !important;
 }
 
 .class-print-table td,
@@ -2782,7 +2779,7 @@ textarea:focus {
 [data-theme="dark"] .class-print-table td span,
 [data-theme="dark"] .class-print-table td div {
   color: #000000 !important;
-  background-color: transparent;
+  background-color: transparent !important;
   text-align: center !important;
 }
 
@@ -2808,13 +2805,13 @@ textarea:focus {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background-color: #f8fafc !important;
-  border: 1.5px solid #cbd5e1 !important;
+  background-color: transparent !important;
+  border: 1px solid #bdbdbd !important;
   border-radius: 4px;
   padding: 6px 12px;
-  font-size: 0.78rem;
+  font-size: var(--a4-meta-size, 12pt);
   font-weight: 700;
-  color: #0f172a !important;
+  color: #000000 !important;
   margin-bottom: 24px;
 }
 
@@ -2823,7 +2820,7 @@ textarea:focus {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 24px;
-  margin-top: 28px;
+  margin-top: 24px;
   page-break-inside: avoid;
   break-inside: avoid;
 }
@@ -2833,20 +2830,20 @@ textarea:focus {
 }
 
 .class-print-sig-line {
-  border-bottom: 1.5px solid #0f172a !important;
+  border-bottom: 1.5px solid #000000 !important;
   height: 30px;
   margin-bottom: 5px;
 }
 
 .class-print-sig-title {
-  font-size: 0.82rem;
+  font-size: var(--a4-meta-size, 12pt);
   font-weight: 800;
-  color: #0f172a !important;
+  color: #000000 !important;
 }
 
 .class-print-sig-sub {
-  font-size: 0.68rem;
-  color: #64748b !important;
+  font-size: var(--a4-meta-size, 12pt);
+  color: #000000 !important;
 }
 
 @media print {
@@ -2854,9 +2851,6 @@ textarea:focus {
     width: 100% !important;
     max-width: none !important;
     padding: 0 !important;
-    margin: 0 !important;
     page-break-inside: avoid;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
   }
 }
