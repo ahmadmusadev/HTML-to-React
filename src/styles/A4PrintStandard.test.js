@@ -249,5 +249,40 @@ describe('A4PrintStandard - Batch 1 Migrated Prints Guard Tests', () => {
       expect(document.body.classList.contains(p.bodyClass)).toBe(false);
     }
   });
+
+  it('asserts every var(--a4-...) in print stylesheets is declared in :root of a4-print.css', () => {
+    const a4PrintCssPath = path.resolve(__dirname, 'a4-print.css');
+    const a4PrintCss = fs.readFileSync(a4PrintCssPath, 'utf8');
+
+    // Extract all --a4-* declared in :root
+    const rootMatch = a4PrintCss.match(/:root\s*\{([^}]+)\}/);
+    expect(rootMatch).not.toBeNull();
+    const declaredVars = new Set();
+    const declMatches = rootMatch[1].matchAll(/(--a4-[a-zA-Z0-9_-]+)\s*:/g);
+    for (const m of declMatches) {
+      declaredVars.add(m[1]);
+    }
+    expect(declaredVars.size).toBeGreaterThan(0);
+
+    // Collect all var(--a4-...) usages from migrated print stylesheets
+    const stylesheets = [
+      { name: 'Admissions.css', content: admissionsCss },
+      { name: 'CumulativeHifzForm.css', content: hifzCss },
+      { name: 'SubjectAnalysisModal.css', content: subjectCss },
+      { name: 'PayrollPrint.css', content: fs.readFileSync(path.resolve(__dirname, '../pages/PayrollPrint.css'), 'utf8') },
+      { name: 'a4-print.css', content: a4PrintCss }
+    ];
+
+    for (const sheet of stylesheets) {
+      const varMatches = sheet.content.matchAll(/var\((--a4-[a-zA-Z0-9_-]+)/g);
+      for (const vm of varMatches) {
+        const varName = vm[1];
+        expect(
+          declaredVars.has(varName),
+          `CSS variable "${varName}" in ${sheet.name} must be declared in :root of a4-print.css`
+        ).toBe(true);
+      }
+    }
+  });
 });
 

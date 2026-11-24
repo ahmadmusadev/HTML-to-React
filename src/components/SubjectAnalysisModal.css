@@ -895,14 +895,14 @@
   }
 
   .subject-print-inst-name {
-    font-size: var(--a4-h1-size, 20pt);
+    font-size: var(--a4-title);
     font-weight: 900;
     margin: 0 0 4px 0;
     color: #000000;
   }
 
   .subject-print-doc-title {
-    font-size: var(--a4-h2-size, 16pt);
+    font-size: var(--a4-heading);
     font-weight: 800;
     margin: 0 0 2px 0;
     color: #000000;
@@ -919,7 +919,7 @@
   }
 
   .subject-print-meta-item {
-    font-size: var(--a4-meta-size, 12pt);
+    font-size: var(--a4-meta);
     color: #000000;
   }
 
@@ -938,9 +938,9 @@
   .subject-print-mizan-table th,
   .subject-print-mizan-table td {
     border: 1px solid #bdbdbd !important;
-    padding: var(--a4-table-cell-pad-y, 4px) var(--a4-table-cell-pad-x, 6px);
+    padding: var(--a4-pad-y) var(--a4-pad-x);
     text-align: center;
-    font-size: var(--a4-td-size, 13.5pt);
+    font-size: var(--a4-td);
     vertical-align: middle;
     color: #000000 !important;
     background: #ffffff !important;
@@ -950,7 +950,7 @@
     background: #ffffff !important;
     color: #000000 !important;
     font-weight: 800;
-    font-size: var(--a4-th-size, 14pt) !important;
+    font-size: var(--a4-th) !important;
     border: 1px solid #bdbdbd !important;
     border-bottom: 1.5px solid #000000 !important;
   }
@@ -964,7 +964,7 @@
 
   .subject-print-mizan-table tbody tr.values-row td {
     font-weight: 800;
-    font-size: var(--a4-td-size, 13.5pt);
+    font-size: var(--a4-td);
     background: #ffffff !important;
   }
 
@@ -984,9 +984,9 @@
   .subject-print-student-table th,
   .subject-print-student-table td {
     border: 1px solid #bdbdbd !important;
-    padding: var(--a4-table-cell-pad-y, 4px) var(--a4-table-cell-pad-x, 6px);
+    padding: var(--a4-pad-y) var(--a4-pad-x);
     text-align: center;
-    font-size: var(--a4-td-size, 13.5pt);
+    font-size: var(--a4-td);
     vertical-align: middle;
     color: #000000 !important;
     background: #ffffff !important;
@@ -996,7 +996,7 @@
     background: #ffffff !important;
     color: #000000 !important;
     font-weight: 800;
-    font-size: var(--a4-th-size, 14pt) !important;
+    font-size: var(--a4-th) !important;
     border: 1px solid #bdbdbd !important;
     border-bottom: 1.5px solid #000000 !important;
   }
@@ -1024,7 +1024,7 @@
     width: 28%;
     border-top: 1.5px solid #000000;
     padding-top: 4px;
-    font-size: var(--a4-meta-size, 12pt);
+    font-size: var(--a4-meta);
     font-weight: 700;
   }
 }

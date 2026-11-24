@@ -2656,7 +2656,7 @@ textarea:focus {
 
 .class-print-title-area h1 {
   margin: 0;
-  font-size: var(--a4-h1-size, 20pt);
+  font-size: var(--a4-title);
   font-weight: 900;
   color: #000000 !important;
   line-height: 1.25;
@@ -2664,7 +2664,7 @@ textarea:focus {
 
 .class-print-title-area p {
   margin: 2px 0 0;
-  font-size: var(--a4-meta-size, 12pt);
+  font-size: var(--a4-meta);
   color: #000000 !important;
   font-weight: 600;
 }
@@ -2679,13 +2679,13 @@ textarea:focus {
   border: 1px solid #bdbdbd !important;
   border-radius: 4px;
   padding: 3px 10px;
-  font-size: var(--a4-meta-size, 12pt);
+  font-size: var(--a4-meta);
   font-weight: 800;
   color: #000000 !important;
 }
 
 .class-print-date {
-  font-size: var(--a4-meta-size, 12pt);
+  font-size: var(--a4-meta);
   color: #000000 !important;
   margin-top: 4px;
   font-weight: 600;
@@ -2709,14 +2709,14 @@ textarea:focus {
 }
 
 .class-print-info-label {
-  font-size: var(--a4-meta-size, 12pt);
+  font-size: var(--a4-meta);
   color: #000000 !important;
   font-weight: 700;
   margin-bottom: 1px;
 }
 
 .class-print-info-val {
-  font-size: var(--a4-td-size, 13.5pt);
+  font-size: var(--a4-td);
   color: #000000 !important;
   font-weight: 800;
   font-family: 'Noto Sans Arabic', sans-serif;
@@ -2726,7 +2726,7 @@ textarea:focus {
 .class-print-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--a4-td-size, 13.5pt);
+  font-size: var(--a4-td);
   margin-bottom: 12px;
   border: 1px solid #bdbdbd !important;
   table-layout: fixed;
@@ -2737,7 +2737,7 @@ textarea:focus {
 [data-theme="dark"] .class-print-table th,
 [data-theme="dark"] .class-print-table td {
   border: 1px solid #bdbdbd !important;
-  padding: var(--a4-table-cell-pad-y, 4px) var(--a4-table-cell-pad-x, 6px) !important;
+  padding: var(--a4-pad-y) var(--a4-pad-x) !important;
   text-align: center !important;
   vertical-align: middle !important;
   color: #000000 !important;
@@ -2749,10 +2749,10 @@ textarea:focus {
   background-color: #ffffff !important;
   color: #000000 !important;
   font-weight: 900 !important;
-  font-size: var(--a4-th-size, 14pt) !important;
+  font-size: var(--a4-th) !important;
   letter-spacing: 0.2px;
   text-align: center !important;
-  padding: var(--a4-table-cell-pad-y, 4px) var(--a4-table-cell-pad-x, 6px) !important;
+  padding: var(--a4-pad-y) var(--a4-pad-x) !important;
   border: 1px solid #bdbdbd !important;
   border-bottom: 1.5px solid #000000 !important;
 }
@@ -2809,7 +2809,7 @@ textarea:focus {
   border: 1px solid #bdbdbd !important;
   border-radius: 4px;
   padding: 6px 12px;
-  font-size: var(--a4-meta-size, 12pt);
+  font-size: var(--a4-meta);
   font-weight: 700;
   color: #000000 !important;
   margin-bottom: 24px;
@@ -2836,13 +2836,13 @@ textarea:focus {
 }
 
 .class-print-sig-title {
-  font-size: var(--a4-meta-size, 12pt);
+  font-size: var(--a4-meta);
   font-weight: 800;
   color: #000000 !important;
 }
 
 .class-print-sig-sub {
-  font-size: var(--a4-meta-size, 12pt);
+  font-size: var(--a4-meta);
   color: #000000 !important;
 }
 
