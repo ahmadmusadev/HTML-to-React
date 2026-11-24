@@ -812,17 +812,87 @@
   .hifz-completion-print-root {
     display: block !important;
     width: 100% !important;
+    min-height: auto !important;
+    height: auto !important;
     background: #ffffff !important;
+    break-after: avoid !important;
+    page-break-after: avoid !important;
   }
 
   .a4-hifz-print-page {
     box-shadow: none !important;
     width: 100% !important;
     max-width: 100% !important;
+    min-height: auto !important;
+    height: auto !important;
     padding: 0 !important;
+    break-after: avoid !important;
+    page-break-after: avoid !important;
   }
 
   .a4-border-frame {
     border: 2px solid #000000 !important;
+    min-height: auto !important;
+    height: auto !important;
+    max-height: 268mm !important;
+    padding: 5mm 6mm !important;
+    box-sizing: border-box !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .a4-header-row {
+    margin-bottom: 6px !important;
+    padding-bottom: 6px !important;
+  }
+
+  .a4-banner-row {
+    margin: 6px 0 8px 0 !important;
+  }
+
+  .a4-banner-bar {
+    background-color: transparent !important;
+    color: #000000 !important;
+    border: 1px solid #000000 !important;
+    padding: 4px 25px !important;
+    font-size: 12pt !important;
+  }
+
+  .a4-line-row {
+    margin-bottom: 4px !important;
+    line-height: 1.35 !important;
+  }
+
+  .a4-divider-line {
+    margin: 5px 0 !important;
+  }
+
+  .a4-section-banner {
+    margin: 4px auto 6px auto !important;
+    padding: 2px 14px !important;
+  }
+
+  .stages-row {
+    margin-bottom: 4px !important;
+  }
+
+  .a4-results-table {
+    margin: 4px 0 6px 0 !important;
+  }
+
+  .a4-results-table th,
+  .a4-results-table td {
+    padding: 2.5px 4px !important;
+  }
+
+  .td-val {
+    height: 20px !important;
+  }
+
+  .a4-footer-row {
+    margin-top: auto !important;
+    padding-top: 6px !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
 }
