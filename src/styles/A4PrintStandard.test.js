@@ -135,6 +135,8 @@ describe('A4PrintStandard - Batch 1 Migrated Prints Guard Tests', () => {
   const hifzJsxPath = path.resolve(__dirname, '../components/CumulativeHifzForm.jsx');
   const subjectCssPath = path.resolve(__dirname, '../components/SubjectAnalysisModal.css');
   const subjectJsxPath = path.resolve(__dirname, '../components/SubjectAnalysisModal.jsx');
+  const paraCssPath = path.resolve(__dirname, '../components/StudentParaRecords.css');
+  const paraJsxPath = path.resolve(__dirname, '../components/StudentParaRecords.jsx');
 
   const admissionsCss = fs.readFileSync(admissionsCssPath, 'utf8');
   const admissionsJsx = fs.readFileSync(admissionsJsxPath, 'utf8');
@@ -142,6 +144,8 @@ describe('A4PrintStandard - Batch 1 Migrated Prints Guard Tests', () => {
   const hifzJsx = fs.readFileSync(hifzJsxPath, 'utf8');
   const subjectCss = fs.readFileSync(subjectCssPath, 'utf8');
   const subjectJsx = fs.readFileSync(subjectJsxPath, 'utf8');
+  const paraCss = fs.readFileSync(paraCssPath, 'utf8');
+  const paraJsx = fs.readFileSync(paraJsxPath, 'utf8');
 
   it('asserts none of the migrated stylesheets or JSX inline styles contain @page declarations', () => {
     // Check class print part of Admissions.css
@@ -159,6 +163,10 @@ describe('A4PrintStandard - Batch 1 Migrated Prints Guard Tests', () => {
     // SubjectAnalysisModal.css & JSX
     expect(subjectCss).not.toContain('@page');
     expect(subjectJsx).not.toContain('@page');
+
+    // StudentParaRecords.css & JSX
+    expect(paraCss).not.toContain('@page');
+    expect(paraJsx).not.toContain('@page');
   });
 
   it('asserts none of the migrated print rules contain print-color-adjust', () => {
@@ -170,6 +178,9 @@ describe('A4PrintStandard - Batch 1 Migrated Prints Guard Tests', () => {
 
     const subjectPrintSection = subjectCss.substring(subjectCss.indexOf('.subject-analysis-print-sheet'));
     expect(subjectPrintSection).not.toMatch(/print-color-adjust/i);
+
+    const paraPrintSection = paraCss.substring(paraCss.indexOf('.para-records-print-sheet'));
+    expect(paraPrintSection).not.toMatch(/print-color-adjust/i);
   });
 
   it('asserts background colors in migrated print rules are strictly white, transparent, or none', () => {
@@ -192,6 +203,7 @@ describe('A4PrintStandard - Batch 1 Migrated Prints Guard Tests', () => {
     checkBgRules(admissionsCss.substring(admissionsCss.indexOf('.class-print-sheet')));
     checkBgRules(hifzCss.substring(hifzCss.indexOf('.a4-hifz-print-page')));
     checkBgRules(subjectCss.substring(subjectCss.indexOf('.subject-analysis-print-sheet')));
+    checkBgRules(paraCss.substring(paraCss.indexOf('.para-records-print-sheet')));
   });
 
   it('asserts font sizes in migrated print rules are >= 10pt or use standard --a4-* variables', () => {
@@ -206,6 +218,7 @@ describe('A4PrintStandard - Batch 1 Migrated Prints Guard Tests', () => {
     checkFontSizes(admissionsCss.substring(admissionsCss.indexOf('.class-print-sheet')), 'Admissions class list print');
     checkFontSizes(hifzCss.substring(hifzCss.indexOf('.a4-hifz-print-page')), 'Hifz completion form print');
     checkFontSizes(subjectCss.substring(subjectCss.indexOf('.subject-analysis-print-sheet')), 'Subject analysis print');
+    checkFontSizes(paraCss.substring(paraCss.indexOf('.para-records-print-sheet')), 'Para records print');
   });
 
   it('asserts no text-overflow: ellipsis exists in the migrated print rules', () => {
@@ -217,19 +230,24 @@ describe('A4PrintStandard - Batch 1 Migrated Prints Guard Tests', () => {
 
     const subjectPrintSection = subjectCss.substring(subjectCss.indexOf('.subject-analysis-print-sheet'));
     expect(subjectPrintSection).not.toContain('text-overflow: ellipsis');
+
+    const paraPrintSection = paraCss.substring(paraCss.indexOf('.para-records-print-sheet'));
+    expect(paraPrintSection).not.toContain('text-overflow: ellipsis');
   });
 
   it('asserts no margin: 0 is set on the print sheet containers in print media', () => {
     expect(admissionsCss.substring(admissionsCss.indexOf('@media print'))).not.toMatch(/\.class-print-sheet[^{]*\{[^}]*margin:\s*0/i);
     expect(hifzCss.substring(hifzCss.indexOf('@media print'))).not.toMatch(/\.a4-hifz-print-page[^{]*\{[^}]*margin:\s*0/i);
     expect(subjectCss.substring(subjectCss.indexOf('@media print'))).not.toMatch(/\.subject-analysis-print-sheet[^{]*\{[^}]*margin:\s*0/i);
+    expect(paraCss.substring(paraCss.indexOf('@media print'))).not.toMatch(/\.para-records-print-sheet[^{]*\{[^}]*margin:\s*0/i);
   });
 
   it('asserts print lifecycle for each migrated print: applyPrintPage("portrait") and cleanup', () => {
     const prints = [
       { name: 'class list', bodyClass: 'printing-class-sheet' },
       { name: 'hifz completion', bodyClass: 'printing-hifz-completion' },
-      { name: 'subject analysis', bodyClass: 'printing-subject-analysis' }
+      { name: 'subject analysis', bodyClass: 'printing-subject-analysis' },
+      { name: 'para records', bodyClass: 'printing-para-records' }
     ];
 
     for (const p of prints) {
@@ -269,6 +287,7 @@ describe('A4PrintStandard - Batch 1 Migrated Prints Guard Tests', () => {
       { name: 'Admissions.css', content: admissionsCss },
       { name: 'CumulativeHifzForm.css', content: hifzCss },
       { name: 'SubjectAnalysisModal.css', content: subjectCss },
+      { name: 'StudentParaRecords.css', content: paraCss },
       { name: 'PayrollPrint.css', content: fs.readFileSync(path.resolve(__dirname, '../pages/PayrollPrint.css'), 'utf8') },
       { name: 'a4-print.css', content: a4PrintCss }
     ];
@@ -283,6 +302,19 @@ describe('A4PrintStandard - Batch 1 Migrated Prints Guard Tests', () => {
         ).toBe(true);
       }
     }
+  });
+
+  it('asserts StudentParaRecords has no forced page breaks and PrintPortal contains no interactive inputs or buttons', () => {
+    expect(paraCss).not.toMatch(/page-break-after\s*:\s*always/i);
+    expect(paraCss).not.toMatch(/break-after\s*:\s*page/i);
+
+    const printPortalIdx = paraJsx.indexOf('<PrintPortal>');
+    expect(printPortalIdx).toBeGreaterThan(-1);
+    const printPortalContent = paraJsx.substring(printPortalIdx, paraJsx.indexOf('</PrintPortal>'));
+    expect(printPortalContent).not.toMatch(/<input\b/i);
+    expect(printPortalContent).not.toMatch(/<button\b/i);
+    expect(printPortalContent).not.toMatch(/<select\b/i);
+    expect(printPortalContent).not.toMatch(/<textarea\b/i);
   });
 });
 

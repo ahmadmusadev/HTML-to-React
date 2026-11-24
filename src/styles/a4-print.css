@@ -222,7 +222,9 @@
   body.printing-hifz-completion::before,
   body.printing-hifz-completion::after,
   body.printing-subject-analysis::before,
-  body.printing-subject-analysis::after {
+  body.printing-subject-analysis::after,
+  body.printing-para-records::before,
+  body.printing-para-records::after {
     display: none !important;
     content: none !important;
     background: transparent !important;
