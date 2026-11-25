@@ -313,17 +313,75 @@ describe('A4PrintStandard - Batch 1 Migrated Prints Guard Tests', () => {
     }
   });
 
-  it('asserts StudentParaRecords has no forced page breaks and PrintPortal contains no interactive inputs or buttons', () => {
-    expect(paraCss).not.toMatch(/page-break-after\s*:\s*always/i);
-    expect(paraCss).not.toMatch(/break-after\s*:\s*page/i);
+  it('asserts StudentParaRecords splits into two 15-para sections with one forced page break between them and no inputs in PrintPortal', async () => {
+    const forcedBreakMatches = paraCss.match(/break-after\s*:\s*page|page-break-after\s*:\s*always/gi) || [];
+    expect(forcedBreakMatches.length).toBe(1);
+    expect(paraCss).toMatch(/\.para-print-section-1\s*\{[^}]*break-after\s*:\s*page/i);
+    expect(paraCss).not.toMatch(/\.para-print-table\s+tbody\s+tr[^{]*\{[^}]*break-after\s*:\s*page/i);
+    expect(paraCss).not.toMatch(/page-break-before\s*:\s*always|break-before\s*:\s*page/i);
+    expect(paraCss.substring(paraCss.indexOf('.para-records-print-sheet'))).not.toMatch(/max-height\s*:/i);
 
-    const printPortalIdx = paraJsx.indexOf('<PrintPortal>');
+    const printPortalIdx = paraJsx.lastIndexOf('<PrintPortal>');
     expect(printPortalIdx).toBeGreaterThan(-1);
-    const printPortalContent = paraJsx.substring(printPortalIdx, paraJsx.indexOf('</PrintPortal>'));
+    const printPortalContent = paraJsx.substring(printPortalIdx, paraJsx.indexOf('</PrintPortal>', printPortalIdx));
     expect(printPortalContent).not.toMatch(/<input\b/i);
     expect(printPortalContent).not.toMatch(/<button\b/i);
     expect(printPortalContent).not.toMatch(/<select\b/i);
     expect(printPortalContent).not.toMatch(/<textarea\b/i);
+
+    const printSpy = vi.spyOn(window, 'print').mockImplementation(() => {});
+    const spy = vi.spyOn(MadrasaContextModule, 'useMadrasa').mockReturnValue({
+      activeMadrasaId: 'm-1',
+      activeMadrasa: { id: 'm-1', name: 'جامعہ حفظ القرآن الکریم' },
+      loadMadrasaData: () => ({}),
+      saveMadrasaData: () => {},
+      fetchClassesFromSupabase: vi.fn().mockResolvedValue([{ id: 'c-1', name: 'حفظ اول' }]),
+      fetchStudentsFromSupabase: vi.fn().mockResolvedValue([
+        { id: 's-1', name: 'عبداللہ', roll_number: '1', class_id: 'c-1', class_name: 'حفظ اول' }
+      ]),
+      fetchStudentParaRecordFromSupabase: vi.fn().mockResolvedValue(null),
+      saveStudentParaRecordToSupabase: vi.fn().mockResolvedValue({})
+    });
+
+    const rendered = render(React.createElement(StudentParaRecords));
+    await waitFor(() => {
+      expect(screen.getByText('عبداللہ (1)')).toBeInTheDocument();
+    });
+    fireEvent.change(screen.getByLabelText('نام سے طالب علم منتخب کریں'), { target: { value: 's-1' } });
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'پرنٹ / پی ڈی ایف' })).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'پرنٹ / پی ڈی ایف' }));
+
+    const portal = document.getElementById('print-portal-root');
+    const sec1 = portal?.querySelector('.para-print-section-1');
+    const sec2 = portal?.querySelector('.para-print-section-2');
+    expect(sec1).not.toBeNull();
+    expect(sec2).not.toBeNull();
+
+    // Section 1: own header, serials 1-15, reviews 1-3
+    expect(sec1?.querySelectorAll('thead th').length).toBe(8);
+    expect(sec1?.querySelectorAll('tbody tr:not(.para-print-review-row)').length).toBe(15);
+    expect(sec1?.querySelectorAll('tbody tr.para-print-review-row').length).toBe(3);
+
+    // Section 2: own header, serials 16-30, reviews 4-6, and signature block
+    expect(sec2?.querySelectorAll('thead th').length).toBe(8);
+    expect(sec2?.querySelectorAll('tbody tr:not(.para-print-review-row)').length).toBe(15);
+    expect(sec2?.querySelectorAll('tbody tr.para-print-review-row').length).toBe(3);
+    expect(sec2?.querySelector('.para-print-signatures')).not.toBeNull();
+
+    // Exact restored Urdu column headings in both tables
+    const sec1Headings = Array.from(sec1?.querySelectorAll('thead th') || []).map((th) => th.textContent.trim());
+    const sec2Headings = Array.from(sec2?.querySelectorAll('thead th') || []).map((th) => th.textContent.trim());
+    const expectedHeadings = ['نمبر شمار', 'نام پارہ', 'آغاز پارہ', 'اختتام پارہ', 'ایام لگے', 'تاریخ جائزہ', 'نام ممتحن', 'مختصر رپورٹ'];
+    expect(sec1Headings).toEqual(expectedHeadings);
+    expect(sec2Headings).toEqual(expectedHeadings);
+
+    rendered.unmount();
+    spy.mockRestore();
+    printSpy.mockRestore();
+    document.body.className = '';
+    document.querySelectorAll('style[data-print-page]').forEach((el) => el.remove());
   });
 });
 

@@ -1158,147 +1158,160 @@ export default function StudentParaRecords() {
       )}
 
       {/* Print-Ready Sheet via PrintPortal */}
-      {selectedStudent && isPrinting && (
-        <PrintPortal>
-          <div className="print-a4-sheet print-a4-sheet--portrait para-records-print-sheet" dir="rtl">
-            {/* Printable Header */}
-            <div className="para-print-header">
-              <h1 className="para-print-madrasa-name print-a4-title">{activeMadrasa?.name || 'جامعہ حفظ القرآن الکریم'}</h1>
-              <h2 className="para-print-doc-title print-a4-title">پارہ بہ پارہ تکمیلِ حفظ و تفصیلی جائزہ</h2>
-              <div className="para-print-sub print-a4-meta">
-                ریکارڈ شیٹ برائے آغاز و اختتام، ایام، جائزہ و باضابطہ تصدیق
-              </div>
-            </div>
+      {selectedStudent && isPrinting && (() => {
+        const page1Paras = paras.slice(0, 15);
+        const page2Paras = paras.slice(15, 30);
 
-            {/* Student Meta Grid */}
-            <div className="para-print-meta-grid print-a4-meta">
-              <div className="para-print-meta-item">
-                نام طالب علم: <b>{selectedStudent?.name || selectedStudent?.admName || '—'}</b>
-              </div>
-              <div className="para-print-meta-item">
-                ولدیت: <b>{selectedStudent?.father_name || selectedStudent?.admFatherName || '—'}</b>
-              </div>
-              <div className="para-print-meta-item">
-                رول نمبر: <b className="print-a4-num">{selectedStudent?.roll_number || selectedStudent?.admRegNo || '—'}</b>
-              </div>
-              <div className="para-print-meta-item">
-                کلاس: <b>{selectedStudent?.class_name || selectedStudent?.className || '—'}</b>
-              </div>
-              <div className="para-print-meta-item">
-                کل مکمل شدہ: <b className="print-a4-num">{stats.completedCount} / 30</b>
-              </div>
-              <div className="para-print-meta-item">
-                کل ایامِ صرف: <b className="print-a4-num">{stats.totalDays}</b>
-              </div>
-              <div className="para-print-meta-item">
-                حالتِ حفظ: <b>{stats.isFullyCompleted ? 'حفظ مکمل' : 'جاری ہے'}</b>
-              </div>
-              <div className="para-print-meta-item">
-                تاریخِ پرنٹ: <b className="print-a4-num">{new Date().toLocaleDateString('ur-PK')}</b>
-              </div>
-            </div>
+        const renderPrintTable = (sectionParas, sectionKey) => (
+          <table className={`print-a4-table para-print-table para-print-table--${sectionKey}`}>
+            <thead>
+              <tr>
+                <th>نمبر شمار</th>
+                <th>نام پارہ</th>
+                <th>آغاز پارہ</th>
+                <th>اختتام پارہ</th>
+                <th>ایام لگے</th>
+                <th>تاریخ جائزہ</th>
+                <th>نام ممتحن</th>
+                <th>مختصر رپورٹ</th>
+              </tr>
+            </thead>
+            <tbody>
+              {sectionParas.map((p) => {
+                const serial = p.serialNo;
+                const reviewSlot = FIVE_PARA_REVIEW_SLOTS.find(r => r.afterSerial === serial);
+                const reviewData = reviewSlot
+                  ? reviews.find(rv => rv.slot === reviewSlot.slot) || {}
+                  : null;
 
-            {/* Mid-Hifz Info Box if Applicable */}
-            {isMidHifz && (
-              <div className="para-print-mid-hifz-box print-a4-meta">
-                <b>سابقہ تعلیمی کیفیت:</b> طالب علم کا داخلہ درمیانِ حفظ میں ہوا۔ سابقہ مدرسہ: {priorMadrasaName || '—'} | مکمل شدہ پارے: <span className="print-a4-num">{priorParasCount || '0'}</span> | اس مدرسے میں آغاز پارہ: <span className="print-a4-num">{startingPara}</span>
-                {priorParasNote && <span> | نوٹ: {priorParasNote}</span>}
-              </div>
-            )}
+                return (
+                  <React.Fragment key={`print-para-${p.serialNo}`}>
+                    <tr className={p.isPriorMadrasa ? 'para-print-prior-row' : ''}>
+                      <td className="print-a4-num" style={{ fontWeight: 'bold' }}>{p.serialNo}</td>
+                      <td style={{ whiteSpace: 'nowrap' }}>
+                        <b>{p.paraName}</b>
+                        <span style={{ fontSize: '0.85em', color: '#333333', marginRight: '3px' }}>
+                          (پارہ <span className="print-a4-num">{p.paraNumber}</span>)
+                        </span>
+                        {p.isPriorMadrasa && <span className="para-print-prior-tag"> [سابقہ]</span>}
+                      </td>
+                      <td className="print-a4-num">{p.startDate || '—'}</td>
+                      <td className="print-a4-num">{p.endDate || '—'}</td>
+                      <td className="print-a4-num">{p.daysTaken != null && p.daysTaken !== '' ? p.daysTaken : '—'}</td>
+                      <td className="print-a4-num">{p.examDate || '—'}</td>
+                      <td>{p.examinerName || '—'}</td>
+                      <td className="para-print-report-col">{p.shortReport || '—'}</td>
+                    </tr>
 
-            {/* 30-Para Table (Clean Read-Only Flowing Document) */}
-            <table className="print-a4-table para-print-table">
-              <thead>
-                <tr>
-                  <th style={{ width: '38px' }}>شمار</th>
-                  <th style={{ width: '82px' }}>پارہ</th>
-                  <th style={{ width: '85px' }}>آغاز</th>
-                  <th style={{ width: '85px' }}>تکمیل</th>
-                  <th style={{ width: '48px' }}>کل ایام</th>
-                  <th style={{ width: '85px' }}>دور / گردان</th>
-                  <th style={{ width: '92px' }}>ممتحن</th>
-                  <th>کیفیت</th>
-                </tr>
-              </thead>
-              <tbody>
-                {paras.map((p) => {
-                  const serial = p.serialNo;
-                  const reviewSlot = FIVE_PARA_REVIEW_SLOTS.find(r => r.afterSerial === serial);
-                  const reviewData = reviewSlot
-                    ? reviews.find(rv => rv.slot === reviewSlot.slot) || {}
-                    : null;
-
-                  return (
-                    <React.Fragment key={`print-para-${p.serialNo}`}>
-                      <tr className={p.isPriorMadrasa ? 'para-print-prior-row' : ''}>
-                        <td className="print-a4-num" style={{ fontWeight: 'bold' }}>{p.serialNo}</td>
-                        <td style={{ whiteSpace: 'nowrap' }}>
-                          <b>{p.paraName}</b>
-                          <span style={{ fontSize: '0.85em', color: '#333333', marginRight: '3px' }}>
-                            (پارہ <span className="print-a4-num">{p.paraNumber}</span>)
-                          </span>
-                          {p.isPriorMadrasa && <span className="para-print-prior-tag"> [سابقہ]</span>}
-                        </td>
-                        <td className="print-a4-num">{p.startDate || '—'}</td>
-                        <td className="print-a4-num">{p.endDate || '—'}</td>
-                        <td className="print-a4-num">{p.daysTaken != null && p.daysTaken !== '' ? p.daysTaken : '—'}</td>
-                        <td className="print-a4-num">{p.examDate || '—'}</td>
-                        <td>{p.examinerName || '—'}</td>
-                        <td className="para-print-report-col">{p.shortReport || '—'}</td>
-                      </tr>
-
-                      {/* 5-Para Review Slot Block */}
-                      {reviewSlot && (
-                        <tr className="para-print-review-row">
-                          <td colSpan="8">
-                            <div className="para-print-review-box">
-                              <div className="para-print-review-top">
-                                <div className="para-print-review-title">
-                                  {reviewSlot.title}
-                                </div>
-                                <div className="para-print-review-meta">
-                                  <span>تاریخ جائزہ: <b className="print-a4-num">{reviewData?.reviewDate || '—'}</b></span>
-                                  <span>ممتحن / ناظم: <b>{reviewData?.examinerName || '—'}</b></span>
-                                </div>
+                    {/* 5-Para Review Slot Block */}
+                    {reviewSlot && (
+                      <tr className="para-print-review-row">
+                        <td colSpan="8">
+                          <div className="para-print-review-box">
+                            <div className="para-print-review-top">
+                              <div className="para-print-review-title">
+                                {reviewSlot.title}
                               </div>
-                              <div className="para-print-ruled-lines">
-                                <div className="para-print-ruled-line">
-                                  {reviewData?.detailedNotes ? reviewData.detailedNotes.split('\n')[0] : ''}
-                                </div>
-                                <div className="para-print-ruled-line">
-                                  {reviewData?.detailedNotes && reviewData.detailedNotes.split('\n')[1]
-                                    ? reviewData.detailedNotes.split('\n')[1]
-                                    : ''}
-                                </div>
+                              <div className="para-print-review-meta">
+                                <span>تاریخ جائزہ: <b className="print-a4-num">{reviewData?.reviewDate || '—'}</b></span>
+                                <span>نام ممتحن / ناظم: <b>{reviewData?.examinerName || '—'}</b></span>
                               </div>
                             </div>
-                          </td>
-                        </tr>
-                      )}
-                    </React.Fragment>
-                  );
-                })}
-              </tbody>
-            </table>
+                            <div className="para-print-ruled-lines">
+                              <div className="para-print-ruled-line">
+                                {reviewData?.detailedNotes ? reviewData.detailedNotes.split('\n')[0] : ''}
+                              </div>
+                              <div className="para-print-ruled-line">
+                                {reviewData?.detailedNotes && reviewData.detailedNotes.split('\n')[1]
+                                  ? reviewData.detailedNotes.split('\n')[1]
+                                  : ''}
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </React.Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+        );
 
-            {/* Printable Signatures Footer */}
-            <div className="para-print-signatures print-a4-signatures">
-              <div className="para-print-sig-col">
-                <div className="para-print-sig-line"></div>
-                <div className="para-print-sig-title">دستخط ممتحن / ناظم جائزہ</div>
+        return (
+          <PrintPortal>
+            <div className="print-a4-sheet print-a4-sheet--portrait para-records-print-sheet" dir="rtl">
+              {/* Page 1 Section: Header + Meta + Serials 1-15 (Paras 30 to 16) + Reviews 1-3 */}
+              <div className="para-print-page-section para-print-section-1">
+                <div className="para-print-header">
+                  <h1 className="para-print-madrasa-name print-a4-title">{activeMadrasa?.name || 'جامعہ حفظ القرآن الکریم'}</h1>
+                  <h2 className="para-print-doc-title print-a4-title">پارہ بہ پارہ تکمیلِ حفظ و تفصیلی جائزہ</h2>
+                  <div className="para-print-sub print-a4-meta">
+                    ریکارڈ شیٹ برائے آغاز و اختتام، ایام، جائزہ و باضابطہ تصدیق
+                  </div>
+                </div>
+
+                <div className="para-print-meta-grid print-a4-meta">
+                  <div className="para-print-meta-item">
+                    نام طالب علم: <b>{selectedStudent?.name || selectedStudent?.admName || '—'}</b>
+                  </div>
+                  <div className="para-print-meta-item">
+                    ولدیت: <b>{selectedStudent?.father_name || selectedStudent?.admFatherName || '—'}</b>
+                  </div>
+                  <div className="para-print-meta-item">
+                    رول نمبر: <b className="print-a4-num">{selectedStudent?.roll_number || selectedStudent?.admRegNo || '—'}</b>
+                  </div>
+                  <div className="para-print-meta-item">
+                    کلاس: <b>{selectedStudent?.class_name || selectedStudent?.className || '—'}</b>
+                  </div>
+                  <div className="para-print-meta-item">
+                    کل مکمل شدہ: <b className="print-a4-num">{stats.completedCount} / 30</b>
+                  </div>
+                  <div className="para-print-meta-item">
+                    کل ایامِ صرف: <b className="print-a4-num">{stats.totalDays}</b>
+                  </div>
+                  <div className="para-print-meta-item">
+                    حالتِ حفظ: <b>{stats.isFullyCompleted ? 'حفظ مکمل' : 'جاری ہے'}</b>
+                  </div>
+                  <div className="para-print-meta-item">
+                    تاریخِ پرنٹ: <b className="print-a4-num">{new Date().toLocaleDateString('ur-PK')}</b>
+                  </div>
+                </div>
+
+                {isMidHifz && (
+                  <div className="para-print-mid-hifz-box print-a4-meta">
+                    <b>سابقہ تعلیمی کیفیت:</b> طالب علم کا داخلہ درمیانِ حفظ میں ہوا۔ سابقہ مدرسہ: {priorMadrasaName || '—'} | مکمل شدہ پارے: <span className="print-a4-num">{priorParasCount || '0'}</span> | اس مدرسے میں آغاز پارہ: <span className="print-a4-num">{startingPara}</span>
+                    {priorParasNote && <span> | نوٹ: {priorParasNote}</span>}
+                    {stats.isFullyCompleted && <span> | تکمیلِ حفظِ قرآنِ کریم وضاحتی سند: بقیہ پارے اس مدرسے میں مکمل کیے۔</span>}
+                  </div>
+                )}
+
+                {renderPrintTable(page1Paras, 'part1')}
               </div>
-              <div className="para-print-sig-col">
-                <div className="para-print-sig-line"></div>
-                <div className="para-print-sig-title">دستخط استاد / معلّم</div>
-              </div>
-              <div className="para-print-sig-col">
-                <div className="para-print-sig-line"></div>
-                <div className="para-print-sig-title">دستخط مہتمم / صدر مدرس</div>
+
+              {/* Page 2 Section: Serials 16-30 (Paras 15 to 1) + Reviews 4-6 + Signatures */}
+              <div className="para-print-page-section para-print-section-2">
+                {renderPrintTable(page2Paras, 'part2')}
+
+                <div className="para-print-signatures print-a4-signatures">
+                  <div className="para-print-sig-col">
+                    <div className="para-print-sig-line"></div>
+                    <div className="para-print-sig-title">دستخط ممتحن</div>
+                  </div>
+                  <div className="para-print-sig-col">
+                    <div className="para-print-sig-line"></div>
+                    <div className="para-print-sig-title">دستخط استاد / نگران</div>
+                  </div>
+                  <div className="para-print-sig-col">
+                    <div className="para-print-sig-line"></div>
+                    <div className="para-print-sig-title">دستخط مہتمم / ناظم تعلیمات</div>
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
-        </PrintPortal>
-      )}
+          </PrintPortal>
+        );
+      })()}
     </div>
   );
 }
