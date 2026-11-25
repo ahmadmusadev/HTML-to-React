@@ -251,32 +251,6 @@ describe('A4PrintStandard - Batch 1 Migrated Prints Guard Tests', () => {
     expect(paraCss.substring(paraCss.indexOf('@media print'))).not.toMatch(/\.para-records-print-sheet[^{]*\{[^}]*margin:\s*0/i);
   });
 
-  it('asserts print lifecycle for each migrated print: applyPrintPage("portrait") and cleanup', () => {
-    const prints = [
-      { name: 'class list', bodyClass: 'printing-class-sheet' },
-      { name: 'hifz completion', bodyClass: 'printing-hifz-completion' },
-      { name: 'subject analysis', bodyClass: 'printing-subject-analysis' },
-      { name: 'para records', bodyClass: 'printing-para-records' }
-    ];
-
-    for (const p of prints) {
-      document.body.classList.add(p.bodyClass);
-      expect(document.body.classList.contains(p.bodyClass)).toBe(true);
-
-      const cleanup = applyPrintPage('portrait');
-      const styleEl = document.querySelector('style[data-print-page="a4-portrait"]');
-      expect(styleEl).not.toBeNull();
-      expect(styleEl.textContent).toContain('size: A4 portrait');
-      expect(styleEl.textContent).toContain('margin: 12mm 15mm');
-
-      cleanup();
-      expect(document.querySelector('style[data-print-page="a4-portrait"]')).toBeNull();
-
-      document.body.classList.remove(p.bodyClass);
-      expect(document.body.classList.contains(p.bodyClass)).toBe(false);
-    }
-  });
-
   it('asserts every var(--a4-...) in print stylesheets is declared in :root of a4-print.css', () => {
     const a4PrintCssPath = path.resolve(__dirname, 'a4-print.css');
     const a4PrintCss = fs.readFileSync(a4PrintCssPath, 'utf8');
@@ -377,6 +351,9 @@ describe('A4PrintStandard - Batch 1 Migrated Prints Guard Tests', () => {
     expect(sec1Headings).toEqual(expectedHeadings);
     expect(sec2Headings).toEqual(expectedHeadings);
 
+    await act(async () => {
+      await new Promise((r) => requestAnimationFrame(r));
+    });
     rendered.unmount();
     spy.mockRestore();
     printSpy.mockRestore();
@@ -571,6 +548,9 @@ describe('A4PrintStandard - Urdu-Only Static Labels Guard (Rule 13)', () => {
     portal = document.getElementById('print-portal-root');
     expect(portal?.textContent).toContain('پارہ بہ پارہ تکمیلِ حفظ و تفصیلی جائزہ');
     expect(portal?.textContent).not.toMatch(/[A-Za-z]/);
+    await act(async () => {
+      await new Promise((r) => requestAnimationFrame(r));
+    });
     u5.unmount();
 
     // 6. Class List Register in Admissions
@@ -585,6 +565,9 @@ describe('A4PrintStandard - Urdu-Only Static Labels Guard (Rule 13)', () => {
     });
     portal = document.getElementById('print-portal-root');
     expect(portal?.textContent).not.toMatch(/[A-Za-z]/);
+    await act(async () => {
+      await new Promise((r) => requestAnimationFrame(r));
+    });
     u6.unmount();
   });
 
@@ -704,6 +687,192 @@ describe('A4PrintStandard - Urdu-Only Static Labels Guard (Rule 13)', () => {
       }
       expect(chunk).not.toMatch(/eng-title-line|madrasaNameEnglish|Official Class Register|Mizan Analysis Report|TRUST\s*\/\s*FOUNDATION/i);
     }
+  });
+});
+
+describe('A4PrintStandard - Real Component Print Lifecycle Tests', () => {
+  const fixtureClass = {
+    id: 'cls-1',
+    name: 'حفظ اول',
+    class_name: 'حفظ اول',
+    teacher: 'مولانا عبدالرحمن',
+    teacher_name: 'مولانا عبدالرحمن'
+  };
+
+  const fixtureStudent = {
+    id: 'std-1',
+    roll_number: '101',
+    admRegNo: '101',
+    name: 'محمد ابراہیم',
+    admName: 'محمد ابراہیم',
+    father_name: 'محمد شاہد',
+    admFatherName: 'محمد شاہد',
+    date_of_birth: '2015-08-06',
+    admission_date: '2019-04-04',
+    department: 'حفظ',
+    initial_department: 'حفظ',
+    hifz_start_date: '2020-11-01',
+    address: 'لاہور',
+    father_mobile: '03001234567',
+    class_id: 'cls-1',
+    admClass: 'cls-1',
+    class_name: 'حفظ اول',
+    status: 'active',
+    isAdmissionProfile: true
+  };
+
+  let printSpy;
+
+  beforeEach(() => {
+    document.querySelectorAll('style[data-print-page]').forEach((el) => el.remove());
+    document.body.className = '';
+    printSpy = vi.spyOn(window, 'print').mockImplementation(() => {});
+    vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({ role: 'admin' });
+    vi.spyOn(MadrasaContextModule, 'useMadrasa').mockReturnValue({
+      activeMadrasaId: 'm-1',
+      activeMadrasa: { id: 'm-1', name: 'جامعہ حفظ القرآن الکریم' },
+      activeLogo: '',
+      loadMadrasaData: () => ({ records: [fixtureStudent], classes: [fixtureClass] }),
+      saveMadrasaData: () => {},
+      fetchClassesFromSupabase: vi.fn().mockResolvedValue([fixtureClass]),
+      seedDefaultClassesForMadrasa: vi.fn().mockResolvedValue([fixtureClass]),
+      fetchStudentsFromSupabase: vi.fn().mockResolvedValue([fixtureStudent]),
+      fetchHifzCompletionFormsFromSupabase: vi.fn().mockResolvedValue([]),
+      fetchHifzCompletionFormForStudent: vi.fn().mockResolvedValue(null),
+      saveHifzCompletionFormToSupabase: vi.fn().mockResolvedValue({}),
+      fetchStudentParaRecordFromSupabase: vi.fn().mockResolvedValue(null),
+      saveStudentParaRecordToSupabase: vi.fn().mockResolvedValue({}),
+      fetchHifzHalfYearRecordsFromSupabase: vi.fn().mockResolvedValue([]),
+      classesList: [fixtureClass]
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    const portalRoot = document.getElementById('print-portal-root');
+    if (portalRoot && portalRoot.parentNode) {
+      portalRoot.parentNode.removeChild(portalRoot);
+    }
+    document.querySelectorAll('style[data-print-page]').forEach((el) => el.remove());
+    document.body.className = '';
+  });
+
+  async function verifyRealComponentLifecycle({ mountAndPrepare, triggerPrint, expectedBodyClass }) {
+    // Pass 1: click print -> active body class + single style[data-print-page] -> afterprint cleans both
+    printSpy.mockClear();
+    const view1 = await mountAndPrepare();
+    expect(document.body.classList.contains(expectedBodyClass)).toBe(false);
+    expect(document.querySelectorAll('style[data-print-page]').length).toBe(0);
+
+    triggerPrint();
+    await act(async () => {
+      await new Promise((r) => requestAnimationFrame(r));
+    });
+
+    expect(printSpy).toHaveBeenCalledTimes(1);
+    expect(document.body.classList.contains(expectedBodyClass)).toBe(true);
+    const activeStyles = document.querySelectorAll('style[data-print-page]');
+    expect(activeStyles.length).toBe(1);
+    expect(activeStyles[0].getAttribute('data-print-page')).toBe('a4-portrait');
+    expect(activeStyles[0].textContent).toBe('@page { size: A4 portrait; margin: 12mm 15mm; }');
+
+    await act(async () => {
+      window.dispatchEvent(new Event('afterprint'));
+    });
+
+    expect(document.body.classList.contains(expectedBodyClass)).toBe(false);
+    expect(document.querySelectorAll('style[data-print-page]').length).toBe(0);
+    view1.unmount();
+
+    // Pass 2: click print -> active -> unmount cleans both without afterprint
+    printSpy.mockClear();
+    const view2 = await mountAndPrepare();
+    triggerPrint();
+    await act(async () => {
+      await new Promise((r) => requestAnimationFrame(r));
+    });
+
+    expect(document.body.classList.contains(expectedBodyClass)).toBe(true);
+    expect(document.querySelectorAll('style[data-print-page]').length).toBe(1);
+
+    view2.unmount();
+    expect(document.body.classList.contains(expectedBodyClass)).toBe(false);
+    expect(document.querySelectorAll('style[data-print-page]').length).toBe(0);
+  }
+
+  it('SubjectAnalysisModal manages printing-subject-analysis and style[data-print-page] across afterprint and unmount', async () => {
+    await verifyRealComponentLifecycle({
+      expectedBodyClass: 'printing-subject-analysis',
+      mountAndPrepare: async () =>
+        render(
+          React.createElement(SubjectAnalysisModal, {
+            isOpen: true,
+            onClose: vi.fn(),
+            subjectKey: 'manzil',
+            students: [{ id: 'std-1', name: 'محمد ابراہیم', regNo: '101', manzil: 55 }],
+            className: 'حفظ اول',
+            month: 'نومبر',
+            year: '2026',
+            madrasaName: 'جامعہ حفظ القرآن الکریم'
+          })
+        ),
+      triggerPrint: () => {
+        fireEvent.click(screen.getByRole('button', { name: 'پرنٹ / PDF' }));
+      }
+    });
+  });
+
+  it('CumulativeHifzForm manages printing-hifz-completion and style[data-print-page] across afterprint and unmount', async () => {
+    await verifyRealComponentLifecycle({
+      expectedBodyClass: 'printing-hifz-completion',
+      mountAndPrepare: async () => {
+        const view = render(React.createElement(CumulativeHifzForm, { initialStudentId: 'std-1' }));
+        await waitFor(() => {
+          expect(screen.getByDisplayValue('محمد ابراہیم')).toBeInTheDocument();
+        });
+        return view;
+      },
+      triggerPrint: () => {
+        fireEvent.click(screen.getByRole('button', { name: 'پرنٹ / پی ڈی ایف ڈاؤن لوڈ' }));
+      }
+    });
+  });
+
+  it('StudentParaRecords manages printing-para-records and style[data-print-page] across afterprint and unmount', async () => {
+    await verifyRealComponentLifecycle({
+      expectedBodyClass: 'printing-para-records',
+      mountAndPrepare: async () => {
+        const view = render(React.createElement(StudentParaRecords));
+        await waitFor(() => {
+          expect(screen.getByText('محمد ابراہیم (101)')).toBeInTheDocument();
+        });
+        fireEvent.change(screen.getByLabelText('نام سے طالب علم منتخب کریں'), { target: { value: 'std-1' } });
+        await waitFor(() => {
+          expect(screen.getByRole('button', { name: 'پرنٹ / پی ڈی ایف' })).toBeInTheDocument();
+        });
+        return view;
+      },
+      triggerPrint: () => {
+        fireEvent.click(screen.getByRole('button', { name: 'پرنٹ / پی ڈی ایف' }));
+      }
+    });
+  });
+
+  it('Admissions class list manages printing-class-sheet and style[data-print-page] across afterprint and unmount', async () => {
+    await verifyRealComponentLifecycle({
+      expectedBodyClass: 'printing-class-sheet',
+      mountAndPrepare: async () => {
+        const view = render(React.createElement(Admissions));
+        fireEvent.click(screen.getByRole('button', { name: 'تمام کلاسز' }));
+        await waitFor(() => {
+          expect(screen.getByRole('button', { name: 'پرنٹ لسٹ' })).toBeInTheDocument();
+        });
+        return view;
+      },
+      triggerPrint: () => {
+        fireEvent.click(screen.getByRole('button', { name: 'پرنٹ لسٹ' }));
+      }
+    });
   });
 });
 
