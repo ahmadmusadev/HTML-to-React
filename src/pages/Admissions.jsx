@@ -2795,7 +2795,7 @@ export default function Admissions() {
                 ) : null}
                 <div className="class-print-title-area">
                   <h1 className="print-a4-title" style={{ color: '#000000' }}>{activeMadrasa?.name || 'جامعہ حفظ القرآن الکریم'}</h1>
-                  <p className="print-a4-meta" style={{ color: '#000000' }}>تعلیمی ریکارڈ و باضابطہ فہرستِ طلباء (Official Class Register)</p>
+                  <p className="print-a4-meta" style={{ color: '#000000' }}>تعلیمی ریکارڈ و باضابطہ فہرستِ طلباء</p>
                 </div>
               </div>
               <div className="class-print-badge-area">

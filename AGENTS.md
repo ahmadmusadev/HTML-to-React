@@ -318,3 +318,7 @@ src/styles/a4-print.css and src/utils/printPage.js.
     full, expected page count, and owner approval of the PDF.
 12. Fee Print is exempt: never touch Fees.jsx, Fees.css, FeeReceiptModal.jsx or the Fee rules in print.css;
     the global A5 landscape @page stays for it.
+13. No English text: every label, title, subtitle, column heading and note printed on an A4 document
+    must be Urdu only. Only values entered by users (names, numbers, dates) may contain Latin
+    characters. Fee Print is exempt. A test must fail if a print's static labels contain Latin
+    letters.

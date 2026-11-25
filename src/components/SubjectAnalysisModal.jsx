@@ -274,7 +274,7 @@ export default function SubjectAnalysisModal({
             <h1 className="subject-print-inst-name print-a4-title">{madrasaName || 'جامعہ حفظ القرآن الکریم'}</h1>
             <h2 className="subject-print-doc-title print-a4-title">تجزیاتی رپورٹ برائے ماہانہ جائزہ — {analysis.subjectName}</h2>
             <div className="print-a4-meta" style={{ color: '#000000' }}>
-              تعلیمی جائزہ تجزیہ و کیٹگری تقسیم (Mizan Analysis Report)
+              تعلیمی جائزہ تجزیہ و کیٹگری تقسیم
             </div>
           </div>
 

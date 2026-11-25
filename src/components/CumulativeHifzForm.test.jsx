@@ -115,9 +115,10 @@ describe('CumulativeHifzForm (مجموعی حفظ کارکردگی فارم)', (
     const previewBtn = screen.getByText('پرنٹ پری ویو (A4)');
     fireEvent.click(previewBtn);
 
-    // Verify header branding
+    // Verify header branding (Urdu only; English title removed per A4 Print Standard)
     expect(screen.getAllByText('جامعہ روضۃ الاطفال').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('JAMIA RAUZATAL ATFAL').length).toBeGreaterThan(0);
+    expect(screen.queryByText('JAMIA RAUZATAL ATFAL')).toBeNull();
+    expect(screen.queryByText('TRUST / FOUNDATION')).toBeNull();
 
     // Verify footer customizations:
     // 1. ادارہ کی مہر must exist

@@ -354,7 +354,6 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
   };
 
   const madrasaNameUrdu = activeMadrasa?.name || 'جامعہ حفظ القرآن الکریم';
-  const madrasaNameEnglish = activeMadrasa?.name_english || activeMadrasa?.nameEnglish || 'JAMIA HIFZ-UL-QURAN';
 
   return (
     <div className="cumulative-hifz-container" dir="rtl">
@@ -895,7 +894,6 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
               dobParts={dobParts}
               benchmarkAge={benchmarkAge}
               madrasaNameUrdu={madrasaNameUrdu}
-              madrasaNameEnglish={madrasaNameEnglish}
               activeLogo={activeLogo}
             />
           </div>
@@ -939,7 +937,6 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
               dobParts={dobParts}
               benchmarkAge={benchmarkAge}
               madrasaNameUrdu={madrasaNameUrdu}
-              madrasaNameEnglish={madrasaNameEnglish}
               activeLogo={activeLogo}
             />
           </div>
@@ -959,7 +956,6 @@ function HifzCompletionPrintDocument({
   dobParts,
   benchmarkAge,
   madrasaNameUrdu,
-  madrasaNameEnglish,
   activeLogo
 }) {
   const stdName = student?.name || student?.admName || '—';
@@ -971,16 +967,11 @@ function HifzCompletionPrintDocument({
   return (
     <div className="a4-hifz-print-page" dir="rtl">
       <div className="a4-border-frame">
-        {/* Header: English Name (Left), Logo (Center), Urdu Name (Right) */}
+        {/* Header: Logo and Urdu Institution Name */}
         <div className="a4-header-row">
-          <div className="a4-header-left-eng">
-            <div className="eng-title-line1">{madrasaNameEnglish}</div>
-            <div className="eng-title-line2">TRUST / FOUNDATION</div>
-          </div>
-
           <div className="a4-header-center-logo">
             {activeLogo ? (
-              <img src={activeLogo} alt="Madrasa Logo" className="a4-logo-img" />
+              <img src={activeLogo} alt={madrasaNameUrdu} className="a4-logo-img" />
             ) : (
               <div className="a4-logo-placeholder">ادارہ</div>
             )}

@@ -1,7 +1,16 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import React from 'react';
+import { render, fireEvent, waitFor, act, screen } from '@testing-library/react';
 import fs from 'node:fs';
 import path from 'node:path';
 import { applyPrintPage } from '../utils/printPage';
+import PayrollPrint from '../pages/PayrollPrint';
+import SubjectAnalysisModal from '../components/SubjectAnalysisModal';
+import CumulativeHifzForm from '../components/CumulativeHifzForm';
+import StudentParaRecords from '../components/StudentParaRecords';
+import Admissions from '../pages/Admissions';
+import * as MadrasaContextModule from '../context/MadrasaContext';
+import * as AuthContextModule from '../context/AuthContext';
 
 describe('A4PrintStandard - Shared A4 Foundation & Specifications', () => {
   const a4PrintCssPath = path.resolve(__dirname, 'a4-print.css');
@@ -315,6 +324,328 @@ describe('A4PrintStandard - Batch 1 Migrated Prints Guard Tests', () => {
     expect(printPortalContent).not.toMatch(/<button\b/i);
     expect(printPortalContent).not.toMatch(/<select\b/i);
     expect(printPortalContent).not.toMatch(/<textarea\b/i);
+  });
+});
+
+describe('A4PrintStandard - Urdu-Only Static Labels Guard (Rule 13)', () => {
+  const fixtureClass = {
+    id: 'cls-1',
+    name: 'حفظ اول',
+    class_name: 'حفظ اول',
+    teacher: 'مولانا عبدالرحمن',
+    teacher_name: 'مولانا عبدالرحمن'
+  };
+
+  const fixtureStudent = {
+    id: 'std-1',
+    roll_number: '101',
+    admRegNo: '101',
+    name: 'محمد ابراہیم',
+    admName: 'محمد ابراہیم',
+    father_name: 'محمد شاہد',
+    admFatherName: 'محمد شاہد',
+    date_of_birth: '2015-08-06',
+    admission_date: '2019-04-04',
+    department: 'حفظ',
+    initial_department: 'حفظ',
+    qaida_start_date: '2019-04-04',
+    qaida_completion_date: '2020-09-23',
+    nazira_start_date: '2019-04-03',
+    nazira_completion_date: '2020-09-23',
+    hifz_start_date: '2020-11-01',
+    hifz_completion_date: '2026-05-20',
+    address: 'لاہور',
+    admAddress: 'لاہور',
+    father_mobile: '03001234567',
+    fatherMobile: '03001234567',
+    admPhone: '03001234567',
+    class_id: 'cls-1',
+    admClass: 'cls-1',
+    class_name: 'حفظ اول',
+    admResidential: 'مقیم',
+    residential: 'مقیم',
+    status: 'active',
+    isAdmissionProfile: true
+  };
+
+  beforeEach(() => {
+    vi.spyOn(window, 'print').mockImplementation(() => {});
+    vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({ role: 'admin' });
+    vi.spyOn(MadrasaContextModule, 'useMadrasa').mockReturnValue({
+      activeMadrasaId: 'm-1',
+      activeMadrasa: {
+        id: 'm-1',
+        name: 'جامعہ حفظ القرآن الکریم',
+        name_english: 'ENGLISH SHOULD NEVER PRINT'
+      },
+      activeLogo: 'data:image/png;base64,iVBORw0KGgo=',
+      loadMadrasaData: () => ({ records: [fixtureStudent], classes: [fixtureClass] }),
+      saveMadrasaData: () => {},
+      fetchClassesFromSupabase: vi.fn().mockResolvedValue([fixtureClass]),
+      seedDefaultClassesForMadrasa: vi.fn().mockResolvedValue([fixtureClass]),
+      fetchStudentsFromSupabase: vi.fn().mockResolvedValue([fixtureStudent]),
+      fetchHifzCompletionFormsFromSupabase: vi.fn().mockResolvedValue([]),
+      fetchHifzCompletionFormForStudent: vi.fn().mockResolvedValue(null),
+      saveHifzCompletionFormToSupabase: vi.fn().mockResolvedValue({}),
+      fetchStudentParaRecordFromSupabase: vi.fn().mockResolvedValue(null),
+      saveStudentParaRecordToSupabase: vi.fn().mockResolvedValue({}),
+      fetchHifzHalfYearRecordsFromSupabase: vi.fn().mockResolvedValue([]),
+      classesList: [fixtureClass]
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    const portalRoot = document.getElementById('print-portal-root');
+    if (portalRoot && portalRoot.parentNode) {
+      portalRoot.parentNode.removeChild(portalRoot);
+    }
+    document.querySelectorAll('style[data-print-page]').forEach((el) => el.remove());
+    document.body.className = '';
+  });
+
+  it('rendered A4 print documents (all 6 prints) contain zero Latin letters in static labels', async () => {
+    const payrollRun = { id: 'run-1', month_date: '2026-07-01', status: 'finalized' };
+    const staffFixture = [{ id: 's-1', staff_code: '1', name: 'قاری محمد احمد', designation: 'استاذ', department: 'حفظ' }];
+    const rowFixture = [{
+      id: 'item-1',
+      staff_id: 's-1',
+      base_salary: 30000,
+      working_days_in_month: 30,
+      payable_working_days: 30,
+      shift_minutes: 360,
+      present_days: 30,
+      absent_days: 0,
+      leave_days_taken: 0,
+      paid_leave_days: 0,
+      unpaid_leave_days: 0,
+      leave_balance_after: 5,
+      late_minutes_charged: 0,
+      early_minutes_charged: 0,
+      absence_deduction: 0,
+      unpaid_leave_deduction: 0,
+      time_deduction: 0,
+      leave_encashment_days: 1,
+      leave_encashment_amount: 1000,
+      bonus: 500,
+      advance_deduction: 200,
+      other_deduction: 100,
+      net_salary: 31200,
+      payment_status: 'paid',
+      paid_on: '2026-08-02',
+      notes: 'بہترین کارکردگی'
+    }];
+
+    // 1. Payroll Slip
+    const u1 = render(
+      React.createElement(PayrollPrint, {
+        run: payrollRun,
+        rows: rowFixture,
+        staffList: staffFixture,
+        madrasaName: 'جامعہ حفظ القرآن الکریم',
+        target: { type: 'slip', staffId: 's-1' },
+        onClose: vi.fn()
+      })
+    );
+    let portal = document.getElementById('print-portal-root');
+    expect(portal?.textContent).toContain('تنخواہ کی سلپ');
+    expect(portal?.textContent).not.toMatch(/[A-Za-z]/);
+    u1.unmount();
+
+    // 2. Payroll Monthly Report
+    const u2 = render(
+      React.createElement(PayrollPrint, {
+        run: payrollRun,
+        rows: rowFixture,
+        staffList: staffFixture,
+        madrasaName: 'جامعہ حفظ القرآن الکریم',
+        target: { type: 'report' },
+        onClose: vi.fn()
+      })
+    );
+    portal = document.getElementById('print-portal-root');
+    expect(portal?.textContent).toContain('ماہانہ پے رول رپورٹ');
+    expect(portal?.textContent).not.toMatch(/[A-Za-z]/);
+    u2.unmount();
+
+    // 3. Subject Analysis Report
+    const u3 = render(
+      React.createElement(SubjectAnalysisModal, {
+        isOpen: true,
+        onClose: vi.fn(),
+        subjectKey: 'manzil',
+        students: [{ id: 'std-1', name: 'محمد ابراہیم', regNo: '101', manzil: 55 }],
+        className: 'حفظ اول',
+        month: 'نومبر',
+        year: '2026',
+        madrasaName: 'جامعہ حفظ القرآن الکریم'
+      })
+    );
+    portal = document.getElementById('print-portal-root');
+    expect(portal?.textContent).toContain('تجزیاتی رپورٹ برائے ماہانہ جائزہ');
+    expect(portal?.textContent).not.toMatch(/[A-Za-z]/);
+    u3.unmount();
+
+    // 4. Cumulative Hifz Completion Form
+    const u4 = render(React.createElement(CumulativeHifzForm, { initialStudentId: 'std-1' }));
+    await waitFor(() => {
+      expect(screen.getByDisplayValue('محمد ابراہیم')).toBeInTheDocument();
+    });
+    portal = document.getElementById('print-portal-root');
+    expect(portal?.textContent).toContain('کارکردگی فارم برائے طلباء و طالبات حفظ');
+    expect(portal?.textContent).not.toMatch(/[A-Za-z]/);
+    const hifzImg = portal?.querySelector('img');
+    if (hifzImg) {
+      expect(hifzImg.getAttribute('alt') || '').not.toMatch(/[A-Za-z]/);
+    }
+    u4.unmount();
+
+    // 5. Student Para Records
+    const u5 = render(React.createElement(StudentParaRecords));
+    await waitFor(() => {
+      expect(screen.getByText('محمد ابراہیم (101)')).toBeInTheDocument();
+    });
+    fireEvent.change(screen.getByLabelText('نام سے طالب علم منتخب کریں'), { target: { value: 'std-1' } });
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'پرنٹ / پی ڈی ایف' })).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'پرنٹ / پی ڈی ایف' }));
+    portal = document.getElementById('print-portal-root');
+    expect(portal?.textContent).toContain('پارہ بہ پارہ تکمیلِ حفظ و تفصیلی جائزہ');
+    expect(portal?.textContent).not.toMatch(/[A-Za-z]/);
+    u5.unmount();
+
+    // 6. Class List Register in Admissions
+    const u6 = render(React.createElement(Admissions));
+    fireEvent.click(screen.getByRole('button', { name: 'تمام کلاسز' }));
+    await waitFor(() => {
+      expect(screen.getByText('حفظ اول')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'پرنٹ لسٹ' }));
+    await waitFor(() => {
+      expect(document.getElementById('print-portal-root')?.textContent).toContain('تعلیمی ریکارڈ و باضابطہ فہرستِ طلباء');
+    });
+    portal = document.getElementById('print-portal-root');
+    expect(portal?.textContent).not.toMatch(/[A-Za-z]/);
+    u6.unmount();
+  });
+
+  it('source scan of all A4 print JSX templates contains zero static English labels', () => {
+    const extractStaticTextBetweenTags = (jsxSegment) => {
+      const noComments = jsxSegment
+        .replace(/\{\s*\/\*[\s\S]*?\*\/\s*\}/g, '')
+        .replace(/\/\/[^\n]*/g, '');
+      const textSegments = [];
+      let inTag = false;
+      let braceDepth = 0;
+      let quoteChar = null;
+      let buf = '';
+
+      for (let i = 0; i < noComments.length; i++) {
+        const ch = noComments[i];
+        const prev = i > 0 ? noComments[i - 1] : '';
+
+        if (quoteChar) {
+          if (ch === quoteChar && prev !== '\\') quoteChar = null;
+          continue;
+        }
+        if (braceDepth > 0) {
+          if (ch === '"' || ch === "'" || ch === '`') {
+            quoteChar = ch;
+          } else if (ch === '{') {
+            braceDepth++;
+          } else if (ch === '}') {
+            braceDepth--;
+          }
+          continue;
+        }
+        if (inTag) {
+          if (ch === '"' || ch === "'" || ch === '`') {
+            quoteChar = ch;
+          } else if (ch === '{') {
+            braceDepth++;
+          } else if (ch === '>') {
+            inTag = false;
+          }
+          continue;
+        }
+
+        if (ch === '<') {
+          if (buf.trim()) textSegments.push(buf.trim());
+          buf = '';
+          inTag = true;
+        } else if (ch === '{') {
+          if (buf.trim()) textSegments.push(buf.trim());
+          buf = '';
+          braceDepth = 1;
+        } else {
+          buf += ch;
+        }
+      }
+      if (buf.trim()) textSegments.push(buf.trim());
+      return textSegments;
+    };
+
+    const sources = [
+      {
+        name: 'PayrollPrint.jsx (<PrintPortal>)',
+        file: '../pages/PayrollPrint.jsx',
+        startMarker: '<PrintPortal>',
+        endMarker: '</PrintPortal>'
+      },
+      {
+        name: 'Admissions.jsx (class-print-sheet <PrintPortal>)',
+        file: '../pages/Admissions.jsx',
+        startMarker: '{printClassData && (',
+        endMarker: '</PrintPortal>'
+      },
+      {
+        name: 'CumulativeHifzForm.jsx (HifzCompletionPrintDocument)',
+        file: '../components/CumulativeHifzForm.jsx',
+        startMarker: 'function HifzCompletionPrintDocument',
+        endMarker: null
+      },
+      {
+        name: 'SubjectAnalysisModal.jsx (<PrintPortal>)',
+        file: '../components/SubjectAnalysisModal.jsx',
+        startMarker: '<PrintPortal>',
+        endMarker: '</PrintPortal>'
+      },
+      {
+        name: 'StudentParaRecords.jsx (<PrintPortal>)',
+        file: '../components/StudentParaRecords.jsx',
+        startMarker: '<PrintPortal>',
+        endMarker: '</PrintPortal>'
+      }
+    ];
+
+    for (const s of sources) {
+      const rawContent = fs.readFileSync(path.resolve(__dirname, s.file), 'utf8');
+      const content = rawContent.replace(/\/\*[\s\S]*?\*\//g, '');
+      const startIdx = content.indexOf(s.startMarker);
+      expect(startIdx, `${s.name} start marker missing`).toBeGreaterThan(-1);
+      const endIdx = s.endMarker ? content.indexOf(s.endMarker, startIdx) : content.length;
+      const chunk = content.substring(startIdx, endIdx);
+
+      // Extract JSX markup starting from return ( ... ) or first <
+      const jsxStart = chunk.indexOf('<');
+      const jsxBody = chunk.substring(jsxStart);
+      const segments = extractStaticTextBetweenTags(jsxBody);
+
+      for (const seg of segments) {
+        expect(
+          seg,
+          `Static print label in ${s.name} must not contain Latin letters: "${seg}"`
+        ).not.toMatch(/[A-Za-z]/);
+      }
+
+      // Also verify there are no static English alt attributes or English title blocks remaining
+      const altMatches = chunk.matchAll(/\balt="([^"]*)"/g);
+      for (const m of altMatches) {
+        expect(m[1], `Static alt text in ${s.name} must not contain Latin letters`).not.toMatch(/[A-Za-z]/);
+      }
+      expect(chunk).not.toMatch(/eng-title-line|madrasaNameEnglish|Official Class Register|Mizan Analysis Report|TRUST\s*\/\s*FOUNDATION/i);
+    }
   });
 });
 

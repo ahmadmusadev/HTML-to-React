@@ -401,39 +401,16 @@
 /* Header */
 .a4-header-row {
   display: flex;
-  justify-content: space-between;
+  justify-content: center;
   align-items: center;
+  gap: 16px;
   margin-bottom: 8px;
   border-bottom: 1.5px solid #000000;
   padding-bottom: 8px;
 }
 
-.a4-header-left-eng {
-  text-align: left;
-  direction: ltr;
-  flex: 1;
-}
-
-.eng-title-line1 {
-  font-family: Arial, Helvetica, sans-serif;
-  font-size: 13pt;
-  font-weight: 900;
-  letter-spacing: 0.5px;
-  color: #000000;
-  line-height: 1.2;
-}
-
-.eng-title-line2 {
-  font-family: Arial, Helvetica, sans-serif;
-  font-size: 10pt;
-  font-weight: 700;
-  letter-spacing: 1px;
-  color: #000000;
-  margin-top: 2px;
-}
-
 .a4-header-center-logo {
-  flex: 0 0 80px;
+  flex: 0 0 auto;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -459,8 +436,8 @@
 }
 
 .a4-header-right-urdu {
-  text-align: right;
-  flex: 1;
+  text-align: center;
+  flex: 0 1 auto;
 }
 
 .urdu-main-title {
@@ -819,7 +796,7 @@
     page-break-after: avoid !important;
   }
 
-  .a4-hifz-print-page {
+  .hifz-completion-print-root .a4-hifz-print-page {
     box-shadow: none !important;
     width: 100% !important;
     max-width: 100% !important;
@@ -830,7 +807,7 @@
     page-break-after: avoid !important;
   }
 
-  .a4-border-frame {
+  .hifz-completion-print-root .a4-border-frame {
     border: 2px solid #000000 !important;
     min-height: auto !important;
     height: auto !important;
@@ -841,55 +818,54 @@
     page-break-inside: avoid !important;
   }
 
-  .a4-header-row {
+  .hifz-completion-print-root .a4-header-row {
     margin-bottom: 6px !important;
     padding-bottom: 6px !important;
   }
 
-  .a4-banner-row {
+  .hifz-completion-print-root .a4-banner-row {
     margin: 6px 0 8px 0 !important;
   }
 
-  .a4-banner-bar {
+  .hifz-completion-print-root .a4-banner-bar {
     background-color: transparent !important;
     color: #000000 !important;
     border: 1px solid #000000 !important;
     padding: 4px 25px !important;
-    font-size: 12pt !important;
   }
 
-  .a4-line-row {
+  .hifz-completion-print-root .a4-line-row {
     margin-bottom: 4px !important;
     line-height: 1.35 !important;
   }
 
-  .a4-divider-line {
+  .hifz-completion-print-root .a4-divider-line {
     margin: 5px 0 !important;
   }
 
-  .a4-section-banner {
+  .hifz-completion-print-root .a4-section-banner {
     margin: 4px auto 6px auto !important;
     padding: 2px 14px !important;
   }
 
-  .stages-row {
+  .hifz-completion-print-root .stages-row {
     margin-bottom: 4px !important;
   }
 
-  .a4-results-table {
+  .hifz-completion-print-root .a4-results-table {
     margin: 4px 0 6px 0 !important;
   }
 
-  .a4-results-table th,
-  .a4-results-table td {
+  .hifz-completion-print-root .a4-results-table th,
+  .hifz-completion-print-root .a4-results-table td {
     padding: 2.5px 4px !important;
   }
 
-  .td-val {
+  .hifz-completion-print-root .td-val {
     height: 20px !important;
   }
 
-  .a4-footer-row {
+  .hifz-completion-print-root .a4-footer-row {
     margin-top: auto !important;
     padding-top: 6px !important;
     break-inside: avoid !important;
