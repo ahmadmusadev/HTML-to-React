@@ -24,6 +24,14 @@ export default function StudentParaRecords() {
 
   // Print style cleanup ref & lifecycle
   const printPageCleanupRef = useRef(null);
+  const printFallbackTimerRef = useRef(null);
+
+  const clearPrintFallbackTimer = () => {
+    if (printFallbackTimerRef.current !== null) {
+      clearTimeout(printFallbackTimerRef.current);
+      printFallbackTimerRef.current = null;
+    }
+  };
 
   const cleanupPrintPageStyle = () => {
     if (typeof printPageCleanupRef.current === 'function') {
@@ -34,6 +42,7 @@ export default function StudentParaRecords() {
 
   useEffect(() => {
     return () => {
+      clearPrintFallbackTimer();
       if (typeof document !== 'undefined') {
         document.body.classList.remove('printing-para-records');
       }
@@ -580,13 +589,15 @@ export default function StudentParaRecords() {
 
       if (typeof document !== 'undefined') {
         const cleanup = () => {
+          clearPrintFallbackTimer();
           document.body.classList.remove('printing-para-records');
           cleanupPrintPageStyle();
           setIsPrinting(false);
           window.removeEventListener('afterprint', cleanup);
         };
+        clearPrintFallbackTimer();
         window.addEventListener('afterprint', cleanup);
-        setTimeout(cleanup, 3000);
+        printFallbackTimerRef.current = setTimeout(cleanup, 3000);
       }
 
       window.print();

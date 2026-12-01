@@ -500,6 +500,67 @@ describe('A4PrintLifecycle - Real Component Print Lifecycle Tests', () => {
     });
   }, 20000);
 
+  it('StudentParaRecords clears 3s fallback timer on afterprint and unmount so no leftover timer removes the next print class or style', async () => {
+    const view1 = render(React.createElement(StudentParaRecords));
+    await screen.findByText('محمد ابراہیم (101)');
+    fireEvent.change(screen.getByLabelText('نام سے طالب علم منتخب کریں'), { target: { value: 'std-1' } });
+    await screen.findByRole('button', { name: 'پرنٹ / پی ڈی ایف' });
+
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      // Trigger first print (schedules 3000ms fallback timer) then unmount WITHOUT afterprint
+      fireEvent.click(screen.getByRole('button', { name: 'پرنٹ / پی ڈی ایف' }));
+      await act(async () => {
+        await new Promise((r) => requestAnimationFrame(r));
+      });
+      expect(document.body.classList.contains('printing-para-records')).toBe(true);
+      expect(document.querySelectorAll('style[data-print-page]').length).toBe(1);
+
+      view1.unmount();
+      expect(document.body.classList.contains('printing-para-records')).toBe(false);
+      expect(document.querySelectorAll('style[data-print-page]').length).toBe(0);
+
+      // Advance 500ms, then mount next print and trigger its own active print (t = 500ms)
+      await act(async () => {
+        vi.advanceTimersByTime(500);
+      });
+
+      const view2 = render(React.createElement(StudentParaRecords));
+      await act(async () => {
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      fireEvent.change(screen.getByLabelText('نام سے طالب علم منتخب کریں'), { target: { value: 'std-1' } });
+      await act(async () => {
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'پرنٹ / پی ڈی ایف' }));
+      await act(async () => {
+        await new Promise((r) => requestAnimationFrame(r));
+      });
+
+      expect(document.body.classList.contains('printing-para-records')).toBe(true);
+      expect(document.querySelectorAll('style[data-print-page]').length).toBe(1);
+
+      // Advance past t = 3000ms of view1 (to t = 3200ms, still before view2's t = 3500ms fallback):
+      // view1's unmounted timer must NOT fire and clear view2's class or style.
+      await act(async () => {
+        vi.advanceTimersByTime(2700);
+      });
+
+      expect(document.body.classList.contains('printing-para-records')).toBe(true);
+      expect(document.querySelectorAll('style[data-print-page]').length).toBe(1);
+
+      await act(async () => {
+        window.dispatchEvent(new Event('afterprint'));
+      });
+      view2.unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  }, 20000);
+
   it('Admissions class list manages printing-class-sheet and style[data-print-page] across afterprint and unmount', async () => {
     await verifyRealComponentLifecycle({
       expectedBodyClass: 'printing-class-sheet',
