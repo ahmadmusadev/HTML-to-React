@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import React from 'react';
+import fs from 'node:fs';
+import path from 'node:path';
 import { render, fireEvent, waitFor, act, screen } from '@testing-library/react';
 import PayrollPrint from '../pages/PayrollPrint';
 import SubjectAnalysisModal from '../components/SubjectAnalysisModal';
@@ -49,11 +51,13 @@ describe('A4PrintLifecycle - Rendered Para Records Two-Section Structure', () =>
 
     // Section 1: own header, serials 1-15, reviews 1-3 (no removed subtitle)
     expect(sec1?.querySelector('.para-print-sub')).toBeNull();
+    expect(sec1?.querySelector('table')?.classList.contains('print-a4-table--dense')).toBe(true);
     expect(sec1?.querySelectorAll('thead th').length).toBe(8);
     expect(sec1?.querySelectorAll('tbody tr:not(.para-print-review-row)').length).toBe(15);
     expect(sec1?.querySelectorAll('tbody tr.para-print-review-row').length).toBe(3);
 
     // Section 2: own header, serials 16-30, reviews 4-6, and signature block
+    expect(sec2?.querySelector('table')?.classList.contains('print-a4-table--dense')).toBe(true);
     expect(sec2?.querySelectorAll('thead th').length).toBe(8);
     expect(sec2?.querySelectorAll('tbody tr:not(.para-print-review-row)').length).toBe(15);
     expect(sec2?.querySelectorAll('tbody tr.para-print-review-row').length).toBe(3);
@@ -75,6 +79,54 @@ describe('A4PrintLifecycle - Rendered Para Records Two-Section Structure', () =>
     });
     rendered.unmount();
   }, 20000);
+
+  it('uses dense tier CSS variables and has no font-size under 10pt in para print rules', () => {
+    const a4Css = fs.readFileSync(path.resolve(__dirname, 'a4-print.css'), 'utf8');
+    const paraCss = fs.readFileSync(path.resolve(__dirname, '../components/StudentParaRecords.css'), 'utf8');
+    const paraJsx = fs.readFileSync(path.resolve(__dirname, '../components/StudentParaRecords.jsx'), 'utf8');
+
+    const rootMatch = a4Css.match(/:root\s*\{([^}]+)\}/);
+    const vars = {};
+    for (const m of rootMatch[1].matchAll(/(--a4-[a-z0-9-]+)\s*:\s*([^;]+);/gi)) {
+      vars[m[1]] = m[2].trim();
+    }
+
+    const printSection = paraCss.substring(paraCss.indexOf('.para-records-print-sheet'));
+    expect(printSection).toContain('var(--a4-dense-th)');
+    expect(printSection).toContain('var(--a4-dense-td)');
+    expect(printSection).toContain('var(--a4-dense-pad-y)');
+    expect(printSection).toContain('var(--a4-dense-pad-x)');
+    expect(printSection).toContain('var(--a4-line)');
+
+    // Check every font-size declaration in the para print CSS section is >= 10pt
+    for (const m of printSection.matchAll(/font-size\s*:\s*([^;!}]+)/gi)) {
+      const val = m[1].trim();
+      const varRef = val.match(/^var\((--a4-[a-z0-9-]+)\)$/i);
+      const resolved = varRef ? vars[varRef[1]] : val;
+      expect(resolved, `Unexpected font-size token "${val}"`).toBeDefined();
+      expect(resolved).not.toMatch(/em$|rem$/i);
+      const ptMatch = resolved.match(/^([\d.]+)pt$/i);
+      if (ptMatch) {
+        expect(parseFloat(ptMatch[1]), `Para print font-size ${resolved} must be >= 10pt`).toBeGreaterThanOrEqual(10);
+      } else {
+        const pxMatch = resolved.match(/^([\d.]+)px$/i);
+        expect(pxMatch, `Unsupported para print font-size unit "${resolved}"`).not.toBeNull();
+        expect(parseFloat(pxMatch[1]) * 0.75, `Para print font-size ${resolved} must be >= 10pt`).toBeGreaterThanOrEqual(10);
+      }
+    }
+
+    // Check print block JSX (renderPrintTable + PrintPortal) uses dense table class and zero sub-10pt inline fontSize
+    const printIdx = paraJsx.indexOf('Print-Ready Sheet via PrintPortal');
+    expect(printIdx).toBeGreaterThan(-1);
+    const portalJsx = paraJsx.substring(printIdx, paraJsx.indexOf('</PrintPortal>', printIdx));
+    expect(portalJsx).toContain('print-a4-table--dense');
+    for (const m of portalJsx.matchAll(/fontSize\s*:\s*['"]([^'"]+)['"]/g)) {
+      const val = m[1].trim();
+      expect(val).not.toMatch(/em$|rem$/i);
+      const ptMatch = val.match(/^([\d.]+)pt$/i);
+      expect(ptMatch && parseFloat(ptMatch[1]) >= 10, `Inline PrintPortal fontSize "${val}" must be >= 10pt`).toBe(true);
+    }
+  });
 });
 
 describe('A4PrintLifecycle - Urdu-Only Static Labels Guard (Rule 13)', () => {

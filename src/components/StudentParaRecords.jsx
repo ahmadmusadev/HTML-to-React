@@ -1163,7 +1163,7 @@ export default function StudentParaRecords() {
         const page2Paras = paras.slice(15, 30);
 
         const renderPrintTable = (sectionParas, sectionKey) => (
-          <table className={`print-a4-table para-print-table para-print-table--${sectionKey}`}>
+          <table className={`print-a4-table print-a4-table--dense para-print-table para-print-table--${sectionKey}`}>
             <thead>
               <tr>
                 <th>نمبر شمار</th>
@@ -1190,7 +1190,7 @@ export default function StudentParaRecords() {
                       <td className="print-a4-num" style={{ fontWeight: 'bold' }}>{p.serialNo}</td>
                       <td style={{ whiteSpace: 'nowrap' }}>
                         <b>{p.paraName}</b>
-                        <span style={{ fontSize: '0.85em', color: '#333333', marginRight: '3px' }}>
+                        <span style={{ fontSize: '10pt', color: '#000000', marginRight: '3px' }}>
                           (پارہ <span className="print-a4-num">{p.paraNumber}</span>)
                         </span>
                         {p.isPriorMadrasa && <span className="para-print-prior-tag"> [سابقہ]</span>}
