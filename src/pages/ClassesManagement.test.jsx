@@ -1,6 +1,6 @@
 import React from 'react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, waitFor, fireEvent, act } from '@testing-library/react';
 import Admissions from './Admissions';
 import * as MadrasaContextModule from '../context/MadrasaContext';
 
@@ -44,6 +44,8 @@ describe('Classes Management in Admissions ("All Classes" tab)', () => {
     vi.clearAllMocks();
     window.alert = vi.fn();
     window.confirm = vi.fn(() => true);
+    document.body.className = '';
+    document.querySelectorAll('style[data-print-page]').forEach((el) => el.remove());
 
     mockFetchClasses = vi.fn().mockResolvedValue([...INITIAL_CLASSES]);
     mockSeedDefaultClasses = vi.fn().mockResolvedValue([...INITIAL_CLASSES]);
@@ -99,19 +101,23 @@ describe('Classes Management in Admissions ("All Classes" tab)', () => {
     });
   });
 
+  afterEach(() => {
+    vi.restoreAllMocks();
+    const portalRoot = document.getElementById('print-portal-root');
+    if (portalRoot && portalRoot.parentNode) {
+      portalRoot.parentNode.removeChild(portalRoot);
+    }
+    document.body.className = '';
+    document.querySelectorAll('style[data-print-page]').forEach((el) => el.remove());
+  });
+
   it('renders "All Classes" tab and displays all 5 default classes with their teachers', async () => {
     render(<Admissions />);
 
-    // Click on "تمام کلاسز"
-    const classesTabBtn = screen.getByRole('button', { name: 'تمام کلاسز' });
-    fireEvent.click(classesTabBtn);
+    fireEvent.click(screen.getByRole('button', { name: 'تمام کلاسز' }));
 
-    await waitFor(() => {
-      expect(screen.getByText(/تمام کلاسز کا انتظام/)).toBeInTheDocument();
-    });
-
-    // Check that all 5 classes and their teachers are displayed
-    expect(screen.getByText('حفظِ قرآن — ناظرہ')).toBeInTheDocument();
+    // Wait for async fetchClassesFromSupabase to populate all 5 classes
+    await screen.findByText('حفظِ قرآن — ناظرہ');
     expect(screen.getByText('حفظِ قرآن — سال اول')).toBeInTheDocument();
     expect(screen.getByText('حفظِ قرآن — سال دوم')).toBeInTheDocument();
     expect(screen.getByText('حفظِ قرآن — سال سوم')).toBeInTheDocument();
@@ -136,15 +142,12 @@ describe('Classes Management in Admissions ("All Classes" tab)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'تمام کلاسز' }));
 
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: /نیا کلاس شامل کریں/ })).toBeInTheDocument();
-    });
+    await screen.findByText('حفظِ قرآن — ناظرہ');
 
     // Click Add New Class
     fireEvent.click(screen.getByRole('button', { name: /نیا کلاس شامل کریں/ }));
 
-    // Modal appears
-    expect(screen.getByText(/نیا کلاس شامل کریں \(Add New Class\)/)).toBeInTheDocument();
+    await screen.findByText(/نیا کلاس شامل کریں \(Add New Class\)/);
 
     const classNameInput = screen.getByLabelText(/کلاس کا نام/);
     const teacherNameInput = screen.getByLabelText(/استاد کا نام/);
@@ -152,20 +155,16 @@ describe('Classes Management in Admissions ("All Classes" tab)', () => {
     fireEvent.change(classNameInput, { target: { value: 'حفظِ قرآن — سال پنجم' } });
     fireEvent.change(teacherNameInput, { target: { value: 'مولانا بلال' } });
 
-    // Click Save
-    const saveBtn = screen.getByRole('button', { name: 'محفوظ کریں' });
-    fireEvent.click(saveBtn);
+    fireEvent.click(screen.getByRole('button', { name: 'محفوظ کریں' }));
 
-    await waitFor(() => {
-      expect(mockAddClass).toHaveBeenCalledWith(
-        expect.objectContaining({
-          class_name: 'حفظِ قرآن — سال پنجم',
-          teacher_name: 'مولانا بلال'
-        }),
-        MADRASA_ID
-      );
-      expect(screen.getByText('حفظِ قرآن — سال پنجم')).toBeInTheDocument();
-    });
+    await screen.findByText('حفظِ قرآن — سال پنجم');
+    expect(mockAddClass).toHaveBeenCalledWith(
+      expect.objectContaining({
+        class_name: 'حفظِ قرآن — سال پنجم',
+        teacher_name: 'مولانا بلال'
+      }),
+      MADRASA_ID
+    );
   });
 
   it('allows editing class name and teacher name', async () => {
@@ -173,16 +172,12 @@ describe('Classes Management in Admissions ("All Classes" tab)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'تمام کلاسز' }));
 
-    await waitFor(() => {
-      expect(screen.getByText('حفظِ قرآن — سال اول')).toBeInTheDocument();
-    });
+    await screen.findByText('حفظِ قرآن — سال اول');
 
-    // Click Edit Class on the second class card
     const editBtns = screen.getAllByRole('button', { name: /کلاس میں ترمیم/ });
     fireEvent.click(editBtns[1]);
 
-    // Modal appears in edit mode
-    expect(screen.getByText(/کلاس اور استاد میں ترمیم/)).toBeInTheDocument();
+    await screen.findByText(/کلاس اور استاد میں ترمیم/);
 
     const classNameInput = screen.getByLabelText(/کلاس کا نام/);
     const teacherNameInput = screen.getByLabelText(/استاد کا نام/);
@@ -192,18 +187,16 @@ describe('Classes Management in Admissions ("All Classes" tab)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'محفوظ کریں' }));
 
-    await waitFor(() => {
-      expect(mockUpdateClass).toHaveBeenCalledWith(
-        'cls-2',
-        expect.objectContaining({
-          class_name: 'حفظِ قرآن — سال اول (الف)',
-          teacher_name: 'مولانا طارق'
-        }),
-        MADRASA_ID
-      );
-      expect(screen.getByText('حفظِ قرآن — سال اول (الف)')).toBeInTheDocument();
-      expect(screen.getByText(/مولانا طارق/)).toBeInTheDocument();
-    });
+    await screen.findByText('حفظِ قرآن — سال اول (الف)');
+    expect(mockUpdateClass).toHaveBeenCalledWith(
+      'cls-2',
+      expect.objectContaining({
+        class_name: 'حفظِ قرآن — سال اول (الف)',
+        teacher_name: 'مولانا طارق'
+      }),
+      MADRASA_ID
+    );
+    expect(screen.getByText(/مولانا طارق/)).toBeInTheDocument();
   });
 
   it('allows deleting a class', async () => {
@@ -211,9 +204,7 @@ describe('Classes Management in Admissions ("All Classes" tab)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'تمام کلاسز' }));
 
-    await waitFor(() => {
-      expect(screen.getByText('حفظِ قرآن — سال چہارم')).toBeInTheDocument();
-    });
+    await screen.findByText('حفظِ قرآن — سال چہارم');
 
     const deleteBtns = screen.getAllByRole('button', { name: /حذف/ });
     fireEvent.click(deleteBtns[4]); // Delete 5th class
@@ -229,39 +220,31 @@ describe('Classes Management in Admissions ("All Classes" tab)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'تمام کلاسز' }));
 
-    await waitFor(() => {
-      expect(screen.getByText('حفظِ قرآن — ناظرہ')).toBeInTheDocument();
-    });
-
-    // Open students drawer
-    const viewStudentsBtn = screen.getByRole('button', { name: /طلباء فہرست دیکھیں \(1\)/ });
+    // Wait for BOTH classes and students async fetches so enrolled count (1) is populated
+    await screen.findByText('حفظِ قرآن — ناظرہ');
+    const viewStudentsBtn = await screen.findByRole('button', { name: /طلباء فہرست دیکھیں \(1\)/ });
     fireEvent.click(viewStudentsBtn);
 
-    // Verify existing student in class 1 is shown
-    expect(screen.getByText('محمد عثمان')).toBeInTheDocument();
+    await screen.findByText('محمد عثمان');
 
-    // Click Add Student to this class
     const addStudentBtns = screen.getAllByRole('button', { name: /طالب علم شامل کریں/ });
     fireEvent.click(addStudentBtns[0]);
 
-    // Modal appears
-    expect(screen.getByText('کلاس میں نیا طالب علم داخل کریں')).toBeInTheDocument();
+    await screen.findByText('کلاس میں نیا طالب علم داخل کریں');
 
     const nameInput = screen.getByLabelText(/طالب علم کا نام \*/);
     fireEvent.change(nameInput, { target: { value: 'ابوبکر صدیق' } });
 
     fireEvent.click(screen.getByRole('button', { name: 'طالب علم داخل کریں' }));
 
-    await waitFor(() => {
-      expect(mockAddStudent).toHaveBeenCalledWith(
-        expect.objectContaining({
-          name: 'ابوبکر صدیق',
-          class_id: 'cls-1'
-        }),
-        MADRASA_ID
-      );
-      expect(screen.getByText('ابوبکر صدیق')).toBeInTheDocument();
-    });
+    await screen.findByText('ابوبکر صدیق');
+    expect(mockAddStudent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'ابوبکر صدیق',
+        class_id: 'cls-1'
+      }),
+      MADRASA_ID
+    );
   });
 
   it('allows editing a student name and deleting a student from the class', async () => {
@@ -269,37 +252,30 @@ describe('Classes Management in Admissions ("All Classes" tab)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'تمام کلاسز' }));
 
-    await waitFor(() => {
-      expect(screen.getByText('حفظِ قرآن — ناظرہ')).toBeInTheDocument();
-    });
+    await screen.findByText('حفظِ قرآن — ناظرہ');
+    const viewStudentsBtn = await screen.findByRole('button', { name: /طلباء فہرست دیکھیں \(1\)/ });
+    fireEvent.click(viewStudentsBtn);
 
-    // Open drawer
-    fireEvent.click(screen.getByRole('button', { name: /طلباء فہرست دیکھیں \(1\)/ }));
+    await screen.findByText('محمد عثمان');
 
-    expect(screen.getByText('محمد عثمان')).toBeInTheDocument();
-
-    // Edit student
     const editStdBtn = screen.getByRole('button', { name: /نام \/ کوائف/ });
     fireEvent.click(editStdBtn);
 
-    expect(screen.getByText('طالب علم کے نام اور کوائف میں ترمیم')).toBeInTheDocument();
+    await screen.findByText('طالب علم کے نام اور کوائف میں ترمیم');
 
     const nameInput = screen.getByLabelText(/طالب علم کا نام \*/);
     fireEvent.change(nameInput, { target: { value: 'محمد عثمان غنی' } });
 
     fireEvent.click(screen.getByRole('button', { name: 'تبدیلیاں محفوظ کریں' }));
 
-    await waitFor(() => {
-      expect(mockUpdateStudent).toHaveBeenCalledWith(
-        'std-1',
-        expect.objectContaining({
-          name: 'محمد عثمان غنی'
-        })
-      );
-      expect(screen.getByText('محمد عثمان غنی')).toBeInTheDocument();
-    });
+    await screen.findByText('محمد عثمان غنی');
+    expect(mockUpdateStudent).toHaveBeenCalledWith(
+      'std-1',
+      expect.objectContaining({
+        name: 'محمد عثمان غنی'
+      })
+    );
 
-    // Delete student
     const deleteStdBtn = screen.getByTitle('طالب علم کا ریکارڈ حذف کریں');
     fireEvent.click(deleteStdBtn);
 
@@ -314,33 +290,30 @@ describe('Classes Management in Admissions ("All Classes" tab)', () => {
 
     render(<Admissions />);
 
-    // Click on "تمام کلاسز" tab
-    const classesTabBtn = screen.getByRole('button', { name: 'تمام کلاسز' });
-    fireEvent.click(classesTabBtn);
+    fireEvent.click(screen.getByRole('button', { name: 'تمام کلاسز' }));
 
-    await waitFor(() => {
-      expect(screen.getByText(/تمام کلاسز کا انتظام/)).toBeInTheDocument();
-    });
+    // Wait for BOTH classes and students async fetches before clicking print
+    await screen.findByText('حفظِ قرآن — ناظرہ');
+    await screen.findByRole('button', { name: /طلباء فہرست دیکھیں \(1\)/ });
 
-    // Check print button exists for classes
     const printBtns = screen.getAllByRole('button', { name: 'پرنٹ لسٹ' });
     expect(printBtns.length).toBeGreaterThanOrEqual(5);
 
-    // Click print for first class
     fireEvent.click(printBtns[0]);
 
     await waitFor(() => {
       expect(document.body.classList.contains('printing-class-sheet')).toBe(true);
       expect(screen.getByText(/تعلیمی ریکارڈ و باضابطہ فہرستِ طلباء/)).toBeInTheDocument();
       expect(screen.getByText('کلاس وائز تفصیلی فہرست')).toBeInTheDocument();
-      // Ensure the enrolled student's name is rendered in the printable table
       expect(screen.getByText('محمد عثمان')).toBeInTheDocument();
       const thEl = screen.getByText('نام طالب علم');
       expect(thEl).toHaveStyle({ color: '#000000' });
       expect(printSpy).toHaveBeenCalled();
     });
 
-    printSpy.mockRestore();
+    await act(async () => {
+      window.dispatchEvent(new Event('afterprint'));
+    });
   });
 
   it('correctly matches and prints students when student has admName or admClass matching class name', async () => {
@@ -350,7 +323,7 @@ describe('Classes Management in Admissions ("All Classes" tab)', () => {
         admName: 'عبداللہ بن عمر',
         roll_number: '05',
         father_name: 'عمر بن خطاب',
-        admClass: 'حفظِ قرآن — سال اول', // class name matching
+        admClass: 'حفظِ قرآن — سال اول',
         status: 'active',
         isAdmissionProfile: true
       }
@@ -360,12 +333,10 @@ describe('Classes Management in Admissions ("All Classes" tab)', () => {
 
     render(<Admissions />);
 
-    const classesTabBtn = screen.getByRole('button', { name: 'تمام کلاسز' });
-    fireEvent.click(classesTabBtn);
+    fireEvent.click(screen.getByRole('button', { name: 'تمام کلاسز' }));
 
-    await waitFor(() => {
-      expect(screen.getByText(/تمام کلاسز کا انتظام/)).toBeInTheDocument();
-    });
+    await screen.findByText('حفظِ قرآن — سال اول');
+    await screen.findByRole('button', { name: /طلباء فہرست دیکھیں \(1\)/ });
 
     // Class 2 is "حفظِ قرآن — سال اول"
     const printBtns = screen.getAllByRole('button', { name: 'پرنٹ لسٹ' });
@@ -377,6 +348,8 @@ describe('Classes Management in Admissions ("All Classes" tab)', () => {
       expect(printSpy).toHaveBeenCalled();
     });
 
-    printSpy.mockRestore();
+    await act(async () => {
+      window.dispatchEvent(new Event('afterprint'));
+    });
   });
 });

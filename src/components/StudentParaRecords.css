@@ -923,11 +923,6 @@
     color: #000000;
   }
 
-  .para-print-sub {
-    font-size: var(--a4-meta);
-    color: #000000;
-  }
-
   .para-print-meta-grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);

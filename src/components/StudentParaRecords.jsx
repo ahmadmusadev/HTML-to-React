@@ -1246,9 +1246,6 @@ export default function StudentParaRecords() {
                 <div className="para-print-header">
                   <h1 className="para-print-madrasa-name print-a4-title">{activeMadrasa?.name || 'جامعہ حفظ القرآن الکریم'}</h1>
                   <h2 className="para-print-doc-title print-a4-title">پارہ بہ پارہ تکمیلِ حفظ و تفصیلی جائزہ</h2>
-                  <div className="para-print-sub print-a4-meta">
-                    ریکارڈ شیٹ برائے آغاز و اختتام، ایام، جائزہ و باضابطہ تصدیق
-                  </div>
                 </div>
 
                 <div className="para-print-meta-grid print-a4-meta">
@@ -1282,7 +1279,6 @@ export default function StudentParaRecords() {
                   <div className="para-print-mid-hifz-box print-a4-meta">
                     <b>سابقہ تعلیمی کیفیت:</b> طالب علم کا داخلہ درمیانِ حفظ میں ہوا۔ سابقہ مدرسہ: {priorMadrasaName || '—'} | مکمل شدہ پارے: <span className="print-a4-num">{priorParasCount || '0'}</span> | اس مدرسے میں آغاز پارہ: <span className="print-a4-num">{startingPara}</span>
                     {priorParasNote && <span> | نوٹ: {priorParasNote}</span>}
-                    {stats.isFullyCompleted && <span> | تکمیلِ حفظِ قرآنِ کریم وضاحتی سند: بقیہ پارے اس مدرسے میں مکمل کیے۔</span>}
                   </div>
                 )}
 
