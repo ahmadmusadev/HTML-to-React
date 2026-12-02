@@ -302,9 +302,17 @@ export default function Admissions() {
   const [classActionLoading, setClassActionLoading] = useState(false);
   const [printClassData, setPrintClassData] = useState(null);
   const classPageCleanupRef = useRef(null);
+  const classFallbackTimerRef = useRef(null);
   const [isPrintingAdmissionForm, setIsPrintingAdmissionForm] = useState(false);
   const admissionPageCleanupRef = useRef(null);
   const admissionPrintedRef = useRef(false);
+
+  const clearClassFallbackTimer = () => {
+    if (classFallbackTimerRef.current !== null) {
+      clearTimeout(classFallbackTimerRef.current);
+      classFallbackTimerRef.current = null;
+    }
+  };
 
   const cleanupClassPageStyle = () => {
     if (typeof classPageCleanupRef.current === 'function') {
@@ -322,6 +330,7 @@ export default function Admissions() {
 
   useEffect(() => {
     return () => {
+      clearClassFallbackTimer();
       if (typeof document !== 'undefined') {
         document.body.classList.remove('printing-class-sheet');
         document.body.classList.remove('printing-admission-form');
@@ -400,14 +409,16 @@ export default function Admissions() {
         document.body.classList.add('printing-class-sheet');
 
         const cleanup = () => {
+          clearClassFallbackTimer();
           document.body.classList.remove('printing-class-sheet');
           cleanupClassPageStyle();
           setPrintClassData(null);
           window.removeEventListener('afterprint', cleanup);
         };
 
+        clearClassFallbackTimer();
         window.addEventListener('afterprint', cleanup);
-        setTimeout(cleanup, 3000);
+        classFallbackTimerRef.current = setTimeout(cleanup, 3000);
       }
 
       window.print();

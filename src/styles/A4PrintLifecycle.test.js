@@ -470,6 +470,59 @@ describe('A4PrintLifecycle - Real Component Print Lifecycle Tests', () => {
     });
   }, 20000);
 
+  it('SubjectAnalysisModal clears 3s fallback timer on afterprint and unmount so no leftover timer removes the next print class or style', async () => {
+    const props = {
+      isOpen: true,
+      onClose: vi.fn(),
+      subjectKey: 'manzil',
+      students: [{ id: 'std-1', name: 'محمد ابراہیم', regNo: '101', manzil: 55 }],
+      className: 'حفظ اول',
+      month: 'نومبر',
+      year: '2026',
+      madrasaName: 'جامعہ حفظ القرآن الکریم'
+    };
+
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const view1 = render(React.createElement(SubjectAnalysisModal, props));
+      fireEvent.click(screen.getByRole('button', { name: 'پرنٹ / PDF' }));
+      await act(async () => {
+        await new Promise((r) => requestAnimationFrame(r));
+      });
+      expect(document.body.classList.contains('printing-subject-analysis')).toBe(true);
+      expect(document.querySelectorAll('style[data-print-page]').length).toBe(1);
+
+      view1.unmount();
+      expect(document.body.classList.contains('printing-subject-analysis')).toBe(false);
+      expect(document.querySelectorAll('style[data-print-page]').length).toBe(0);
+
+      await act(async () => {
+        vi.advanceTimersByTime(500);
+      });
+
+      const view2 = render(React.createElement(SubjectAnalysisModal, props));
+      fireEvent.click(screen.getByRole('button', { name: 'پرنٹ / PDF' }));
+      await act(async () => {
+        await new Promise((r) => requestAnimationFrame(r));
+      });
+      expect(document.body.classList.contains('printing-subject-analysis')).toBe(true);
+      expect(document.querySelectorAll('style[data-print-page]').length).toBe(1);
+
+      await act(async () => {
+        vi.advanceTimersByTime(2700);
+      });
+      expect(document.body.classList.contains('printing-subject-analysis')).toBe(true);
+      expect(document.querySelectorAll('style[data-print-page]').length).toBe(1);
+
+      await act(async () => {
+        window.dispatchEvent(new Event('afterprint'));
+      });
+      view2.unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  }, 20000);
+
   it('CumulativeHifzForm manages printing-hifz-completion and style[data-print-page] across afterprint and unmount', async () => {
     await verifyRealComponentLifecycle({
       expectedBodyClass: 'printing-hifz-completion',
@@ -482,6 +535,53 @@ describe('A4PrintLifecycle - Real Component Print Lifecycle Tests', () => {
         fireEvent.click(screen.getByRole('button', { name: 'پرنٹ / پی ڈی ایف ڈاؤن لوڈ' }));
       }
     });
+  }, 20000);
+
+  it('CumulativeHifzForm clears 3s fallback timer on afterprint and unmount so no leftover timer removes the next print class or style', async () => {
+    const view1 = render(React.createElement(CumulativeHifzForm, { initialStudentId: 'std-1' }));
+    await screen.findByDisplayValue('محمد ابراہیم');
+
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      fireEvent.click(screen.getByRole('button', { name: 'پرنٹ / پی ڈی ایف ڈاؤن لوڈ' }));
+      await act(async () => {
+        await new Promise((r) => requestAnimationFrame(r));
+      });
+      expect(document.body.classList.contains('printing-hifz-completion')).toBe(true);
+      expect(document.querySelectorAll('style[data-print-page]').length).toBe(1);
+
+      view1.unmount();
+      expect(document.body.classList.contains('printing-hifz-completion')).toBe(false);
+      expect(document.querySelectorAll('style[data-print-page]').length).toBe(0);
+
+      await act(async () => {
+        vi.advanceTimersByTime(500);
+      });
+
+      const view2 = render(React.createElement(CumulativeHifzForm, { initialStudentId: 'std-1' }));
+      await act(async () => {
+        for (let i = 0; i < 6; i += 1) await Promise.resolve();
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'پرنٹ / پی ڈی ایف ڈاؤن لوڈ' }));
+      await act(async () => {
+        await new Promise((r) => requestAnimationFrame(r));
+      });
+      expect(document.body.classList.contains('printing-hifz-completion')).toBe(true);
+      expect(document.querySelectorAll('style[data-print-page]').length).toBe(1);
+
+      await act(async () => {
+        vi.advanceTimersByTime(2700);
+      });
+      expect(document.body.classList.contains('printing-hifz-completion')).toBe(true);
+      expect(document.querySelectorAll('style[data-print-page]').length).toBe(1);
+
+      await act(async () => {
+        window.dispatchEvent(new Event('afterprint'));
+      });
+      view2.unmount();
+    } finally {
+      vi.useRealTimers();
+    }
   }, 20000);
 
   it('StudentParaRecords manages printing-para-records and style[data-print-page] across afterprint and unmount', async () => {
@@ -575,5 +675,58 @@ describe('A4PrintLifecycle - Real Component Print Lifecycle Tests', () => {
         fireEvent.click(screen.getByRole('button', { name: 'پرنٹ لسٹ' }));
       }
     });
+  }, 20000);
+
+  it('Admissions class list clears 3s fallback timer on afterprint and unmount so no leftover timer removes the next print class or style', async () => {
+    const view1 = render(React.createElement(Admissions));
+    fireEvent.click(screen.getByRole('button', { name: 'تمام کلاسز' }));
+    await screen.findByText('1 طلباء');
+    await screen.findByRole('button', { name: 'پرنٹ لسٹ' });
+
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      fireEvent.click(screen.getByRole('button', { name: 'پرنٹ لسٹ' }));
+      await act(async () => {
+        await new Promise((r) => requestAnimationFrame(r));
+      });
+      expect(document.body.classList.contains('printing-class-sheet')).toBe(true);
+      expect(document.querySelectorAll('style[data-print-page]').length).toBe(1);
+
+      view1.unmount();
+      expect(document.body.classList.contains('printing-class-sheet')).toBe(false);
+      expect(document.querySelectorAll('style[data-print-page]').length).toBe(0);
+
+      await act(async () => {
+        vi.advanceTimersByTime(500);
+      });
+
+      const view2 = render(React.createElement(Admissions));
+      await act(async () => {
+        for (let i = 0; i < 6; i += 1) await Promise.resolve();
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'تمام کلاسز' }));
+      await act(async () => {
+        for (let i = 0; i < 6; i += 1) await Promise.resolve();
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'پرنٹ لسٹ' }));
+      await act(async () => {
+        await new Promise((r) => requestAnimationFrame(r));
+      });
+      expect(document.body.classList.contains('printing-class-sheet')).toBe(true);
+      expect(document.querySelectorAll('style[data-print-page]').length).toBe(1);
+
+      await act(async () => {
+        vi.advanceTimersByTime(2700);
+      });
+      expect(document.body.classList.contains('printing-class-sheet')).toBe(true);
+      expect(document.querySelectorAll('style[data-print-page]').length).toBe(1);
+
+      await act(async () => {
+        window.dispatchEvent(new Event('afterprint'));
+      });
+      view2.unmount();
+    } finally {
+      vi.useRealTimers();
+    }
   }, 20000);
 });
