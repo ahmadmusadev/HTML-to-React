@@ -1,0 +1,52 @@
+/* temporary shell for unmigrated prints, to be deleted when attendance/enrolment/exam prints are migrated */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  /* Reset Root Elements for Clean Print Flow */
+  html, body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Hide all non-printable application UI */
+  .no-print,
+  .card-header-top,
+  .header-main-flex,
+  .tabs,
+  .adm-type-grid,
+  .ai-chatbot,
+  .ai-chatbot-root,
+  .branch-rename-modal-overlay {
+    display: none !important;
+  }
+
+  /* Strip layout wrappers so printable area takes full static control */
+  body:not(.printing-fee-receipt) #root,
+  body:not(.printing-fee-receipt) .app-container,
+  body:not(.printing-fee-receipt) .wrap,
+  body:not(.printing-fee-receipt) .card,
+  body:not(.printing-fee-receipt) .tab-content,
+  body:not(.printing-fee-receipt) #printFormContainer {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    display: block !important;
+  }
+}

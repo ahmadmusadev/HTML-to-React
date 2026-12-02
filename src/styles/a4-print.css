@@ -224,7 +224,9 @@
   body.printing-subject-analysis::before,
   body.printing-subject-analysis::after,
   body.printing-para-records::before,
-  body.printing-para-records::after {
+  body.printing-para-records::after,
+  body.printing-admission-form::before,
+  body.printing-admission-form::after {
     display: none !important;
     content: none !important;
     background: transparent !important;

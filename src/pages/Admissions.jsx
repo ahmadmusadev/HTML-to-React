@@ -7,6 +7,8 @@ import BulkStudentImportExport from '../components/BulkStudentImportExport';
 import { initializeDepartmentStartDates } from '../utils/hifzCompletionFormLogic';
 import { applyPrintPage } from '../utils/printPage';
 import './Admissions.css';
+import '../styles/LegacyPrintShell.css';
+import './AdmissionFormPrint.css';
 import './BulkStudentImportExport.css';
 
 export const calculateAge = (dVal, mVal, yVal, admVal) => {
@@ -300,6 +302,9 @@ export default function Admissions() {
   const [classActionLoading, setClassActionLoading] = useState(false);
   const [printClassData, setPrintClassData] = useState(null);
   const classPageCleanupRef = useRef(null);
+  const [isPrintingAdmissionForm, setIsPrintingAdmissionForm] = useState(false);
+  const admissionPageCleanupRef = useRef(null);
+  const admissionPrintedRef = useRef(false);
 
   const cleanupClassPageStyle = () => {
     if (typeof classPageCleanupRef.current === 'function') {
@@ -308,14 +313,74 @@ export default function Admissions() {
     }
   };
 
+  const cleanupAdmissionPageStyle = () => {
+    if (typeof admissionPageCleanupRef.current === 'function') {
+      admissionPageCleanupRef.current();
+      admissionPageCleanupRef.current = null;
+    }
+  };
+
   useEffect(() => {
     return () => {
       if (typeof document !== 'undefined') {
         document.body.classList.remove('printing-class-sheet');
+        document.body.classList.remove('printing-admission-form');
       }
       cleanupClassPageStyle();
+      cleanupAdmissionPageStyle();
     };
   }, []);
+
+  useEffect(() => {
+    if (!isPrintingAdmissionForm) return undefined;
+
+    const handleEscape = (e) => {
+      if (e.key === 'Escape') {
+        cleanup();
+      }
+    };
+
+    const cleanup = () => {
+      if (typeof document !== 'undefined') {
+        document.body.classList.remove('printing-admission-form');
+      }
+      cleanupAdmissionPageStyle();
+      window.removeEventListener('afterprint', cleanup);
+      window.removeEventListener('keydown', handleEscape);
+      setIsPrintingAdmissionForm(false);
+      admissionPrintedRef.current = false;
+    };
+
+    window.addEventListener('afterprint', cleanup);
+    window.addEventListener('keydown', handleEscape);
+
+    const frameId = requestAnimationFrame(() => {
+      if (admissionPrintedRef.current) return;
+      admissionPrintedRef.current = true;
+
+      cleanupAdmissionPageStyle();
+      admissionPageCleanupRef.current = applyPrintPage('portrait');
+      if (typeof document !== 'undefined') {
+        document.body.classList.add('printing-admission-form');
+      }
+      window.print();
+    });
+
+    return () => {
+      cancelAnimationFrame(frameId);
+      if (typeof document !== 'undefined') {
+        document.body.classList.remove('printing-admission-form');
+      }
+      cleanupAdmissionPageStyle();
+      window.removeEventListener('keydown', handleEscape);
+      window.removeEventListener('afterprint', cleanup);
+    };
+  }, [isPrintingAdmissionForm]);
+
+  const triggerAdmissionFormPrint = () => {
+    admissionPrintedRef.current = false;
+    setIsPrintingAdmissionForm(true);
+  };
 
   const triggerClassPrint = (cls, studentsList = null) => {
     const listToPrint = (studentsList && Array.isArray(studentsList))
@@ -2117,234 +2182,247 @@ export default function Admissions() {
         </div>
       )}
 
-      {activeTab === 'printform' && (
-        <div id="printFormContainer">
-          <div className="form-section-card no-print">
-            <div className="form-section-header">
-              <div className="form-section-icon icon-blue"></div>
-              <div>
-                <div className="form-section-title">پرنٹیبل داخلہ فارم</div>
-                <div className="form-section-subtitle">طالب علم کا انتخاب کر کے فارم پرنٹ کریں یا خالی فارم پرنٹ کریں</div>
-              </div>
-            </div>
-            
-            <div className="grid-row" style={{ marginTop: '16px', alignItems: 'center' }}>
-              <div>
-                <label style={{ fontWeight: '700', marginBottom: '6px', display: 'block' }}>طالب علم منتخب کریں (ڈیٹا بھرنے کے لیے):</label>
-                <select
-                  value={printStudentId}
-                  onChange={(e) => setPrintStudentId(e.target.value)}
-                  className="adm-student-select"
-                >
-                  <option value="">-- خالی فارم (دستخطی اندراج کے لیے) --</option>
-                  {records.filter(r => r.isAdmissionProfile && !r.isWithdrawn).map(s => (
-                    <option key={s.admRegNo} value={s.admRegNo}>
-                      {s.admRegNo} — {s.name} ({s.admFatherName || 'ولدیت نہیں'})
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'flex-end' }}>
-                <button
-                  onClick={() => window.print()}
-                  style={{
-                    background: 'linear-gradient(135deg, var(--accent), var(--accent-light))',
-                    color: '#fff',
-                    border: 'none',
-                    padding: '12px 36px',
-                    borderRadius: '10px',
-                    fontWeight: '700',
-                    cursor: 'pointer',
-                    boxShadow: '0 4px 12px rgba(13,59,102,0.25)',
-                    width: '100%'
-                  }}
-                >
-                  فارم پرنٹ کریں
-                </button>
-              </div>
-            </div>
-          </div>
+      {activeTab === 'printform' && (() => {
+        const renderAdmissionFormInner = () => (
+          <div className="a4-form-outer-border">
+            <div className="a4-form-inner-border">
 
-          {/* ===== REDESIGNED A4 ADMISSION FORM ===== */}
-          <div id="printableAdmissionFormArea" className="a4-admission-form">
-            <div className="a4-form-outer-border">
-              <div className="a4-form-inner-border">
-                
-                {/* Header */}
-                <div className="a4-header-grid">
-                  <div className="a4-header-center">
-                    <div className="a4-title-box">
-                      <h1 className="a4-title-text">داخلہ فارم</h1>
-                    </div>
-                    <div className="a4-subtitle-text">Admission Form — داخلہ فارم</div>
-                  </div>
-                  <div className="a4-photo-box">
-                    <span>تصویر</span>
+              {/* Header */}
+              <div className="a4-header-grid">
+                <div className="a4-header-center">
+                  <div className="a4-title-box">
+                    <h1 className="a4-title-text">داخلہ فارم</h1>
                   </div>
                 </div>
+                <div className="a4-photo-box">
+                  <span>تصویر</span>
+                </div>
+              </div>
 
-                {/* Section 1: Student Information */}
-                <div className="a4-table-container">
-                  <table className="a4-table">
-                    <colgroup>
-                      <col style={{ width: '22%' }} />
-                      <col style={{ width: '28%' }} />
-                      <col style={{ width: '22%' }} />
-                      <col style={{ width: '28%' }} />
-                    </colgroup>
-                    <tbody>
-                      <tr>
-                        <td className="a4-label">رجسٹریشن نمبر</td>
-                        <td className="a4-value">{selectedPrintStudent?.admRegNo || ''}</td>
-                        <td className="a4-label">تاریخ داخلہ</td>
-                        <td className="a4-value">{selectedPrintStudent?.admDate || (selectedPrintStudent ? '' : '____ / ____ / ______')}</td>
-                      </tr>
-                      <tr>
-                        <td className="a4-label">نام طالب علم</td>
-                        <td colSpan="3" className="a4-value">{selectedPrintStudent?.name || ''}</td>
-                      </tr>
-                      <tr>
-                        <td className="a4-label">ولدیت</td>
-                        <td colSpan="3" className="a4-value">{selectedPrintStudent?.admFatherName || ''}</td>
-                      </tr>
-                      <tr>
-                        <td className="a4-label">کلاس / شعبہ</td>
-                        <td className="a4-value">{[getClassName(selectedPrintStudent?.admClass), selectedPrintStudent?.admDepartment].filter(Boolean).join(' — ') || ''}</td>
-                        <td className="a4-label">تاریخ پیدائش</td>
-                        <td className="a4-value">{selectedPrintStudent?.admDOB || selectedPrintStudent?.admDobFull || (selectedPrintStudent ? '' : '____ / ____ / ______')}</td>
-                      </tr>
-                      <tr>
-                        <td className="a4-label">عمر</td>
-                        <td colSpan="3" className="a4-value">
-                          <div className="a4-age-container">
-                            <div className="a4-age-item">
-                              <span className="a4-age-label">دن:</span>
-                              <span className="a4-blank-line">{printAgeParts.day}</span>
-                            </div>
-                            <div className="a4-age-item">
-                              <span className="a4-age-label">ماہ:</span>
-                              <span className="a4-blank-line">{printAgeParts.month}</span>
-                            </div>
-                            <div className="a4-age-item">
-                              <span className="a4-age-label">سال:</span>
-                              <span className="a4-blank-line">{printAgeParts.year}</span>
-                            </div>
+              {/* Section 1: Student Information */}
+              <div className="a4-table-container">
+                <table className="a4-table">
+                  <colgroup>
+                    <col style={{ width: '22%' }} />
+                    <col style={{ width: '28%' }} />
+                    <col style={{ width: '22%' }} />
+                    <col style={{ width: '28%' }} />
+                  </colgroup>
+                  <tbody>
+                    <tr>
+                      <td className="a4-label">رجسٹریشن نمبر</td>
+                      <td className="a4-value print-a4-num">{selectedPrintStudent?.admRegNo || ''}</td>
+                      <td className="a4-label">تاریخ داخلہ</td>
+                      <td className="a4-value print-a4-num">{selectedPrintStudent?.admDate || (selectedPrintStudent ? '' : '____ / ____ / ______')}</td>
+                    </tr>
+                    <tr>
+                      <td className="a4-label">نام طالب علم</td>
+                      <td colSpan="3" className="a4-value">{selectedPrintStudent?.name || ''}</td>
+                    </tr>
+                    <tr>
+                      <td className="a4-label">ولدیت</td>
+                      <td colSpan="3" className="a4-value">{selectedPrintStudent?.admFatherName || ''}</td>
+                    </tr>
+                    <tr>
+                      <td className="a4-label">کلاس / شعبہ</td>
+                      <td className="a4-value">{[getClassName(selectedPrintStudent?.admClass), selectedPrintStudent?.admDepartment].filter(Boolean).join(' — ') || ''}</td>
+                      <td className="a4-label">تاریخ پیدائش</td>
+                      <td className="a4-value print-a4-num">{selectedPrintStudent?.admDOB || selectedPrintStudent?.admDobFull || (selectedPrintStudent ? '' : '____ / ____ / ______')}</td>
+                    </tr>
+                    <tr>
+                      <td className="a4-label">عمر</td>
+                      <td colSpan="3" className="a4-value">
+                        <div className="a4-age-container">
+                          <div className="a4-age-item">
+                            <span className="a4-age-label">دن:</span>
+                            <span className="a4-blank-line print-a4-num">{printAgeParts.day}</span>
                           </div>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="a4-label">رہائشی پتہ</td>
-                        <td colSpan="3" className="a4-value">{selectedPrintStudent?.admAddress || ''}</td>
-                      </tr>
-                      {(selectedPrintStudent?.admPrevMadrasa || selectedPrintStudent?.admPrevEducation) && (
-                        <>
+                          <div className="a4-age-item">
+                            <span className="a4-age-label">ماہ:</span>
+                            <span className="a4-blank-line print-a4-num">{printAgeParts.month}</span>
+                          </div>
+                          <div className="a4-age-item">
+                            <span className="a4-age-label">سال:</span>
+                            <span className="a4-blank-line print-a4-num">{printAgeParts.year}</span>
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="a4-label">رہائشی پتہ</td>
+                      <td colSpan="3" className="a4-value">{selectedPrintStudent?.admAddress || ''}</td>
+                    </tr>
+                    {(selectedPrintStudent?.admPrevMadrasa || selectedPrintStudent?.admPrevEducation) && (
+                      <>
+                        <tr>
+                          <td className="a4-label">سابقہ ادارہ</td>
+                          <td className="a4-value">{selectedPrintStudent?.admPrevMadrasa || '—'}</td>
+                          <td className="a4-label">سابقہ تعلیم و دورانیہ</td>
+                          <td className="a4-value">{selectedPrintStudent?.admPrevEducation || '—'}</td>
+                        </tr>
+                        {selectedPrintStudent?.admPrevLeavingReason && (
                           <tr>
-                            <td className="a4-label">سابقہ ادارہ</td>
-                            <td className="a4-value">{selectedPrintStudent?.admPrevMadrasa || '—'}</td>
-                            <td className="a4-label">سابقہ تعلیم و دورانیہ</td>
-                            <td className="a4-value">{selectedPrintStudent?.admPrevEducation || '—'}</td>
+                            <td className="a4-label">چھوڑنے کی وجہ</td>
+                            <td colSpan="3" className="a4-value">{selectedPrintStudent?.admPrevLeavingReason}</td>
                           </tr>
-                          {selectedPrintStudent?.admPrevLeavingReason && (
-                            <tr>
-                              <td className="a4-label">چھوڑنے کی وجہ</td>
-                              <td colSpan="3" className="a4-value">{selectedPrintStudent?.admPrevLeavingReason}</td>
-                            </tr>
-                          )}
-                        </>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-
-                {/* Section 2: Father's Information */}
-                <div className="a4-section-divider">
-                  <span>•━━━━━ والد کی معلومات ━━━━━•</span>
-                </div>
-                <div className="a4-table-container">
-                  <table className="a4-table">
-                    <colgroup>
-                      <col style={{ width: '25%' }} />
-                      <col style={{ width: '75%' }} />
-                    </colgroup>
-                    <tbody>
-                      <tr>
-                        <td className="a4-label">نام</td>
-                        <td className="a4-value">{selectedPrintStudent?.fatherName || selectedPrintStudent?.admFatherName || ''}</td>
-                      </tr>
-                      <tr>
-                        <td className="a4-label">ولدیت / CNIC</td>
-                        <td className="a4-value">{selectedPrintStudent?.fatherCnic || ''}</td>
-                      </tr>
-                      <tr>
-                        <td className="a4-label">موبائل نمبر</td>
-                        <td className="a4-value">{selectedPrintStudent?.fatherMobile || selectedPrintStudent?.contactPhone1 || ''}</td>
-                      </tr>
-                      <tr>
-                        <td className="a4-label">واٹس ایپ نمبر</td>
-                        <td className="a4-value">{selectedPrintStudent?.fatherWhatsapp || selectedPrintStudent?.contactWhatsapp1 || ''}</td>
-                      </tr>
-                      <tr>
-                        <td className="a4-label">پیشہ</td>
-                        <td className="a4-value">{selectedPrintStudent?.fatherOcc || ''}</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-
-                {/* Section 3: Mother's Information */}
-                <div className="a4-section-divider">
-                  <span>•━━━━━ والدہ کی معلومات ━━━━━•</span>
-                </div>
-                <div className="a4-table-container">
-                  <table className="a4-table">
-                    <colgroup>
-                      <col style={{ width: '25%' }} />
-                      <col style={{ width: '75%' }} />
-                    </colgroup>
-                    <tbody>
-                      <tr>
-                        <td className="a4-label">نام</td>
-                        <td className="a4-value">{selectedPrintStudent?.motherName || ''}</td>
-                      </tr>
-                      <tr>
-                        <td className="a4-label">ولدیت / CNIC</td>
-                        <td className="a4-value">{selectedPrintStudent?.motherCnic || ''}</td>
-                      </tr>
-                      <tr>
-                        <td className="a4-label">موبائل نمبر</td>
-                        <td className="a4-value">{selectedPrintStudent?.motherMobile || ''}</td>
-                      </tr>
-                      <tr>
-                        <td className="a4-label">واٹس ایپ نمبر</td>
-                        <td className="a4-value">{selectedPrintStudent?.motherWhatsapp || ''}</td>
-                      </tr>
-                      <tr>
-                        <td className="a4-label">پیشہ</td>
-                        <td className="a4-value">{selectedPrintStudent?.motherOcc || ''}</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-
-                {/* Section 4: Signatures */}
-                <div className="a4-signatures-flex">
-                  <div className="a4-sig-block">
-                    <div className="a4-sig-line"></div>
-                    <div className="a4-sig-title-ur">دستخط سرپرست</div>
-                    <div className="a4-sig-title-en">Guardian Signature</div>
-                  </div>
-                  <div className="a4-sig-block">
-                    <div className="a4-sig-line"></div>
-                    <div className="a4-sig-title-ur">دستخط ادارہ</div>
-                    <div className="a4-sig-title-en">Institute Signature</div>
-                  </div>
-                </div>
-
+                        )}
+                      </>
+                    )}
+                  </tbody>
+                </table>
               </div>
+
+              {/* Section 2: Father's Information */}
+              <div className="a4-section-divider">
+                <span>والد کی معلومات</span>
+              </div>
+              <div className="a4-table-container">
+                <table className="a4-table">
+                  <colgroup>
+                    <col style={{ width: '25%' }} />
+                    <col style={{ width: '75%' }} />
+                  </colgroup>
+                  <tbody>
+                    <tr>
+                      <td className="a4-label">نام</td>
+                      <td className="a4-value">{selectedPrintStudent?.fatherName || selectedPrintStudent?.admFatherName || ''}</td>
+                    </tr>
+                    <tr>
+                      <td className="a4-label">شناختی کارڈ نمبر</td>
+                      <td className="a4-value print-a4-num">{selectedPrintStudent?.fatherCnic || ''}</td>
+                    </tr>
+                    <tr>
+                      <td className="a4-label">موبائل نمبر</td>
+                      <td className="a4-value print-a4-num">{selectedPrintStudent?.fatherMobile || selectedPrintStudent?.contactPhone1 || ''}</td>
+                    </tr>
+                    <tr>
+                      <td className="a4-label">واٹس ایپ نمبر</td>
+                      <td className="a4-value print-a4-num">{selectedPrintStudent?.fatherWhatsapp || selectedPrintStudent?.contactWhatsapp1 || ''}</td>
+                    </tr>
+                    <tr>
+                      <td className="a4-label">پیشہ</td>
+                      <td className="a4-value">{selectedPrintStudent?.fatherOcc || ''}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Section 3: Mother's Information */}
+              <div className="a4-section-divider">
+                <span>والدہ کی معلومات</span>
+              </div>
+              <div className="a4-table-container">
+                <table className="a4-table">
+                  <colgroup>
+                    <col style={{ width: '25%' }} />
+                    <col style={{ width: '75%' }} />
+                  </colgroup>
+                  <tbody>
+                    <tr>
+                      <td className="a4-label">نام</td>
+                      <td className="a4-value">{selectedPrintStudent?.motherName || ''}</td>
+                    </tr>
+                    <tr>
+                      <td className="a4-label">شناختی کارڈ نمبر</td>
+                      <td className="a4-value print-a4-num">{selectedPrintStudent?.motherCnic || ''}</td>
+                    </tr>
+                    <tr>
+                      <td className="a4-label">موبائل نمبر</td>
+                      <td className="a4-value print-a4-num">{selectedPrintStudent?.motherMobile || ''}</td>
+                    </tr>
+                    <tr>
+                      <td className="a4-label">واٹس ایپ نمبر</td>
+                      <td className="a4-value print-a4-num">{selectedPrintStudent?.motherWhatsapp || ''}</td>
+                    </tr>
+                    <tr>
+                      <td className="a4-label">پیشہ</td>
+                      <td className="a4-value">{selectedPrintStudent?.motherOcc || ''}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Section 4: Signatures */}
+              <div className="a4-signatures-flex">
+                <div className="a4-sig-block">
+                  <div className="a4-sig-line"></div>
+                  <div className="a4-sig-title-ur">دستخط سرپرست</div>
+                </div>
+                <div className="a4-sig-block">
+                  <div className="a4-sig-line"></div>
+                  <div className="a4-sig-title-ur">دستخط ادارہ</div>
+                </div>
+              </div>
+
             </div>
           </div>
-        </div>
-      )}
+        );
+
+        return (
+          <div id="printFormContainer">
+            <div className="form-section-card no-print">
+              <div className="form-section-header">
+                <div className="form-section-icon icon-blue"></div>
+                <div>
+                  <div className="form-section-title">پرنٹیبل داخلہ فارم</div>
+                  <div className="form-section-subtitle">طالب علم کا انتخاب کر کے فارم پرنٹ کریں یا خالی فارم پرنٹ کریں</div>
+                </div>
+              </div>
+
+              <div className="grid-row" style={{ marginTop: '16px', alignItems: 'center' }}>
+                <div>
+                  <label style={{ fontWeight: '700', marginBottom: '6px', display: 'block' }}>طالب علم منتخب کریں (ڈیٹا بھرنے کے لیے):</label>
+                  <select
+                    value={printStudentId}
+                    onChange={(e) => setPrintStudentId(e.target.value)}
+                    className="adm-student-select"
+                  >
+                    <option value="">-- خالی فارم (دستخطی اندراج کے لیے) --</option>
+                    {records.filter(r => r.isAdmissionProfile && !r.isWithdrawn).map(s => (
+                      <option key={s.admRegNo} value={s.admRegNo}>
+                        {s.admRegNo} — {s.name} ({s.admFatherName || 'ولدیت نہیں'})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'flex-end' }}>
+                  <button
+                    type="button"
+                    onClick={triggerAdmissionFormPrint}
+                    style={{
+                      background: 'linear-gradient(135deg, var(--accent), var(--accent-light))',
+                      color: '#fff',
+                      border: 'none',
+                      padding: '12px 36px',
+                      borderRadius: '10px',
+                      fontWeight: '700',
+                      cursor: 'pointer',
+                      boxShadow: '0 4px 12px rgba(13,59,102,0.25)',
+                      width: '100%'
+                    }}
+                  >
+                    فارم پرنٹ کریں
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Screen Preview of Admission Form */}
+            <div id="printableAdmissionFormArea" className="a4-admission-form no-print">
+              {renderAdmissionFormInner()}
+            </div>
+
+            {/* Print-Only Portal */}
+            {isPrintingAdmissionForm && (
+              <PrintPortal>
+                <div className="print-a4-sheet print-a4-sheet--portrait admission-print-portal-sheet" dir="rtl">
+                  {renderAdmissionFormInner()}
+                </div>
+              </PrintPortal>
+            )}
+          </div>
+        );
+      })()}
 
       {activeTab === 'bulk_io' && (
         <BulkStudentImportExport
