@@ -545,7 +545,7 @@ export default function BulkStudentImportExport({
                 >
                   <option value="excel">ایکسل فائل (Excel .xlsx)</option>
                   <option value="word">ورڈ دستاویز (Word .docx)</option>
-                  <option value="pdf">پرنٹ / پی ڈی ایف (Print / PDF)</option>
+                  <option value="pdf">پرنٹ / پی ڈی ایف</option>
                 </select>
                 <button
                   type="button"
@@ -650,9 +650,9 @@ export default function BulkStudentImportExport({
 
               {/* PDF Card */}
               <div className="bulk-io-format-card">
-                <div className="bulk-io-format-title">پرنٹ / پی ڈی ایف (Print / PDF)</div>
+                <div className="bulk-io-format-title">پرنٹ / پی ڈی ایف</div>
                 <div className="bulk-io-format-desc">
-                  A4 سائز پرنٹ ریڈی شیٹ برائے نوٹس بورڈ، کلاس حاضری یا کاغذی فائل ریکارڈ۔
+                  اے فور سائز پرنٹ ریڈی شیٹ برائے نوٹس بورڈ، کلاس حاضری یا کاغذی فائل ریکارڈ۔
                 </div>
                 <button
                   type="button"

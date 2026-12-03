@@ -11,10 +11,12 @@ import {
   shouldReverseToRtl,
   reverseTableColumns,
   analyzeDuplicateStudents,
+  buildStudentsListPrintHtml,
   printStudentsList,
   exportStudentsToExcel,
   exportStudentsToWord
 } from './studentBulkImportExport';
+import { A4_PRINT_TOKENS, A4_BORDER_COLOR, A4_PAGE_MARGIN } from './a4PrintTokens';
 
 describe('studentBulkImportExport Utility', () => {
   describe('autoDetectColumnMapping', () => {
@@ -342,6 +344,138 @@ describe('studentBulkImportExport Utility', () => {
           madrasaName: 'دارالعلوم'
         });
       }).not.toThrow();
+    });
+
+    it('generates A4 landscape dense HTML with shared tokens, @page, @font-face, thead repeat, row break rules, and Urdu-only labels', () => {
+      const students = [
+        {
+          name: 'محمد عبد الرحمن',
+          father_name: 'حافظ محمد عبد الحکیم صدیقی',
+          roll_number: '260001',
+          class_id: 'cls-1',
+          gender: 'لڑکا',
+          father_mobile: '0300-1234567',
+          address: 'مکان نمبر 42، گلی نمبر 7، محلہ غوثیہ آباد، ملتان'
+        }
+      ];
+      const classes = [{ id: 'cls-1', class_name: 'حفظ اول' }];
+
+      const html = buildStudentsListPrintHtml({
+        students,
+        classes,
+        className: 'حفظ اول',
+        madrasaName: 'جامعہ دارالعلوم'
+      });
+
+      // Shared tokens in :root and no hardcoded sub-10pt font-size
+      for (const [tokenName, tokenValue] of Object.entries(A4_PRINT_TOKENS)) {
+        expect(html).toContain(`${tokenName}: ${tokenValue};`);
+      }
+      const styleMatch = html.match(/<style>([\s\S]*?)<\/style>/);
+      expect(styleMatch).not.toBeNull();
+      const styleCss = styleMatch[1];
+
+      const resolveAndCheckFontSizes = (cssText, tokensMap) => {
+        let checkedCount = 0;
+        for (const m of cssText.matchAll(/font-size\s*:\s*([^;]+);/g)) {
+          let rawVal = m[1].trim();
+          const varMatch = rawVal.match(/^var\(\s*(--[\w-]+)\s*\)$/);
+          if (varMatch) {
+            const tokenKey = varMatch[1];
+            expect(tokensMap).toHaveProperty(tokenKey);
+            rawVal = tokensMap[tokenKey];
+          }
+          const sizeMatch = rawVal.match(/^([\d.]+)(pt|px)$/);
+          expect(sizeMatch, `Unexpected font-size format: "${rawVal}"`).not.toBeNull();
+          const val = parseFloat(sizeMatch[1]);
+          const ptVal = sizeMatch[2] === 'px' ? (val * 72) / 96 : val;
+          expect(ptVal, `Resolved font-size (${rawVal} -> ${ptVal}pt) must be >= 10pt`).toBeGreaterThanOrEqual(10);
+          checkedCount += 1;
+        }
+        return checkedCount;
+      };
+
+      const checkedFontDeclarations = resolveAndCheckFontSizes(styleCss, A4_PRINT_TOKENS);
+      expect(checkedFontDeclarations).toBeGreaterThanOrEqual(6);
+
+      // Verify guard catches a sub-10pt token mutation (in-memory only)
+      expect(() =>
+        resolveAndCheckFontSizes(styleCss, { ...A4_PRINT_TOKENS, '--a4-dense-td': '9pt' })
+      ).toThrow();
+
+      // Only white or transparent backgrounds in style rules
+      for (const block of styleCss.split('}')) {
+        const parts = block.split('{');
+        if (parts.length < 2) continue;
+        for (const decl of parts[1].split(';')) {
+          const colon = decl.indexOf(':');
+          if (colon === -1) continue;
+          const prop = decl.slice(0, colon).trim().toLowerCase();
+          const val = decl.slice(colon + 1).trim().toLowerCase();
+          if (prop === 'background' || prop === 'background-color') {
+            expect(['#ffffff', 'transparent']).toContain(val);
+          }
+        }
+      }
+
+      // Page setup, font stack, print layout rules
+      expect(styleCss).toContain('size: A4 landscape;');
+      expect(styleCss).toContain(`margin: ${A4_PAGE_MARGIN};`);
+      expect(styleCss).toContain('@font-face');
+      expect(styleCss).toContain("'Alvi Nastaleeq'");
+      expect(styleCss.indexOf("'Alvi Nastaleeq'")).toBeLessThan(
+        styleCss.indexOf("'Jameel Noori Nastaleeq'")
+      );
+      expect(styleCss).toContain('display: table-header-group;');
+      expect(styleCss).toContain('break-inside: avoid;');
+      expect(styleCss).toContain('page-break-inside: avoid;');
+      expect(styleCss).toContain(`border: 1px solid ${A4_BORDER_COLOR};`);
+      expect(styleCss).not.toContain('#f1f5f9');
+      expect(styleCss).not.toMatch(/overflow\s*:\s*hidden/i);
+      expect(styleCss).not.toMatch(/ellipsis/i);
+
+      // Column headers and Urdu-only body check
+      const expectedHeaders = [
+        'نمبر شمار',
+        'رجسٹریشن نمبر',
+        'طالب علم کا نام',
+        'والد کا نام',
+        'کلاس',
+        'جنس',
+        'موبائل نمبر',
+        'مکمل پتہ'
+      ];
+      for (const header of expectedHeaders) {
+        expect(html).toContain(`<th>${header}</th>`);
+      }
+
+      const bodyMatch = html.match(/<body>([\s\S]*?)<\/body>/);
+      expect(bodyMatch).not.toBeNull();
+      const bodyText = bodyMatch[1].replace(/<[^>]+>/g, ' ').trim();
+      expect(bodyText).not.toMatch(/[A-Za-z]/);
+    });
+
+    it('handles zero-student list without crashing and renders clear Urdu empty message', () => {
+      expect(() => {
+        printStudentsList({
+          students: [],
+          classes: [],
+          className: 'حفظ اول',
+          madrasaName: 'جامعہ دارالعلوم'
+        });
+      }).not.toThrow();
+
+      const emptyHtml = buildStudentsListPrintHtml({
+        students: [],
+        classes: [],
+        className: 'حفظ اول',
+        madrasaName: 'جامعہ دارالعلوم'
+      });
+
+      expect(emptyHtml).toContain('اس فہرست میں کوئی طالب علم موجود نہیں ہے۔');
+      expect(emptyHtml).toContain('کل طلباء: 0');
+      const bodyText = emptyHtml.match(/<body>([\s\S]*?)<\/body>/)[1].replace(/<[^>]+>/g, ' ').trim();
+      expect(bodyText).not.toMatch(/[A-Za-z]/);
     });
   });
 
