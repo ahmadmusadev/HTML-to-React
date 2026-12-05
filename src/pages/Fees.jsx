@@ -3,6 +3,7 @@ import { useMadrasa } from '../context/MadrasaContext';
 import { DEFAULT_CLASSES } from '../constants/defaults';
 import { mapSupabaseToUi as mapStudentToUi } from './Admissions';
 import PrintPortal from '../components/PrintPortal';
+import { getFeeDefaulters } from '../utils/feeDefaulters';
 import './Fees.css';
 
 export const resolveStudentClassName = (student, classesList = []) => {
@@ -1093,10 +1094,7 @@ export default function Fees() {
 
         {/* نادہندہ رپورٹ */}
         {reportType === 'unpaid' && (() => {
-            const allStudents = students.filter(r => r.isAdmissionProfile && !r.isWithdrawn);
-            const paidIds = new Set(feeRecords.filter(r => r.isFeeRecord && r.feeMonth === unpaidReportMonth).map(r => r.studentId));
-            const paidUuids = new Set(feeRecords.filter(r => r.isFeeRecord && r.feeMonth === unpaidReportMonth).map(r => r.studentUuid).filter(Boolean));
-            const unpaid = allStudents.filter(s => !paidIds.has(s.admRegNo) && !paidUuids.has(s.id));
+            const unpaid = getFeeDefaulters(students, feeRecords, unpaidReportMonth);
             return (
                 <div id="feeReport_unpaid">
                     <div className="form-section-card" style={{ marginBottom: "14px" }}>
@@ -1113,11 +1111,14 @@ export default function Fees() {
                         ) : (
                             <>
                                 <div className="fee-report-section-header danger">مہینہ {unpaidReportMonth} — {unpaid.length} نادہندگان</div>
-                                {unpaid.map(s => (
+                                {unpaid.map(({ student: s, unpaidMonths, unpaidLabel }) => (
                                     <div key={s.admRegNo || s.id} className="past-receipt-card fee-unpaid-card">
                                         <div className="past-receipt-info">
                                             <div className="past-receipt-month">{s.name||'—'}</div>
                                             <div className="past-receipt-id">{s.admRegNo || s.id} | والد: {s.admFatherName || s.fatherName || '—'}</div>
+                                            <div className="past-receipt-id" style={{ color: "var(--danger)", marginTop: "3px" }}>
+                                              باقی مہینے ({unpaidMonths.length}): {unpaidLabel}
+                                            </div>
                                         </div>
                                         <div className="fee-unpaid-badge">فیس باقی</div>
                                     </div>

@@ -101,16 +101,18 @@ export default function Exams() {
     return () => { isMounted = false; };
   }, [activeMadrasaId]);
 
+  const defaultExamYear = String(new Date().getFullYear());
+
   // Sub-tab 1: Miqdar Class state
   const [mqClassSelect, setMqClassSelect] = useState('');
   const [mqTermSelect, setMqTermSelect] = useState('first');
-  const [mqYear, setMqYear] = useState('2025');
+  const [mqYear, setMqYear] = useState(defaultExamYear);
   const [mqClassStudents, setMqClassStudents] = useState(null);
 
   // Sub-tab 2: Miqdar Individual state
   const [mqIndId, setMqIndId] = useState('');
   const [mqIndTerm, setMqIndTerm] = useState('first');
-  const [mqIndYear, setMqIndYear] = useState('2025');
+  const [mqIndYear, setMqIndYear] = useState(defaultExamYear);
   const [mqIndStudent, setMqIndStudent] = useState(null);
   const [mqIndStartPara, setMqIndStartPara] = useState('');
   const [mqIndStartRuku, setMqIndStartRuku] = useState('');
@@ -121,18 +123,18 @@ export default function Exams() {
   // Sub-tab 3: Result Entry state
   const [reClassSelect, setReClassSelect] = useState('');
   const [reTermSelect, setReTermSelect] = useState('first');
-  const [reYear, setReYear] = useState('2025');
+  const [reYear, setReYear] = useState(defaultExamYear);
   const [reStudents, setReStudents] = useState(null);
 
   // Sub-tab 4: Class Result state
   const [crExamClass, setCrExamClass] = useState('');
   const [crExamTerm, setCrExamTerm] = useState('first');
-  const [crExamYear, setCrExamYear] = useState('2025');
+  const [crExamYear, setCrExamYear] = useState(defaultExamYear);
   const [crResultsData, setCrResultsData] = useState(null);
 
   // Sub-tab 5: Individual Result state
   const [indExamId, setIndExamId] = useState('');
-  const [indExamYear, setIndExamYear] = useState('2025');
+  const [indExamYear, setIndExamYear] = useState(defaultExamYear);
   const [indResultsData, setIndResultsData] = useState(null);
 
   const switchTab = (tab) => {
