@@ -141,4 +141,77 @@ describe('feeDefaulters pure calculation logic', () => {
     const noAdmStudent = { id: 'uuid-noadm', admRegNo: '405', isAdmissionProfile: true, isWithdrawn: false, status: 'active' };
     expect(getCountedMonthsForStudent(noAdmStudent, '2027-01')).toEqual(['2027-01']);
   });
+
+  it('7) does not count April-September when earliest madrasa feeRecord is October and selected month is December', () => {
+    const students = [
+      {
+        id: 'uuid-oct-1',
+        admRegNo: '501',
+        name: 'فہد',
+        isAdmissionProfile: true,
+        isWithdrawn: false,
+        status: 'active',
+        admDate: '2026-04-01'
+      },
+      {
+        id: 'uuid-oct-2',
+        admRegNo: '502',
+        name: 'سلمان',
+        isAdmissionProfile: true,
+        isWithdrawn: false,
+        status: 'active',
+        admDate: '2026-04-01'
+      }
+    ];
+    const feeRecords = [
+      { isFeeRecord: true, studentId: '501', studentUuid: 'uuid-oct-1', feeMonth: '2026-10', status: 'paid' },
+      { isFeeRecord: true, studentId: '501', studentUuid: 'uuid-oct-1', feeMonth: '2026-11', status: 'paid' },
+      { isFeeRecord: true, studentId: '501', studentUuid: 'uuid-oct-1', feeMonth: '2026-12', status: 'paid' },
+      { isFeeRecord: true, studentId: '502', studentUuid: 'uuid-oct-2', feeMonth: '2026-10', status: 'paid' },
+      { isFeeRecord: true, studentId: '502', studentUuid: 'uuid-oct-2', feeMonth: '2026-12', status: 'paid' }
+    ];
+
+    const defaulters = getFeeDefaulters(students, feeRecords, '2026-12');
+    // Only student 502 is a defaulter, and ONLY for 2026-11 (April-September are not counted)
+    expect(defaulters).toHaveLength(1);
+    expect(defaulters[0].student.id).toBe('uuid-oct-2');
+    expect(defaulters[0].unpaidMonths).toEqual(['2026-11']);
+  });
+
+  it('8) returns empty list when selected month is earlier than the earliest feeRecord in the madrasa', () => {
+    const students = [
+      {
+        id: 'uuid-early',
+        admRegNo: '601',
+        name: 'عاصم',
+        isAdmissionProfile: true,
+        isWithdrawn: false,
+        status: 'active',
+        admDate: '2026-04-01'
+      }
+    ];
+    const feeRecords = [
+      { isFeeRecord: true, studentId: '601', studentUuid: 'uuid-early', feeMonth: '2026-10', status: 'paid' }
+    ];
+
+    expect(getFeeDefaulters(students, feeRecords, '2026-08')).toEqual([]);
+  });
+
+  it('9) counts only the selected month when feeRecords has no fee records at all', () => {
+    const students = [
+      {
+        id: 'uuid-none',
+        admRegNo: '701',
+        name: 'یاسر',
+        isAdmissionProfile: true,
+        isWithdrawn: false,
+        status: 'active',
+        admDate: '2026-04-01'
+      }
+    ];
+
+    const defaulters = getFeeDefaulters(students, [], '2026-12');
+    expect(defaulters).toHaveLength(1);
+    expect(defaulters[0].unpaidMonths).toEqual(['2026-12']);
+  });
 });

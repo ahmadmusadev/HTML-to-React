@@ -48,19 +48,48 @@ export function listMonthRange(startMonth, endMonth) {
 }
 
 /**
- * Returns the months to check for a given student up to unpaidReportMonth.
- * Start = max(student admDate YYYY-MM, April of target academic year).
- * If admDate is absent or unparseable, only [targetMonth] is checked.
+ * Finds the earliest YYYY-MM feeMonth among valid isFeeRecord entries.
+ * Returns null if no valid fee record exists.
  */
-export function getCountedMonthsForStudent(student, unpaidReportMonth) {
+export function getEarliestFeeMonth(feeRecords = []) {
+  let earliest = null;
+  (Array.isArray(feeRecords) ? feeRecords : []).forEach((r) => {
+    if (!r || !r.isFeeRecord || !r.feeMonth) return;
+    const month = extractIsoMonth(r.feeMonth);
+    if (month && (!earliest || month < earliest)) {
+      earliest = month;
+    }
+  });
+  return earliest;
+}
+
+/**
+ * Returns the months to check for a given student up to unpaidReportMonth.
+ * Start = max(student admDate YYYY-MM, April of target academic year, earliestFeeMonth).
+ * If admDate is absent or feeRecords has no fee records at all, only [targetMonth] is checked
+ * (unless admDate is strictly after targetMonth, in which case [] is returned).
+ */
+export function getCountedMonthsForStudent(student, unpaidReportMonth, options = {}) {
   const targetMonth = extractIsoMonth(unpaidReportMonth);
   if (!targetMonth) return [];
 
   const admMonth = extractIsoMonth(student?.admDate);
-  if (!admMonth) return [targetMonth];
+  if (admMonth && admMonth > targetMonth) return [];
+
+  const hasEarliestOpt = Object.prototype.hasOwnProperty.call(options || {}, 'earliestFeeMonth');
+  const earliestFeeMonth = hasEarliestOpt ? extractIsoMonth(options.earliestFeeMonth) : null;
+
+  // If caller explicitly passed earliestFeeMonth: null (i.e. madrasa has zero fee records),
+  // or if student has no admDate, count only the selected month.
+  if (!admMonth || (hasEarliestOpt && !earliestFeeMonth)) {
+    return [targetMonth];
+  }
 
   const academicStartMonth = getAcademicYearStartMonth(targetMonth);
-  const startMonth = admMonth > academicStartMonth ? admMonth : academicStartMonth;
+  let startMonth = admMonth > academicStartMonth ? admMonth : academicStartMonth;
+  if (earliestFeeMonth && earliestFeeMonth > startMonth) {
+    startMonth = earliestFeeMonth;
+  }
   return listMonthRange(startMonth, targetMonth);
 }
 
@@ -90,6 +119,7 @@ export function getFeeDefaulters(students = [], feeRecords = [], unpaidReportMon
     return true;
   });
 
+  const earliestFeeMonth = getEarliestFeeMonth(feeRecords);
   const paidByRegNo = new Map();
   const paidByUuid = new Map();
 
@@ -112,7 +142,7 @@ export function getFeeDefaulters(students = [], feeRecords = [], unpaidReportMon
 
   const defaulters = [];
   eligibleStudents.forEach((student) => {
-    const countedMonths = getCountedMonthsForStudent(student, targetMonth);
+    const countedMonths = getCountedMonthsForStudent(student, targetMonth, { earliestFeeMonth });
     if (!countedMonths.length) return;
 
     const regSet = (student.admRegNo !== undefined && student.admRegNo !== null && student.admRegNo !== '')
