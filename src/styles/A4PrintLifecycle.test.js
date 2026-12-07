@@ -8,6 +8,7 @@ import SubjectAnalysisModal from '../components/SubjectAnalysisModal';
 import CumulativeHifzForm from '../components/CumulativeHifzForm';
 import StudentParaRecords from '../components/StudentParaRecords';
 import Admissions from '../pages/Admissions';
+import Exams from '../pages/Exams';
 import * as MadrasaContextModule from '../context/MadrasaContext';
 import * as AuthContextModule from '../context/AuthContext';
 
@@ -192,7 +193,26 @@ describe('A4PrintLifecycle - Urdu-Only Static Labels Guard (Rule 13)', () => {
       fetchStudentParaRecordFromSupabase: vi.fn().mockResolvedValue(null),
       saveStudentParaRecordToSupabase: vi.fn().mockResolvedValue({}),
       fetchHifzHalfYearRecordsFromSupabase: vi.fn().mockResolvedValue([]),
-      classesList: [fixtureClass]
+      fetchExamMiqdarFromSupabase: vi.fn().mockResolvedValue([]),
+      upsertExamMiqdarToSupabase: vi.fn().mockResolvedValue([]),
+      upsertExamMiqdarSingle: vi.fn().mockResolvedValue({}),
+      fetchExamResultsFromSupabase: vi.fn().mockResolvedValue([
+        {
+          id: 'er-1',
+          student_id: 'std-1',
+          class_id: 'cls-1',
+          term: 'first',
+          year: new Date().getFullYear(),
+          target_ruku: 100,
+          achieved_ruku: 92,
+          pct: 92,
+          students: { name: 'محمد ابراہیم', roll_number: '101' },
+          classes: { class_name: 'حفظ اول' }
+        }
+      ]),
+      upsertExamResultsToSupabase: vi.fn().mockResolvedValue([]),
+      classesList: [fixtureClass],
+      setClassesList: vi.fn()
     });
   });
 
@@ -391,7 +411,26 @@ describe('A4PrintLifecycle - Real Component Print Lifecycle Tests', () => {
       fetchStudentParaRecordFromSupabase: vi.fn().mockResolvedValue(null),
       saveStudentParaRecordToSupabase: vi.fn().mockResolvedValue({}),
       fetchHifzHalfYearRecordsFromSupabase: vi.fn().mockResolvedValue([]),
-      classesList: [fixtureClass]
+      fetchExamMiqdarFromSupabase: vi.fn().mockResolvedValue([]),
+      upsertExamMiqdarToSupabase: vi.fn().mockResolvedValue([]),
+      upsertExamMiqdarSingle: vi.fn().mockResolvedValue({}),
+      fetchExamResultsFromSupabase: vi.fn().mockResolvedValue([
+        {
+          id: 'er-1',
+          student_id: 'std-1',
+          class_id: 'cls-1',
+          term: 'first',
+          year: new Date().getFullYear(),
+          target_ruku: 100,
+          achieved_ruku: 92,
+          pct: 92,
+          students: { name: 'محمد ابراہیم', roll_number: '101' },
+          classes: { class_name: 'حفظ اول' }
+        }
+      ]),
+      upsertExamResultsToSupabase: vi.fn().mockResolvedValue([]),
+      classesList: [fixtureClass],
+      setClassesList: vi.fn()
     });
   });
 
@@ -719,6 +758,158 @@ describe('A4PrintLifecycle - Real Component Print Lifecycle Tests', () => {
         vi.advanceTimersByTime(2700);
       });
       expect(document.body.classList.contains('printing-class-sheet')).toBe(true);
+      expect(document.querySelectorAll('style[data-print-page]').length).toBe(1);
+
+      await act(async () => {
+        window.dispatchEvent(new Event('afterprint'));
+      });
+      view2.unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  }, 20000);
+
+  it('Exams class result manages printing-exam-class-result and style[data-print-page] across afterprint and unmount', async () => {
+    await verifyRealComponentLifecycle({
+      expectedBodyClass: 'printing-exam-class-result',
+      mountAndPrepare: async () => {
+        const view = render(React.createElement(Exams));
+        fireEvent.click(screen.getByRole('button', { name: 'کلاس کا رزلٹ' }));
+        await waitFor(() => {
+          expect(document.getElementById('crExamClass')?.options.length).toBeGreaterThan(1);
+        });
+        fireEvent.change(document.getElementById('crExamClass'), { target: { value: 'cls-1' } });
+        fireEvent.click(screen.getByRole('button', { name: 'رزلٹ دیکھیں' }));
+        await screen.findByText('محمد ابراہیم');
+        return view;
+      },
+      triggerPrint: () => {
+        fireEvent.click(screen.getByRole('button', { name: 'پرنٹ کریں' }));
+      }
+    });
+  }, 20000);
+
+  it('Exams class result clears 3s fallback timer on afterprint and unmount so no leftover timer removes the next print class or style', async () => {
+    const view1 = render(React.createElement(Exams));
+    fireEvent.click(screen.getByRole('button', { name: 'کلاس کا رزلٹ' }));
+    await waitFor(() => {
+      expect(document.getElementById('crExamClass')?.options.length).toBeGreaterThan(1);
+    });
+    fireEvent.change(document.getElementById('crExamClass'), { target: { value: 'cls-1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'رزلٹ دیکھیں' }));
+    await screen.findByText('محمد ابراہیم');
+
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      fireEvent.click(screen.getByRole('button', { name: 'پرنٹ کریں' }));
+      await act(async () => {
+        await new Promise((r) => requestAnimationFrame(r));
+      });
+      expect(document.body.classList.contains('printing-exam-class-result')).toBe(true);
+      expect(document.querySelectorAll('style[data-print-page]').length).toBe(1);
+
+      view1.unmount();
+      expect(document.body.classList.contains('printing-exam-class-result')).toBe(false);
+      expect(document.querySelectorAll('style[data-print-page]').length).toBe(0);
+
+      await act(async () => {
+        vi.advanceTimersByTime(500);
+      });
+
+      const view2 = render(React.createElement(Exams));
+      await act(async () => {
+        for (let i = 0; i < 6; i += 1) await Promise.resolve();
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'کلاس کا رزلٹ' }));
+      fireEvent.change(document.getElementById('crExamClass'), { target: { value: 'cls-1' } });
+      fireEvent.click(screen.getByRole('button', { name: 'رزلٹ دیکھیں' }));
+      await act(async () => {
+        for (let i = 0; i < 6; i += 1) await Promise.resolve();
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'پرنٹ کریں' }));
+      await act(async () => {
+        await new Promise((r) => requestAnimationFrame(r));
+      });
+      expect(document.body.classList.contains('printing-exam-class-result')).toBe(true);
+      expect(document.querySelectorAll('style[data-print-page]').length).toBe(1);
+
+      await act(async () => {
+        vi.advanceTimersByTime(2700);
+      });
+      expect(document.body.classList.contains('printing-exam-class-result')).toBe(true);
+      expect(document.querySelectorAll('style[data-print-page]').length).toBe(1);
+
+      await act(async () => {
+        window.dispatchEvent(new Event('afterprint'));
+      });
+      view2.unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  }, 20000);
+
+  it('Exams individual result manages printing-exam-individual-result and style[data-print-page] across afterprint and unmount', async () => {
+    await verifyRealComponentLifecycle({
+      expectedBodyClass: 'printing-exam-individual-result',
+      mountAndPrepare: async () => {
+        const view = render(React.createElement(Exams));
+        fireEvent.click(screen.getByRole('button', { name: 'انفرادی رزلٹ' }));
+        fireEvent.change(document.getElementById('indExamId'), { target: { value: '101' } });
+        fireEvent.click(screen.getByRole('button', { name: 'رزلٹ دیکھیں' }));
+        await screen.findByText(/سالانہ اوسط/);
+        return view;
+      },
+      triggerPrint: () => {
+        fireEvent.click(screen.getByRole('button', { name: 'پرنٹ کریں' }));
+      }
+    });
+  }, 20000);
+
+  it('Exams individual result clears 3s fallback timer on afterprint and unmount so no leftover timer removes the next print class or style', async () => {
+    const view1 = render(React.createElement(Exams));
+    fireEvent.click(screen.getByRole('button', { name: 'انفرادی رزلٹ' }));
+    fireEvent.change(document.getElementById('indExamId'), { target: { value: '101' } });
+    fireEvent.click(screen.getByRole('button', { name: 'رزلٹ دیکھیں' }));
+    await screen.findByText(/سالانہ اوسط/);
+
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      fireEvent.click(screen.getByRole('button', { name: 'پرنٹ کریں' }));
+      await act(async () => {
+        await new Promise((r) => requestAnimationFrame(r));
+      });
+      expect(document.body.classList.contains('printing-exam-individual-result')).toBe(true);
+      expect(document.querySelectorAll('style[data-print-page]').length).toBe(1);
+
+      view1.unmount();
+      expect(document.body.classList.contains('printing-exam-individual-result')).toBe(false);
+      expect(document.querySelectorAll('style[data-print-page]').length).toBe(0);
+
+      await act(async () => {
+        vi.advanceTimersByTime(500);
+      });
+
+      const view2 = render(React.createElement(Exams));
+      await act(async () => {
+        for (let i = 0; i < 6; i += 1) await Promise.resolve();
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'انفرادی رزلٹ' }));
+      fireEvent.change(document.getElementById('indExamId'), { target: { value: '101' } });
+      fireEvent.click(screen.getByRole('button', { name: 'رزلٹ دیکھیں' }));
+      await act(async () => {
+        for (let i = 0; i < 6; i += 1) await Promise.resolve();
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'پرنٹ کریں' }));
+      await act(async () => {
+        await new Promise((r) => requestAnimationFrame(r));
+      });
+      expect(document.body.classList.contains('printing-exam-individual-result')).toBe(true);
+      expect(document.querySelectorAll('style[data-print-page]').length).toBe(1);
+
+      await act(async () => {
+        vi.advanceTimersByTime(2700);
+      });
+      expect(document.body.classList.contains('printing-exam-individual-result')).toBe(true);
       expect(document.querySelectorAll('style[data-print-page]').length).toBe(1);
 
       await act(async () => {

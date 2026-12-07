@@ -226,7 +226,11 @@
   body.printing-para-records::before,
   body.printing-para-records::after,
   body.printing-admission-form::before,
-  body.printing-admission-form::after {
+  body.printing-admission-form::after,
+  body.printing-exam-class-result::before,
+  body.printing-exam-class-result::after,
+  body.printing-exam-individual-result::before,
+  body.printing-exam-individual-result::after {
     display: none !important;
     content: none !important;
     background: transparent !important;

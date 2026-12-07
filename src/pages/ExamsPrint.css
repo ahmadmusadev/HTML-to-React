@@ -1,0 +1,249 @@
+/* ==========================================================================
+   ExamsPrint.css - Scoped A4 Print Styles for Exams Results
+   Screen appearance in Exams.jsx is untouched; every rule here is strictly
+   scoped inside @media print for Exam PrintPortal sheets.
+   ========================================================================== */
+
+@media print {
+  body.printing-exam-class-result,
+  body.printing-exam-individual-result,
+  html[data-theme="dark"] body.printing-exam-class-result,
+  html[data-theme="dark"] body.printing-exam-individual-result {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.printing-exam-class-result #root,
+  body.printing-exam-class-result .wrap,
+  body.printing-exam-class-result .tab-content,
+  body.printing-exam-class-result .card,
+  body.printing-exam-individual-result #root,
+  body.printing-exam-individual-result .wrap,
+  body.printing-exam-individual-result .tab-content,
+  body.printing-exam-individual-result .card {
+    display: none !important;
+    visibility: hidden !important;
+    height: 0 !important;
+    max-height: 0 !important;
+    overflow: hidden !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+  }
+
+  body.printing-exam-class-result #print-portal-root,
+  body.printing-exam-individual-result #print-portal-root,
+  html[data-theme="dark"] body.printing-exam-class-result #print-portal-root,
+  html[data-theme="dark"] body.printing-exam-individual-result #print-portal-root {
+    display: block !important;
+    visibility: visible !important;
+    position: static !important;
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+  }
+
+  #print-portal-root .exams-print-sheet,
+  #print-portal-root .exams-print-sheet *,
+  html[data-theme="dark"] #print-portal-root .exams-print-sheet,
+  html[data-theme="dark"] #print-portal-root .exams-print-sheet * {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  #print-portal-root .exams-print-sheet,
+  html[data-theme="dark"] #print-portal-root .exams-print-sheet {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    direction: rtl !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  #print-portal-root .exams-print-header {
+    text-align: center !important;
+    border-bottom: 1px solid #bdbdbd !important;
+    padding-bottom: 6px !important;
+    margin-bottom: 8px !important;
+  }
+
+  #print-portal-root .exams-print-header .print-a4-title {
+    font-size: var(--a4-title) !important;
+    margin: 0 0 2px 0 !important;
+  }
+
+  #print-portal-root .exams-print-header .print-a4-heading,
+  html[data-theme="dark"] #print-portal-root .exams-print-header .print-a4-heading {
+    font-size: var(--a4-heading) !important;
+    margin: 0 0 2px 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    color: #000000 !important;
+    text-align: center !important;
+  }
+
+  #print-portal-root .exams-print-header .print-a4-meta {
+    font-size: var(--a4-meta) !important;
+    line-height: var(--a4-line) !important;
+  }
+
+  #print-portal-root .exams-print-summary-row {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    margin-top: 4px !important;
+    font-size: var(--a4-meta) !important;
+  }
+
+  #print-portal-root .exams-print-chip {
+    border: 1px solid #bdbdbd !important;
+    border-radius: 3px !important;
+    padding: 1px 6px !important;
+    font-size: var(--a4-meta) !important;
+    font-weight: 700 !important;
+    background: transparent !important;
+    color: #000000 !important;
+  }
+
+  #print-portal-root .exams-print-sheet table,
+  #print-portal-root .exams-print-sheet tr,
+  html[data-theme="dark"] #print-portal-root .exams-print-sheet table,
+  html[data-theme="dark"] #print-portal-root .exams-print-sheet tr,
+  html[data-theme="dark"] #print-portal-root .exams-print-sheet tbody tr:nth-child(even),
+  html[data-theme="dark"] #print-portal-root .exams-print-sheet tbody tr:hover {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    border-color: #bdbdbd !important;
+  }
+
+  #print-portal-root .exams-print-table--class,
+  html[data-theme="dark"] #print-portal-root .exams-print-table--class {
+    width: 100% !important;
+    direction: rtl !important;
+    table-layout: fixed !important;
+    border-collapse: collapse !important;
+  }
+
+  #print-portal-root .exams-print-table--class th,
+  html[data-theme="dark"] #print-portal-root .exams-print-table--class th {
+    font-size: var(--a4-dense-th) !important;
+    font-weight: 700 !important;
+    direction: rtl !important;
+    padding: var(--a4-dense-pad-y) var(--a4-dense-pad-x) !important;
+    border: 1px solid #bdbdbd !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+
+  #print-portal-root .exams-print-table--class td,
+  #print-portal-root .exams-print-table--class tbody tr:nth-child(even) td,
+  html[data-theme="dark"] #print-portal-root .exams-print-table--class td,
+  html[data-theme="dark"] #print-portal-root .exams-print-table--class tbody tr:nth-child(even) td,
+  html[data-theme="dark"] #print-portal-root .exams-print-table--class tbody tr:hover td {
+    font-size: var(--a4-dense-td) !important;
+    font-weight: 400 !important;
+    line-height: var(--a4-dense-line) !important;
+    direction: rtl !important;
+    padding: var(--a4-dense-pad-y) var(--a4-dense-pad-x) !important;
+    border: 1px solid #bdbdbd !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+    text-align: center !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+
+  #print-portal-root .exams-print-table--individual,
+  html[data-theme="dark"] #print-portal-root .exams-print-table--individual {
+    width: 100% !important;
+    direction: rtl !important;
+    border-collapse: collapse !important;
+  }
+
+  #print-portal-root .exams-print-table--individual th,
+  html[data-theme="dark"] #print-portal-root .exams-print-table--individual th {
+    font-size: var(--a4-th) !important;
+    font-weight: 700 !important;
+    direction: rtl !important;
+    padding: var(--a4-pad-y) var(--a4-pad-x) !important;
+    border: 1px solid #bdbdbd !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+
+  #print-portal-root .exams-print-table--individual td,
+  #print-portal-root .exams-print-table--individual tbody tr:nth-child(even) td,
+  html[data-theme="dark"] #print-portal-root .exams-print-table--individual td,
+  html[data-theme="dark"] #print-portal-root .exams-print-table--individual tbody tr:nth-child(even) td,
+  html[data-theme="dark"] #print-portal-root .exams-print-table--individual tbody tr:hover td {
+    font-size: var(--a4-td) !important;
+    font-weight: 400 !important;
+    line-height: var(--a4-line) !important;
+    direction: rtl !important;
+    padding: var(--a4-pad-y) var(--a4-pad-x) !important;
+    border: 1px solid #bdbdbd !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+    text-align: center !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+
+  #print-portal-root .exams-print-table--class td.exams-print-name-cell,
+  #print-portal-root .exams-print-table--class tbody tr:nth-child(even) td.exams-print-name-cell,
+  #print-portal-root .exams-print-table--class tbody tr:hover td.exams-print-name-cell,
+  html[data-theme="dark"] #print-portal-root .exams-print-table--class td.exams-print-name-cell,
+  html[data-theme="dark"] #print-portal-root .exams-print-table--class tbody tr:nth-child(even) td.exams-print-name-cell,
+  html[data-theme="dark"] #print-portal-root .exams-print-table--class tbody tr:hover td.exams-print-name-cell {
+    text-align: right !important;
+    direction: rtl !important;
+    font-weight: 700 !important;
+  }
+
+  #print-portal-root .exams-print-table--class td.exams-print-nowrap,
+  #print-portal-root .exams-print-table--class tbody tr:nth-child(even) td.exams-print-nowrap,
+  html[data-theme="dark"] #print-portal-root .exams-print-table--class td.exams-print-nowrap,
+  html[data-theme="dark"] #print-portal-root .exams-print-table--class tbody tr:nth-child(even) td.exams-print-nowrap {
+    white-space: nowrap !important;
+  }
+}
