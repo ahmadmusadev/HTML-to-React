@@ -230,7 +230,11 @@
   body.printing-exam-class-result::before,
   body.printing-exam-class-result::after,
   body.printing-exam-individual-result::before,
-  body.printing-exam-individual-result::after {
+  body.printing-exam-individual-result::after,
+  body.printing-attendance-student::before,
+  body.printing-attendance-student::after,
+  body.printing-attendance-class::before,
+  body.printing-attendance-class::after {
     display: none !important;
     content: none !important;
     background: transparent !important;

@@ -9,6 +9,7 @@ import CumulativeHifzForm from '../components/CumulativeHifzForm';
 import StudentParaRecords from '../components/StudentParaRecords';
 import Admissions from '../pages/Admissions';
 import Exams from '../pages/Exams';
+import Attendance from '../pages/Attendance';
 import * as MadrasaContextModule from '../context/MadrasaContext';
 import * as AuthContextModule from '../context/AuthContext';
 
@@ -211,6 +212,14 @@ describe('A4PrintLifecycle - Urdu-Only Static Labels Guard (Rule 13)', () => {
         }
       ]),
       upsertExamResultsToSupabase: vi.fn().mockResolvedValue([]),
+      fetchStudentAttendanceFromSupabase: vi.fn().mockResolvedValue([
+        { id: 'sa-1', student_id: 'std-1', date: '2026-11-01', status: 'present', remarks: '' },
+        { id: 'sa-2', student_id: 'std-1', date: '2026-11-02', status: 'absent', remarks: '' }
+      ]),
+      saveStudentAttendanceToSupabase: vi.fn().mockResolvedValue({}),
+      fetchStaffFromSupabase: vi.fn().mockResolvedValue([]),
+      fetchStaffAttendanceFromSupabase: vi.fn().mockResolvedValue([]),
+      fetchStaffAttendancePendingDate: vi.fn().mockResolvedValue(null),
       classesList: [fixtureClass],
       setClassesList: vi.fn()
     });
@@ -429,6 +438,14 @@ describe('A4PrintLifecycle - Real Component Print Lifecycle Tests', () => {
         }
       ]),
       upsertExamResultsToSupabase: vi.fn().mockResolvedValue([]),
+      fetchStudentAttendanceFromSupabase: vi.fn().mockResolvedValue([
+        { id: 'sa-1', student_id: 'std-1', date: '2026-11-01', status: 'present', remarks: '' },
+        { id: 'sa-2', student_id: 'std-1', date: '2026-11-02', status: 'absent', remarks: '' }
+      ]),
+      saveStudentAttendanceToSupabase: vi.fn().mockResolvedValue({}),
+      fetchStaffFromSupabase: vi.fn().mockResolvedValue([]),
+      fetchStaffAttendanceFromSupabase: vi.fn().mockResolvedValue([]),
+      fetchStaffAttendancePendingDate: vi.fn().mockResolvedValue(null),
       classesList: [fixtureClass],
       setClassesList: vi.fn()
     });
@@ -453,6 +470,9 @@ describe('A4PrintLifecycle - Real Component Print Lifecycle Tests', () => {
 
     triggerPrint();
     await act(async () => {
+      for (let i = 0; i < 6; i += 1) await Promise.resolve();
+    });
+    await act(async () => {
       await new Promise((r) => requestAnimationFrame(r));
     });
 
@@ -475,6 +495,9 @@ describe('A4PrintLifecycle - Real Component Print Lifecycle Tests', () => {
     printSpy.mockClear();
     const view2 = await mountAndPrepare();
     triggerPrint();
+    await act(async () => {
+      for (let i = 0; i < 6; i += 1) await Promise.resolve();
+    });
     await act(async () => {
       await new Promise((r) => requestAnimationFrame(r));
     });
@@ -910,6 +933,201 @@ describe('A4PrintLifecycle - Real Component Print Lifecycle Tests', () => {
         vi.advanceTimersByTime(2700);
       });
       expect(document.body.classList.contains('printing-exam-individual-result')).toBe(true);
+      expect(document.querySelectorAll('style[data-print-page]').length).toBe(1);
+
+      await act(async () => {
+        window.dispatchEvent(new Event('afterprint'));
+      });
+      view2.unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  }, 20000);
+
+  it('Attendance student report manages printing-attendance-student and style[data-print-page] across afterprint and unmount', async () => {
+    await verifyRealComponentLifecycle({
+      expectedBodyClass: 'printing-attendance-student',
+      mountAndPrepare: async () => {
+        const view = render(React.createElement(Attendance));
+        fireEvent.click(screen.getByRole('button', { name: 'طالب علم کی رپورٹ' }));
+        const sec = document.getElementById('attSection-studentreport');
+        const dates = sec.querySelectorAll('input[type="date"]');
+        fireEvent.change(sec.querySelector('input[type="text"]'), { target: { value: '101' } });
+        fireEvent.change(dates[0], { target: { value: '2026-11-01' } });
+        fireEvent.change(dates[1], { target: { value: '2026-11-05' } });
+        fireEvent.click(sec.querySelectorAll('.btn-container button')[0]);
+        await waitFor(() => {
+          expect(document.getElementById('studentAttReportArea')).toBeTruthy();
+        });
+        return view;
+      },
+      triggerPrint: () => {
+        const sec = document.getElementById('attSection-studentreport');
+        fireEvent.click(sec.querySelectorAll('.btn-container button')[1]);
+      }
+    });
+  }, 20000);
+
+  it('Attendance student report clears 3s fallback timer on afterprint and unmount so no leftover timer removes the next print class or style', async () => {
+    const view1 = render(React.createElement(Attendance));
+    fireEvent.click(screen.getByRole('button', { name: 'طالب علم کی رپورٹ' }));
+    const sec1 = document.getElementById('attSection-studentreport');
+    const dates1 = sec1.querySelectorAll('input[type="date"]');
+    fireEvent.change(sec1.querySelector('input[type="text"]'), { target: { value: '101' } });
+    fireEvent.change(dates1[0], { target: { value: '2026-11-01' } });
+    fireEvent.change(dates1[1], { target: { value: '2026-11-05' } });
+    fireEvent.click(sec1.querySelectorAll('.btn-container button')[0]);
+    await waitFor(() => {
+      expect(document.getElementById('studentAttReportArea')).toBeTruthy();
+    });
+
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      fireEvent.click(sec1.querySelectorAll('.btn-container button')[1]);
+      await act(async () => {
+        for (let i = 0; i < 6; i += 1) await Promise.resolve();
+      });
+      await act(async () => {
+        await new Promise((r) => requestAnimationFrame(r));
+      });
+      expect(document.body.classList.contains('printing-attendance-student')).toBe(true);
+      expect(document.querySelectorAll('style[data-print-page]').length).toBe(1);
+
+      view1.unmount();
+      expect(document.body.classList.contains('printing-attendance-student')).toBe(false);
+      expect(document.querySelectorAll('style[data-print-page]').length).toBe(0);
+
+      await act(async () => {
+        vi.advanceTimersByTime(500);
+      });
+
+      const view2 = render(React.createElement(Attendance));
+      await act(async () => {
+        for (let i = 0; i < 6; i += 1) await Promise.resolve();
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'طالب علم کی رپورٹ' }));
+      const sec2 = document.getElementById('attSection-studentreport');
+      const dates2 = sec2.querySelectorAll('input[type="date"]');
+      fireEvent.change(sec2.querySelector('input[type="text"]'), { target: { value: '101' } });
+      fireEvent.change(dates2[0], { target: { value: '2026-11-01' } });
+      fireEvent.change(dates2[1], { target: { value: '2026-11-05' } });
+      fireEvent.click(sec2.querySelectorAll('.btn-container button')[0]);
+      await act(async () => {
+        for (let i = 0; i < 6; i += 1) await Promise.resolve();
+      });
+      fireEvent.click(sec2.querySelectorAll('.btn-container button')[1]);
+      await act(async () => {
+        for (let i = 0; i < 6; i += 1) await Promise.resolve();
+      });
+      await act(async () => {
+        await new Promise((r) => requestAnimationFrame(r));
+      });
+      expect(document.body.classList.contains('printing-attendance-student')).toBe(true);
+      expect(document.querySelectorAll('style[data-print-page]').length).toBe(1);
+
+      await act(async () => {
+        vi.advanceTimersByTime(2700);
+      });
+      expect(document.body.classList.contains('printing-attendance-student')).toBe(true);
+      expect(document.querySelectorAll('style[data-print-page]').length).toBe(1);
+
+      await act(async () => {
+        window.dispatchEvent(new Event('afterprint'));
+      });
+      view2.unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  }, 20000);
+
+  it('Attendance class report manages printing-attendance-class and style[data-print-page] across afterprint and unmount', async () => {
+    await verifyRealComponentLifecycle({
+      expectedBodyClass: 'printing-attendance-class',
+      mountAndPrepare: async () => {
+        const view = render(React.createElement(Attendance));
+        fireEvent.click(screen.getByRole('button', { name: 'کلاس رپورٹ' }));
+        const sec = document.getElementById('attSection-classreport');
+        const sel = sec.querySelector('select');
+        await waitFor(() => {
+          expect(sel.options.length).toBeGreaterThan(1);
+        });
+        fireEvent.change(sel, { target: { value: 'cls-1' } });
+        fireEvent.change(sec.querySelector('input[type="month"]'), { target: { value: '2026-11' } });
+        fireEvent.click(sec.querySelectorAll('.btn-container button')[0]);
+        await waitFor(() => {
+          expect(document.getElementById('classAttReportArea')).toBeTruthy();
+        });
+        return view;
+      },
+      triggerPrint: () => {
+        const sec = document.getElementById('attSection-classreport');
+        fireEvent.click(sec.querySelectorAll('.btn-container button')[1]);
+      }
+    });
+  }, 20000);
+
+  it('Attendance class report clears 3s fallback timer on afterprint and unmount so no leftover timer removes the next print class or style', async () => {
+    const view1 = render(React.createElement(Attendance));
+    fireEvent.click(screen.getByRole('button', { name: 'کلاس رپورٹ' }));
+    const sec1 = document.getElementById('attSection-classreport');
+    const sel1 = sec1.querySelector('select');
+    await waitFor(() => {
+      expect(sel1.options.length).toBeGreaterThan(1);
+    });
+    fireEvent.change(sel1, { target: { value: 'cls-1' } });
+    fireEvent.change(sec1.querySelector('input[type="month"]'), { target: { value: '2026-11' } });
+    fireEvent.click(sec1.querySelectorAll('.btn-container button')[0]);
+    await waitFor(() => {
+      expect(document.getElementById('classAttReportArea')).toBeTruthy();
+    });
+
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      fireEvent.click(sec1.querySelectorAll('.btn-container button')[1]);
+      await act(async () => {
+        for (let i = 0; i < 6; i += 1) await Promise.resolve();
+      });
+      await act(async () => {
+        await new Promise((r) => requestAnimationFrame(r));
+      });
+      expect(document.body.classList.contains('printing-attendance-class')).toBe(true);
+      expect(document.querySelectorAll('style[data-print-page]').length).toBe(1);
+
+      view1.unmount();
+      expect(document.body.classList.contains('printing-attendance-class')).toBe(false);
+      expect(document.querySelectorAll('style[data-print-page]').length).toBe(0);
+
+      await act(async () => {
+        vi.advanceTimersByTime(500);
+      });
+
+      const view2 = render(React.createElement(Attendance));
+      await act(async () => {
+        for (let i = 0; i < 6; i += 1) await Promise.resolve();
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'کلاس رپورٹ' }));
+      const sec2 = document.getElementById('attSection-classreport');
+      const sel2 = sec2.querySelector('select');
+      fireEvent.change(sel2, { target: { value: 'cls-1' } });
+      fireEvent.change(sec2.querySelector('input[type="month"]'), { target: { value: '2026-11' } });
+      fireEvent.click(sec2.querySelectorAll('.btn-container button')[0]);
+      await act(async () => {
+        for (let i = 0; i < 6; i += 1) await Promise.resolve();
+      });
+      fireEvent.click(sec2.querySelectorAll('.btn-container button')[1]);
+      await act(async () => {
+        for (let i = 0; i < 6; i += 1) await Promise.resolve();
+      });
+      await act(async () => {
+        await new Promise((r) => requestAnimationFrame(r));
+      });
+      expect(document.body.classList.contains('printing-attendance-class')).toBe(true);
+      expect(document.querySelectorAll('style[data-print-page]').length).toBe(1);
+
+      await act(async () => {
+        vi.advanceTimersByTime(2700);
+      });
+      expect(document.body.classList.contains('printing-attendance-class')).toBe(true);
       expect(document.querySelectorAll('style[data-print-page]').length).toBe(1);
 
       await act(async () => {

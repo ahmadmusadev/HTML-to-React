@@ -19,7 +19,27 @@ import {
   checkStaffHolidayStatus,
   WEEKDAY_NAMES_URDU
 } from '../utils/StaffAttendanceMappers';
+import PrintPortal from '../components/PrintPortal';
+import useA4PrintPortal from '../utils/useA4PrintPortal';
 import './Entry.css';
+import './AttendancePrint.css';
+
+const UUID_VALUE_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const sanitizePrintText = (val) => {
+  if (val === null || val === undefined) return '—';
+  const s = String(val).trim();
+  if (!s || UUID_VALUE_REGEX.test(s)) return '—';
+  return s;
+};
+
+const formatAttPrintDate = (val) => {
+  const s = sanitizePrintText(val);
+  if (s === '—') return '—';
+  const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) return `${iso[3]}-${iso[2]}-${iso[1]}`;
+  return s;
+};
 
 // --- Normalization and Helper Functions ---
 export const normalizeAttendanceStatus = (status) => {
@@ -116,6 +136,7 @@ export {
 
 export default function Attendance() {
   const {
+    activeMadrasa,
     activeMadrasaId,
     loadMadrasaData,
     saveMadrasaData,
@@ -289,6 +310,8 @@ export default function Attendance() {
   const switchView = (view) => {
     setActiveView(view);
     setShowHistory(false);
+    setSrPrintNotice(null);
+    setCrPrintNotice(null);
     
     const now = new Date();
     if (view === 'studentreport') {
@@ -513,12 +536,19 @@ export default function Attendance() {
   const [srId, setSrId] = useState('');
   const [srResult, setSrResult] = useState(null);
   const [loadingSr, setLoadingSr] = useState(false);
+  const [srPrintData, setSrPrintData] = useState(null);
+  const [srPrintNotice, setSrPrintNotice] = useState(null);
+  const {
+    isPrinting: isPrintingStudentAtt,
+    startPrint: startStudentAttPrint
+  } = useA4PrintPortal('printing-attendance-student', 'portrait');
   
-  const handleGenerateStudentAttReport = async () => {
+  const handleGenerateStudentAttReport = async (options = {}) => {
+    const silent = Boolean(options && options.silent === true);
     const id = srId.trim();
     if (!id || !srFrom || !srTo) {
-      alert('تمام فیلڈز بھریں (رجسٹریشن نمبر، شروع تاریخ، اختتام تاریخ)');
-      return;
+      if (!silent) alert('تمام فیلڈز بھریں (رجسٹریشن نمبر، شروع تاریخ، اختتام تاریخ)');
+      return null;
     }
 
     const student = records.find(r =>
@@ -528,7 +558,8 @@ export default function Attendance() {
 
     if (!student) {
       setSrResult(<div className="empty-dashboard-state">طالب علم نہیں ملا</div>);
-      return;
+      setSrPrintData(null);
+      return null;
     }
 
     setLoadingSr(true);
@@ -660,23 +691,66 @@ export default function Attendance() {
           </div>
         </div>
       );
+      if (rows.length > 0) {
+        const payload = {
+          searchId: id,
+          student,
+          from: srFrom,
+          to: srTo,
+          rows,
+          P,
+          A,
+          L,
+          Late,
+          pct
+        };
+        setSrPrintData(payload);
+        setSrPrintNotice(null);
+        return payload;
+      }
+      setSrPrintData(null);
+      return null;
     } catch (err) {
       console.error('Error generating student attendance report:', err);
       setSrResult(<div className="empty-dashboard-state">رپورٹ لوڈ کرنے میں خرابی: {err.message}</div>);
+      setSrPrintData(null);
+      return null;
     } finally {
       setLoadingSr(false);
     }
+  };
+
+  const handlePrintStudentAttReport = async () => {
+    setSrPrintNotice(null);
+    const id = srId.trim();
+    if (!id || !srFrom || !srTo) {
+      setSrPrintNotice('پرنٹ کرنے سے پہلے براہِ کرم رجسٹریشن نمبر، شروع تاریخ اور اختتام تاریخ درج کریں۔');
+      return;
+    }
+    const targetData = await handleGenerateStudentAttReport({ silent: true });
+    if (!targetData || !Array.isArray(targetData.rows) || targetData.rows.length === 0) {
+      setSrPrintNotice('اس طالب علم کے لیے اس مدت میں حاضری کا کوئی ریکارڈ موجود نہیں ہے، اس لیے پرنٹ نہیں کیا جا سکتا۔');
+      return;
+    }
+    startStudentAttPrint();
   };
 
   // --- View: classreport ---
   const [crClass, setCrClass] = useState('');
   const [crResult, setCrResult] = useState(null);
   const [loadingCr, setLoadingCr] = useState(false);
+  const [crPrintData, setCrPrintData] = useState(null);
+  const [crPrintNotice, setCrPrintNotice] = useState(null);
+  const {
+    isPrinting: isPrintingClassAtt,
+    startPrint: startClassAttPrint
+  } = useA4PrintPortal('printing-attendance-class', 'portrait');
 
-  const handleGenerateClassAttReport = async () => {
+  const handleGenerateClassAttReport = async (options = {}) => {
+    const silent = Boolean(options && options.silent === true);
     if (!crClass || !crMonth) {
-      alert('کلاس اور مہینہ منتخب کریں');
-      return;
+      if (!silent) alert('کلاس اور مہینہ منتخب کریں');
+      return null;
     }
 
     const cls = classesList.find(c => c.id === crClass);
@@ -688,7 +762,8 @@ export default function Attendance() {
 
     if (!students.length) {
       setCrResult(<div className="empty-dashboard-state">اس کلاس میں کوئی طالب علم نہیں</div>);
-      return;
+      setCrPrintData(null);
+      return null;
     }
 
     setLoadingCr(true);
@@ -782,12 +857,38 @@ export default function Attendance() {
           </div>
         </div>
       );
+      const classTitle = sanitizePrintText(cls?.name || cls?.class_name || cls?.className || cls?.id || '');
+      const payload = {
+        classId: crClass,
+        classTitle,
+        month: crMonth,
+        rows
+      };
+      setCrPrintData(payload);
+      setCrPrintNotice(null);
+      return payload;
     } catch (err) {
       console.error('Error generating class report:', err);
       setCrResult(<div className="empty-dashboard-state">رپورٹ لوڈ کرنے میں خرابی: {err.message}</div>);
+      setCrPrintData(null);
+      return null;
     } finally {
       setLoadingCr(false);
     }
+  };
+
+  const handlePrintClassAttReport = async () => {
+    setCrPrintNotice(null);
+    if (!crClass || !crMonth) {
+      setCrPrintNotice('پرنٹ کرنے سے پہلے براہِ کرم کلاس اور مہینہ منتخب کریں۔');
+      return;
+    }
+    const targetData = await handleGenerateClassAttReport({ silent: true });
+    if (!targetData || !Array.isArray(targetData.rows) || targetData.rows.length === 0) {
+      setCrPrintNotice('اس کلاس اور مہینے کے لیے حاضری کا کوئی ریکارڈ موجود نہیں ہے، اس لیے پرنٹ نہیں کیا جا سکتا۔');
+      return;
+    }
+    startClassAttPrint();
   };
 
   // --- View: summary ---
@@ -1674,7 +1775,7 @@ export default function Attendance() {
       {/* طالب علم کی انفرادی رپورٹ */}
       {activeView === 'studentreport' && (
       <div id="attSection-studentreport">
-        <div className="form-section-card">
+        <div className="form-section-card no-print">
           <div className="form-section-header" style={{ marginBottom: "16px" }}>
             <div className="form-section-icon icon-blue"></div>
             <div>
@@ -1700,19 +1801,73 @@ export default function Attendance() {
             <button onClick={handleGenerateStudentAttReport} disabled={loadingSr} style={{ background: "var(--accent)" }}>
               {loadingSr ? 'رپورٹ لوڈ ہو رہی ہے...' : 'رپورٹ دیکھیں'}
             </button>
-            <button onClick={() => { handleGenerateStudentAttReport(); setTimeout(() => window.print(), 200); }} style={{ background: "var(--accent-2)" }}>
+            <button onClick={handlePrintStudentAttReport} disabled={loadingSr} style={{ background: "var(--accent-2)" }}>
               پرنٹ
             </button>
           </div>
+          {srPrintNotice && (
+            <div role="alert" style={{ marginTop: "10px", fontWeight: 700, color: "var(--danger, #b91c1c)" }}>
+              {srPrintNotice}
+            </div>
+          )}
         </div>
         {srResult}
+        {isPrintingStudentAtt && srPrintData && Array.isArray(srPrintData.rows) && srPrintData.rows.length > 0 && (
+          <PrintPortal>
+            <div className="print-a4-sheet print-a4-sheet--portrait attendance-print-sheet" dir="rtl">
+              <div className="attendance-print-header">
+                <h1 className="print-a4-title">{activeMadrasa?.name || 'جامعہ حفظ القرآن الکریم'}</h1>
+                <div className="print-a4-heading">طالب علم کی ماہانہ حاضری رپورٹ</div>
+                <div className="print-a4-meta">
+                  طالب علم: {srPrintData.student.name || '—'} | والد: {srPrintData.student.admFatherName || srPrintData.student.father_name || '—'}
+                </div>
+                <div className="print-a4-meta">
+                  رجسٹریشن نمبر: <span className="print-a4-num">{sanitizePrintText(srPrintData.student.admRegNo || srPrintData.student.roll_number || srPrintData.student.id)}</span> | مدت: <span className="print-a4-num attendance-print-date" dir="ltr">{formatAttPrintDate(srPrintData.from)}</span> تا <span className="print-a4-num attendance-print-date" dir="ltr">{formatAttPrintDate(srPrintData.to)}</span>
+                </div>
+                <div className="attendance-print-summary-row">
+                  <span className="attendance-print-chip">حاضر: <span className="print-a4-num">{srPrintData.P}</span></span>
+                  <span className="attendance-print-chip">غیر حاضر: <span className="print-a4-num">{srPrintData.A}</span></span>
+                  <span className="attendance-print-chip">رخصت: <span className="print-a4-num">{srPrintData.L}</span></span>
+                  <span className="attendance-print-chip">لیٹ: <span className="print-a4-num">{srPrintData.Late}</span></span>
+                  <span className="attendance-print-chip">حاضری فیصد: <span className="print-a4-num">{srPrintData.pct}%</span></span>
+                </div>
+              </div>
+              <table
+                className={`print-a4-table ${srPrintData.rows.length >= 25 ? 'print-a4-table--dense attendance-print-table--student-dense' : 'attendance-print-table--student-normal'}`}
+                dir="rtl"
+              >
+                <colgroup>
+                  <col style={{ width: '32mm' }} />
+                  <col style={{ width: '38mm' }} />
+                  <col />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th>تاریخ</th>
+                    <th>کیفیت (حاضری)</th>
+                    <th>ریمارکس</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {srPrintData.rows.map((r, i) => (
+                    <tr key={r.date || i}>
+                      <td className="print-a4-num attendance-print-nowrap"><span className="attendance-print-date" dir="ltr">{formatAttPrintDate(r.date)}</span></td>
+                      <td className="attendance-print-status-cell">{getStatusLabelUrdu(r.status)}</td>
+                      <td className="attendance-print-remarks-cell">{r.remarks || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </PrintPortal>
+        )}
       </div>
       )}
 
       {/* کلاس رپورٹ */}
       {activeView === 'classreport' && (
       <div id="attSection-classreport">
-        <div className="form-section-card">
+        <div className="form-section-card no-print">
           <div className="form-section-header" style={{ marginBottom: "16px" }}>
             <div className="form-section-icon icon-green"></div>
             <div>
@@ -1739,12 +1894,65 @@ export default function Attendance() {
             <button onClick={handleGenerateClassAttReport} disabled={loadingCr} style={{ background: "var(--accent)" }}>
               {loadingCr ? 'رپورٹ لوڈ ہو رہی ہے...' : 'رپورٹ دیکھیں'}
             </button>
-            <button onClick={() => { handleGenerateClassAttReport(); setTimeout(() => window.print(), 200); }} style={{ background: "var(--accent-2)" }}>
+            <button onClick={handlePrintClassAttReport} disabled={loadingCr} style={{ background: "var(--accent-2)" }}>
               پرنٹ
             </button>
           </div>
+          {crPrintNotice && (
+            <div role="alert" style={{ marginTop: "10px", fontWeight: 700, color: "var(--danger, #b91c1c)" }}>
+              {crPrintNotice}
+            </div>
+          )}
         </div>
         {crResult}
+        {isPrintingClassAtt && crPrintData && Array.isArray(crPrintData.rows) && crPrintData.rows.length > 0 && (
+          <PrintPortal>
+            <div className="print-a4-sheet print-a4-sheet--portrait attendance-print-sheet" dir="rtl">
+              <div className="attendance-print-header">
+                <h1 className="print-a4-title">{activeMadrasa?.name || 'جامعہ حفظ القرآن الکریم'}</h1>
+                <div className="print-a4-heading">کلاس حاضری رپورٹ</div>
+                <div className="print-a4-meta">
+                  کلاس: {crPrintData.classTitle || '—'} | مہینہ: <span className="print-a4-num">{crPrintData.month}</span> | کل طلباء: <span className="print-a4-num">{crPrintData.rows.length}</span> | تاریخ: <span className="print-a4-num">{new Date().toLocaleDateString('ur-PK')}</span>
+                </div>
+              </div>
+              <table className="print-a4-table print-a4-table--dense attendance-print-table--class" dir="rtl">
+                <colgroup>
+                  <col />
+                  <col style={{ width: '28mm' }} />
+                  <col style={{ width: '14mm' }} />
+                  <col style={{ width: '21mm' }} />
+                  <col style={{ width: '15mm' }} />
+                  <col style={{ width: '13mm' }} />
+                  <col style={{ width: '19mm' }} />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th>نام طالب علم</th>
+                    <th>رجسٹریشن نمبر</th>
+                    <th>حاضر</th>
+                    <th>غیر حاضر</th>
+                    <th>رخصت</th>
+                    <th>لیٹ</th>
+                    <th>% حاضری</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {crPrintData.rows.map((r, i) => (
+                    <tr key={r.id || r.admRegNo || i}>
+                      <td className="attendance-print-name-cell">{r.name || '—'}</td>
+                      <td className="print-a4-num attendance-print-nowrap">{sanitizePrintText(r.admRegNo || r.roll_number || r.id)}</td>
+                      <td className="print-a4-num attendance-print-nowrap">{r.P}</td>
+                      <td className="print-a4-num attendance-print-nowrap">{r.A}</td>
+                      <td className="print-a4-num attendance-print-nowrap">{r.L}</td>
+                      <td className="print-a4-num attendance-print-nowrap">{r.Late}</td>
+                      <td className="print-a4-num attendance-print-nowrap">{r.pct}%</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </PrintPortal>
+        )}
       </div>
       )}
 
