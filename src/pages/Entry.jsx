@@ -432,6 +432,7 @@ export default function Entry() {
     setCrResultsData(null);
     setCrPrintNotice(null);
     setSrResultsData(null);
+    setSrPrintNotice(null);
     setIrResultsData(null);
   };
 
@@ -1403,6 +1404,10 @@ export default function Entry() {
     isPrinting: isPrintingClassReport,
     startPrint: startClassReportPrint
   } = useA4PrintPortal('printing-entry-class', 'landscape');
+  const {
+    isPrinting: isPrintingStudentReport,
+    startPrint: startStudentReportPrint
+  } = useA4PrintPortal('printing-entry-student', 'landscape');
 
   const renderClassReport = (options) => {
     const silent = Boolean(options && options.silent === true);
@@ -1445,20 +1450,45 @@ export default function Entry() {
   // --- 4. Student Report ---
   const [srStudentId, setSrStudentId] = useState('');
   const [srResultsData, setSrResultsData] = useState(null);
+  const [srPrintData, setSrPrintData] = useState(null);
+  const [srPrintNotice, setSrPrintNotice] = useState(null);
 
-  const renderStudentReport = () => {
+  const renderStudentReport = (options) => {
+    const silent = Boolean(options && options.silent === true);
     const id = srStudentId.trim();
-    if (!id) { alert('رجسٹریشن نمبر درج کریں'); return; }
+    if (!id) {
+      if (!silent) alert('رجسٹریشن نمبر درج کریں');
+      return null;
+    }
     const student = records.find(r => r.isAdmissionProfile && r.admRegNo === id) ||
                     studentsList.find(s => s.roll_number === id || s.id === id);
-    if (!student) { setSrResultsData('notfound'); return; }
+    if (!student) { setSrResultsData('notfound'); return null; }
     
     const exams = monthlyExams.filter(exam => exam.students && exam.students.some(s => String(s.regNo) === id || (s.student_id && String(s.student_id) === id)))
                               .sort((a,b) => Number(a.year) - Number(b.year) || 0);
     
-    if (!exams.length) { setSrResultsData({ empty: true, student }); return; }
+    if (!exams.length) { setSrResultsData({ empty: true, student }); return null; }
     const avgAll = exams.reduce((s, e) => { const st = e.students.find(x => x.regNo === id); return s + (st?.pct || 0); }, 0) / exams.length;
-    setSrResultsData({ student, exams, avgAll });
+    const payload = { student, exams, avgAll };
+    setSrResultsData(payload);
+    return payload;
+  };
+
+  const handlePrintStudentReport = () => {
+    setSrPrintNotice(null);
+    if (!srStudentId.trim()) {
+      setSrPrintData(null);
+      setSrPrintNotice('پرنٹ کرنے سے پہلے براہِ کرم طالب علم منتخب کریں۔');
+      return;
+    }
+    const payload = renderStudentReport({ silent: true });
+    if (!payload || !Array.isArray(payload.exams) || payload.exams.length === 0) {
+      setSrPrintData(null);
+      setSrPrintNotice('اس طالب علم کا کوئی ماہانہ جائزہ ریکارڈ موجود نہیں ہے، اس لیے پرنٹ نہیں کیا جا سکتا۔');
+      return;
+    }
+    setSrPrintData(payload);
+    startStudentReportPrint();
   };
 
   // --- 5. Institute Result ---
@@ -2463,6 +2493,11 @@ export default function Entry() {
               <input type="text" value={srStudentId} onChange={e => setSrStudentId(e.target.value)} placeholder="رجسٹریشن نمبر..." />
               <button onClick={renderStudentReport}>رپورٹ دیکھیں</button>
             </div>
+            {srPrintNotice && (
+              <div role="alert" style={{ marginTop: "10px", fontWeight: 700, color: "var(--danger, #b91c1c)" }}>
+                {srPrintNotice}
+              </div>
+            )}
           </div>
           <div className="printable-area">
             {srResultsData === 'notfound' ? <div className="empty-dashboard-state">کوئی طالب علم نہیں ملا</div> :
@@ -2504,11 +2539,67 @@ export default function Entry() {
                     </table>
                   </div>
                   <div style={{ textAlign: "center", marginTop: "14px" }} className="no-print">
-                    <button onClick={() => window.print()} style={{ background: "var(--accent-2)", color: "#fff", border: "none", padding: "10px 28px", borderRadius: "8px", cursor: "pointer", fontWeight: "700" }}>پرنٹ کریں</button>
+                    <button onClick={handlePrintStudentReport} style={{ background: "var(--accent-2)", color: "#fff", border: "none", padding: "10px 28px", borderRadius: "8px", cursor: "pointer", fontWeight: "700" }}>پرنٹ کریں</button>
                   </div>
                 </div>
              )}
           </div>
+          {isPrintingStudentReport && srPrintData && Array.isArray(srPrintData.exams) && srPrintData.exams.length > 0 && (
+            <PrintPortal>
+              <div className="print-a4-sheet print-a4-sheet--landscape entry-print-sheet" dir="rtl">
+                <div className="entry-print-header">
+                  <h1 className="print-a4-title">{activeMadrasa?.name || 'جامعہ حفظ القرآن الکریم'}</h1>
+                  <div className="print-a4-heading">انفرادی رپورٹ</div>
+                  <div className="print-a4-meta">
+                    نام: {srPrintData.student.name || '—'} | رجسٹریشن نمبر: <span className="print-a4-num">{srPrintData.student.admRegNo || srPrintData.student.roll_number || '—'}</span> | کلاس: {srPrintData.exams[0]?.className || '—'} | تاریخ: <span className="print-a4-num">{new Date().toLocaleDateString('ur-PK')}</span>
+                  </div>
+                </div>
+                <table className="print-a4-table entry-print-table--student" dir="rtl">
+                  <colgroup>
+                    <col style={{ width: '30mm' }} />
+                    <col style={{ width: '45mm' }} />
+                    <col style={{ width: '20mm' }} />
+                    <col style={{ width: '22mm' }} />
+                    <col style={{ width: '20mm' }} />
+                    <col style={{ width: '20mm' }} />
+                    <col style={{ width: '20mm' }} />
+                    <col style={{ width: '18mm' }} />
+                    <col style={{ width: '18mm' }} />
+                    <col style={{ width: '16mm' }} />
+                    <col style={{ width: '35mm' }} />
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      <th>مہینہ</th>
+                      <th>کلاس</th>
+                      {ME_COLS.filter(c => !c.sub && c.max).map(c => <th key={c.key}>{c.label}</th>)}
+                      <th>پارہ</th>
+                      <th>رکوع</th>
+                      <th>کل</th>
+                      <th>فیصد</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {srPrintData.exams.map((exam, i) => {
+                      const s = exam.students.find(x => x.regNo === srStudentId);
+                      const sg = meGrade(s?.pct || 0);
+                      return (
+                        <tr key={i}>
+                          <td className="print-a4-num">{exam.month} {exam.year}</td>
+                          <td>{exam.className}</td>
+                          {ME_COLS.filter(c => !c.sub && c.max).map(c => <td key={c.key} className="print-a4-num">{s?.[c.key] ?? 0}/{c.max}</td>)}
+                          <td className="print-a4-num">{s?.para || '—'}</td>
+                          <td className="print-a4-num">{s?.tarkoo || s?.ruku || '—'}</td>
+                          <td className="print-a4-num">{s?.total ?? 0}</td>
+                          <td className="print-a4-num">{s?.pct ?? 0}% ({formatPrintGrade(sg.g)})</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </PrintPortal>
+          )}
         </div>
       )}
 

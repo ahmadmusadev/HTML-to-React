@@ -537,4 +537,472 @@ describe('EntryPrint - Class Monthly Report A4 Landscape PrintPortal Guards', ()
       injectedStyles.forEach((s) => s.remove());
     }
   }, 60000);
+
+  const openStudentReportTab = async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'طالب علم کی انفرادی رپورٹ' }));
+    const sec = document.getElementById('entrySection-studentreport');
+    await waitFor(() => {
+      expect(sec.querySelector('.search-container input')).toBeTruthy();
+    });
+    return sec;
+  };
+
+  const viewStudentReport = async (id = '101') => {
+    const sec = await openStudentReportTab();
+    const input = sec.querySelector('.search-container input');
+    fireEvent.change(input, { target: { value: id } });
+    fireEvent.click(sec.querySelector('.search-container button'));
+    return sec;
+  };
+
+  it('CSS guard: student report rules are normal tier, RTL, white/black, no clipped cells, and mirrored identically in dark mode', () => {
+    const css = fs.readFileSync(path.resolve(__dirname, './EntryPrint.css'), 'utf8');
+    const a4Css = fs.readFileSync(path.resolve(__dirname, '../styles/a4-print.css'), 'utf8');
+
+    // a4-print.css resets (verified, not edited)
+    expect(a4Css).toContain('body.printing-entry-student::before');
+    expect(a4Css).toContain('body.printing-entry-student::after');
+
+    const cleanCss = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(cleanCss.toLowerCase()).not.toContain('gradient');
+    expect(cleanCss).toContain('body.printing-entry-student #root');
+    expect(cleanCss).toContain('body.printing-entry-student #print-portal-root');
+
+    const unwrapMediaPrint = (rawCss) => {
+      let out = '';
+      let i = 0;
+      while (i < rawCss.length) {
+        if (rawCss.startsWith('@media print', i)) {
+          const braceOpen = rawCss.indexOf('{', i);
+          if (braceOpen === -1) break;
+          let depth = 1;
+          let j = braceOpen + 1;
+          while (j < rawCss.length && depth > 0) {
+            if (rawCss[j] === '{') depth += 1;
+            else if (rawCss[j] === '}') depth -= 1;
+            j += 1;
+          }
+          out += rawCss.slice(braceOpen + 1, j - 1);
+          i = j;
+        } else {
+          out += rawCss[i];
+          i += 1;
+        }
+      }
+      return out.replace(/@page\s*\{[^}]*\}/g, '');
+    };
+
+    const unwrapped = unwrapMediaPrint(cleanCss);
+    const rules = new Map();
+    {
+      let i = 0;
+      while (i < unwrapped.length) {
+        const open = unwrapped.indexOf('{', i);
+        if (open === -1) break;
+        const selText = unwrapped.slice(i, open).trim();
+        let depth = 1;
+        let j = open + 1;
+        while (j < unwrapped.length && depth > 0) {
+          if (unwrapped[j] === '{') depth += 1;
+          else if (unwrapped[j] === '}') depth -= 1;
+          j += 1;
+        }
+        const body = unwrapped.slice(open + 1, j - 1);
+        const decls = body.split(';').map((d) => d.replace(/\s+/g, ' ').trim()).filter(Boolean).sort().join(';');
+        for (const sel of selText.split(',').map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean)) {
+          rules.set(sel, decls);
+        }
+        i = j;
+      }
+    }
+
+    const tableSel = '#print-portal-root .entry-print-table--student';
+    const dark = (s) => `html[data-theme="dark"] ${s}`;
+
+    expect(rules.get('body.printing-entry-student')).toBe(rules.get(dark('body.printing-entry-student')));
+    expect(rules.get('body.printing-entry-student')).toContain('background: #ffffff !important');
+    expect(rules.get('body.printing-entry-student')).toContain('color: #000000 !important');
+    expect(rules.get('body.printing-entry-student #root')).toBe(rules.get(dark('body.printing-entry-student #root')));
+    expect(rules.get('body.printing-entry-student #print-portal-root')).toBe(rules.get(dark('body.printing-entry-student #print-portal-root')));
+    expect(rules.get('body.printing-entry-student #print-portal-root')).toContain('position: static !important');
+
+    for (const suffix of ['', ' thead', ' tbody', ' tr', ' th', ' td', ' tbody tr:nth-child(even) td', ' tbody tr:hover td']) {
+      const lightSel = tableSel + suffix;
+      expect(rules.has(lightSel)).toBe(true);
+      expect(rules.has(dark(lightSel))).toBe(true);
+      expect(rules.get(dark(lightSel))).toBe(rules.get(lightSel));
+    }
+
+    const tableDecls = rules.get(tableSel);
+    expect(tableDecls).toContain('width: 100% !important');
+    expect(tableDecls).toContain('table-layout: fixed !important');
+    expect(tableDecls).toContain('border-collapse: collapse !important');
+    expect(tableDecls).toContain('min-width: 0 !important');
+    expect(tableDecls).toContain('direction: rtl !important');
+    expect(tableDecls).toContain('font-size: var(--a4-td) !important');
+    expect(tableDecls).toContain('line-height: var(--a4-line) !important');
+    expect(tableDecls).toContain('text-align: center !important');
+    expect(tableDecls).toContain('background: #ffffff !important');
+    expect(tableDecls).toContain('color: #000000 !important');
+    expect(tableDecls).not.toContain('dense');
+
+    expect(rules.get(tableSel + ' thead')).toContain('display: table-header-group !important');
+    expect(rules.get(tableSel + ' tr')).toContain('page-break-inside: avoid !important');
+    expect(rules.get(tableSel + ' th')).toContain('font-size: var(--a4-th) !important');
+    expect(rules.get(tableSel + ' th')).toContain('text-align: center !important');
+    expect(rules.get(tableSel + ' th')).toContain('border: 1px solid #bdbdbd !important');
+    expect(rules.get(tableSel + ' th')).toContain('overflow: visible !important');
+    expect(rules.get(tableSel + ' td')).toContain('font-size: var(--a4-td) !important');
+    expect(rules.get(tableSel + ' td')).toContain('line-height: var(--a4-line) !important');
+    expect(rules.get(tableSel + ' td')).toContain('text-align: center !important');
+    expect(rules.get(tableSel + ' td')).toContain('border: 1px solid #bdbdbd !important');
+    expect(rules.get(tableSel + ' td')).toContain('overflow: visible !important');
+    expect(rules.get(tableSel + ' td')).toContain('text-overflow: clip !important');
+    expect(rules.get(tableSel + ' td')).toContain('padding: var(--a4-pad-y) var(--a4-pad-x) !important');
+
+    const studentDump = Array.from(rules.entries())
+      .filter(([sel]) => sel.includes('entry-print-table--student'))
+      .map(([, decls]) => decls)
+      .join(';');
+    expect(studentDump).not.toContain('dense');
+    expect(studentDump).not.toContain('ellipsis');
+
+    for (const m of cleanCss.matchAll(/#[0-9a-fA-F]{3,6}/g)) {
+      expect(['#ffffff', '#fff', '#000000', '#bdbdbd']).toContain(m[0].toLowerCase());
+    }
+  });
+
+  it('student individual report print renders 11 RTL normal-tier landscape columns, Urdu-only text, رجسٹریشن نمبر meta, zero controls, and prints once with cleanup on afterprint, Escape and unmount', async () => {
+    const view = render(<Entry />);
+    const sec = await viewStudentReport('101');
+
+    const clearTimeoutSpy = vi.spyOn(globalThis, 'clearTimeout');
+    const printBtn = sec.querySelector('.report-result-card button');
+    fireEvent.click(printBtn);
+
+    await waitFor(() => {
+      expect(document.querySelector('#print-portal-root .entry-print-table--student')).toBeTruthy();
+    });
+
+    const portal = document.getElementById('print-portal-root');
+    const sheet = portal.querySelector('.print-a4-sheet');
+    expect(sheet.classList.contains('print-a4-sheet--landscape')).toBe(true);
+    expect(sheet.classList.contains('entry-print-sheet')).toBe(true);
+    expect(sheet.getAttribute('dir')).toBe('rtl');
+    expect(portal.querySelector('.print-a4-title').textContent).toBe(MADRASA_NAME);
+
+    const heading = portal.querySelector('.print-a4-heading');
+    expect(heading.tagName).toBe('DIV');
+    expect(heading.textContent).toBe('انفرادی رپورٹ');
+
+    const meta = portal.querySelector('.print-a4-meta').textContent;
+    expect(meta).toContain('رجسٹریشن نمبر');
+    expect(meta).toContain('محمد ابراہیم');
+    expect(meta).toContain('کلاس: درجہ اول حفظ');
+    expect(meta).toContain('تاریخ:');
+
+    expect(portal.textContent).not.toMatch(/[A-Za-z]/);
+    expect(portal.querySelectorAll('input, button, select, textarea').length).toBe(0);
+
+    const table = portal.querySelector('table');
+    expect(table.classList.contains('print-a4-table')).toBe(true);
+    expect(table.classList.contains('entry-print-table--student')).toBe(true);
+    expect(table.classList.contains('print-a4-table--dense')).toBe(false);
+    expect(table.getAttribute('dir')).toBe('rtl');
+
+    const headers = Array.from(table.querySelectorAll('thead th')).map((th) => th.textContent.trim());
+    expect(headers).toEqual([
+      'مہینہ',
+      'کلاس',
+      'حاضری',
+      'منزل',
+      'تجوید',
+      'اسلامیات',
+      'اعتماد',
+      'پارہ',
+      'رکوع',
+      'کل',
+      'فیصد'
+    ]);
+    expect(headers.length).toBe(11);
+
+    const colWidths = Array.from(table.querySelectorAll('colgroup col')).map((c) => c.style.width || 'auto');
+    expect(colWidths).toEqual([
+      '30mm',
+      '45mm',
+      '20mm',
+      '22mm',
+      '20mm',
+      '20mm',
+      '20mm',
+      '18mm',
+      '18mm',
+      '16mm',
+      '35mm'
+    ]);
+
+    const rows = table.querySelectorAll('tbody tr');
+    expect(rows.length).toBe(1);
+    const cells = Array.from(rows[0].querySelectorAll('td')).map((td) => td.textContent.trim());
+    expect(cells.length).toBe(11);
+    expect(cells[0]).toBe('اپریل 2026');
+    expect(cells[1]).toBe('درجہ اول حفظ');
+    expect(cells[2]).toBe('9/10');
+    expect(cells[9]).toBe('95');
+    expect(cells[10]).toBe('95% (ممتاز)');
+
+    await act(async () => {
+      await new Promise((r) => requestAnimationFrame(r));
+    });
+    expect(printSpy).toHaveBeenCalledTimes(1);
+    expect(document.body.classList.contains('printing-entry-student')).toBe(true);
+    expect(document.body.classList.contains('printing-entry-class')).toBe(false);
+    expect(document.querySelector('style[data-print-page="a4-landscape"]')).toBeTruthy();
+
+    const clearCallsBeforeAfterprint = clearTimeoutSpy.mock.calls.length;
+    await act(async () => {
+      window.dispatchEvent(new Event('afterprint'));
+    });
+    expect(document.body.classList.contains('printing-entry-student')).toBe(false);
+    expect(document.querySelectorAll('style[data-print-page]').length).toBe(0);
+    expect(clearTimeoutSpy.mock.calls.length).toBeGreaterThan(clearCallsBeforeAfterprint);
+
+    // Escape cleanup
+    fireEvent.click(printBtn);
+    await waitFor(() => {
+      expect(document.querySelector('#print-portal-root .entry-print-table--student')).toBeTruthy();
+    });
+    await act(async () => {
+      await new Promise((r) => requestAnimationFrame(r));
+    });
+    expect(printSpy).toHaveBeenCalledTimes(2);
+    expect(document.body.classList.contains('printing-entry-student')).toBe(true);
+    expect(document.querySelector('style[data-print-page="a4-landscape"]')).toBeTruthy();
+
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    expect(document.body.classList.contains('printing-entry-student')).toBe(false);
+    expect(document.querySelectorAll('style[data-print-page]').length).toBe(0);
+
+    // Unmount cleanup
+    fireEvent.click(printBtn);
+    await waitFor(() => {
+      expect(document.querySelector('#print-portal-root .entry-print-table--student')).toBeTruthy();
+    });
+    await act(async () => {
+      await new Promise((r) => requestAnimationFrame(r));
+    });
+    expect(printSpy).toHaveBeenCalledTimes(3);
+    expect(document.body.classList.contains('printing-entry-student')).toBe(true);
+    expect(document.querySelector('style[data-print-page="a4-landscape"]')).toBeTruthy();
+
+    view.unmount();
+    expect(document.body.classList.contains('printing-entry-student')).toBe(false);
+    expect(document.querySelectorAll('style[data-print-page]').length).toBe(0);
+  });
+
+  it('student report shows role="alert" Urdu notices and never calls window.print when no student is selected or no data exists', async () => {
+    const view = render(<Entry />);
+    const sec = await viewStudentReport('101');
+    const input = sec.querySelector('.search-container input');
+    const printBtn = () => sec.querySelector('.report-result-card button');
+
+    // Clear the selected student while the previously viewed report (and its print button) is still on screen
+    fireEvent.change(input, { target: { value: '' } });
+    fireEvent.click(printBtn());
+    const alert1 = await screen.findByRole('alert');
+    expect(alert1.textContent).toBe('پرنٹ کرنے سے پہلے براہِ کرم طالب علم منتخب کریں۔');
+    expect(printSpy).not.toHaveBeenCalled();
+    expect(document.querySelector('#print-portal-root .entry-print-sheet')).toBeNull();
+
+    // Re-select the student but remove all monthly exam data
+    fireEvent.change(input, { target: { value: '101' } });
+    currentMonthlyExams.length = 0;
+    fireEvent.click(printBtn());
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toBe('اس طالب علم کا کوئی ماہانہ جائزہ ریکارڈ موجود نہیں ہے، اس لیے پرنٹ نہیں کیا جا سکتا۔');
+    });
+    expect(printSpy).not.toHaveBeenCalled();
+    expect(document.querySelector('#print-portal-root .entry-print-sheet')).toBeNull();
+    expect(window.alert).not.toHaveBeenCalled();
+
+    view.unmount();
+  });
+
+  it('student report print always recomputes from the CURRENT monthlyExams instead of reusing cached srResultsData', async () => {
+    currentMonthlyExams = [makeExam([makeReportStudent(1, 95)])];
+    const view = render(<Entry />);
+    const sec = await viewStudentReport('101');
+    expect(sec.querySelectorAll('.report-result-card tbody tr').length).toBe(1);
+
+    // Push a brand new exam row after the report was already viewed (not part of the cached results array)
+    currentMonthlyExams.push(makeExam([
+      makeReportStudent(1, 55, { attendance: 4, manzil: 30, tajweed: 5, islamiat: 6, itmaad: 7, para: 5, tarkoo: 6, total: 55 })
+    ], { id: 'exam-2', month: 'مئی', className: 'درجہ دوم حفظ' }));
+
+    fireEvent.click(sec.querySelector('.report-result-card button'));
+    await waitFor(() => {
+      expect(document.querySelector('#print-portal-root .entry-print-table--student')).toBeTruthy();
+    });
+
+    const portal = document.getElementById('print-portal-root');
+    const rows = portal.querySelectorAll('tbody tr');
+    expect(rows.length).toBe(2);
+    expect(portal.textContent).toContain('مئی 2026');
+    expect(portal.textContent).toContain('درجہ دوم حفظ');
+    expect(portal.textContent).toContain('55% (فیل)');
+    expect(portal.textContent).toContain('95% (ممتاز)');
+    expect(portal.textContent).not.toMatch(/[A-Za-z]/);
+
+    await act(async () => {
+      await new Promise((r) => requestAnimationFrame(r));
+    });
+    expect(printSpy).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      window.dispatchEvent(new Event('afterprint'));
+    });
+    view.unmount();
+  });
+
+  it('produces identical computed textAlign, direction, fontWeight, padding, width, and backgroundColor under light and dark data-theme for every cell in the student print table', async () => {
+    const unwrapMediaPrint = (rawCss) => {
+      const css = rawCss.replace(/\/\*[\s\S]*?\*\//g, '');
+      let out = '';
+      let i = 0;
+      while (i < css.length) {
+        if (css.startsWith('@media print', i)) {
+          const braceOpen = css.indexOf('{', i);
+          if (braceOpen === -1) break;
+          let depth = 1;
+          let j = braceOpen + 1;
+          while (j < css.length && depth > 0) {
+            if (css[j] === '{') depth += 1;
+            else if (css[j] === '}') depth -= 1;
+            j += 1;
+          }
+          out += css.slice(braceOpen + 1, j - 1);
+          i = j;
+        } else {
+          out += css[i];
+          i += 1;
+        }
+      }
+      return out.replace(/@page\s*\{[^}]*\}/g, '');
+    };
+
+    const injectedStyles = [];
+    const addStyle = (cssText) => {
+      const styleEl = document.createElement('style');
+      styleEl.textContent = cssText;
+      document.head.appendChild(styleEl);
+      injectedStyles.push(styleEl);
+    };
+
+    try {
+      addStyle(fs.readFileSync(path.resolve(__dirname, '../index.css'), 'utf8'));
+      addStyle(fs.readFileSync(path.resolve(__dirname, '../dark-mode.css'), 'utf8'));
+      addStyle(fs.readFileSync(path.resolve(__dirname, './Entry.css'), 'utf8'));
+      addStyle(unwrapMediaPrint(fs.readFileSync(path.resolve(__dirname, '../styles/a4-print.css'), 'utf8')));
+      addStyle(unwrapMediaPrint(fs.readFileSync(path.resolve(__dirname, './EntryPrint.css'), 'utf8')));
+
+      const snapshotCellStyles = (portal) => {
+        const table = portal.querySelector('.entry-print-table--student');
+        const cols = Array.from(table.querySelectorAll('colgroup col')).map((c) => c.style.width || '');
+        const cells = Array.from(table.querySelectorAll('th, td')).map((el, idx) => {
+          const cs = getComputedStyle(el);
+          return {
+            idx,
+            tag: el.tagName,
+            className: el.className,
+            textAlign: cs.textAlign,
+            direction: cs.direction,
+            fontWeight: cs.fontWeight,
+            paddingTop: cs.paddingTop,
+            paddingRight: cs.paddingRight,
+            paddingBottom: cs.paddingBottom,
+            paddingLeft: cs.paddingLeft,
+            width: cs.width,
+            backgroundColor: cs.backgroundColor
+          };
+        });
+        return { cols, cells };
+      };
+
+      currentMonthlyExams = [
+        makeExam([makeReportStudent(1, 90)]),
+        makeExam([makeReportStudent(1, 75)], { id: 'exam-2', month: 'مئی' })
+      ];
+      const view = render(<Entry />);
+      const sec = await viewStudentReport('101');
+      fireEvent.click(sec.querySelector('.report-result-card button'));
+
+      await waitFor(() => {
+        expect(document.querySelector('#print-portal-root .entry-print-table--student')).toBeTruthy();
+      });
+      const portal = document.getElementById('print-portal-root');
+      const table = portal.querySelector('.entry-print-table--student');
+      expect(table.querySelectorAll('tbody tr').length).toBe(2);
+      expect(table.querySelectorAll('thead th').length).toBe(11);
+      expect(portal.querySelector('.print-a4-table--dense')).toBeNull();
+      expect(getComputedStyle(table).minWidth).toBe('0px');
+
+      document.documentElement.setAttribute('data-theme', 'light');
+      const lightSnapshot = snapshotCellStyles(portal);
+      document.documentElement.setAttribute('data-theme', 'dark');
+      const darkSnapshot = snapshotCellStyles(portal);
+
+      expect(darkSnapshot).toEqual(lightSnapshot);
+      expect(lightSnapshot.cols).toEqual(['30mm', '45mm', '20mm', '22mm', '20mm', '20mm', '20mm', '18mm', '18mm', '16mm', '35mm']);
+      expect(darkSnapshot.cells.length).toBe(33);
+      expect(darkSnapshot.cells.every((c) => c.backgroundColor === 'rgb(255, 255, 255)')).toBe(true);
+      expect(darkSnapshot.cells.every((c) => c.textAlign === 'center')).toBe(true);
+      expect(darkSnapshot.cells.every((c) => c.direction === 'rtl')).toBe(true);
+
+      await act(async () => {
+        await new Promise((r) => requestAnimationFrame(r));
+      });
+      expect(printSpy).toHaveBeenCalledTimes(1);
+      await act(async () => {
+        window.dispatchEvent(new Event('afterprint'));
+      });
+      view.unmount();
+    } finally {
+      document.documentElement.removeAttribute('data-theme');
+      injectedStyles.forEach((s) => s.remove());
+    }
+  }, 60000);
+
+  it('class report print still works after the student report print was added, and only one body class is active at a time', async () => {
+    const view = render(<Entry />);
+    const sec = await openClassReportTabAndSetFields();
+    const buttons = sec.querySelectorAll('.btn-container button');
+    fireEvent.click(buttons[0]);
+    await screen.findByText('طالب علم 1');
+    fireEvent.click(buttons[1]);
+
+    await waitFor(() => {
+      expect(document.querySelector('#print-portal-root .entry-print-table--class')).toBeTruthy();
+    });
+    const portal = document.getElementById('print-portal-root');
+    expect(portal.querySelector('.entry-print-table--student')).toBeNull();
+    expect(portal.querySelectorAll('thead th').length).toBe(12);
+    expect(portal.querySelector('.print-a4-table--dense')).toBeTruthy();
+
+    await act(async () => {
+      await new Promise((r) => requestAnimationFrame(r));
+    });
+    expect(printSpy).toHaveBeenCalledTimes(1);
+    expect(document.body.classList.contains('printing-entry-class')).toBe(true);
+    expect(document.body.classList.contains('printing-entry-student')).toBe(false);
+    expect(document.querySelector('style[data-print-page="a4-landscape"]')).toBeTruthy();
+
+    await act(async () => {
+      window.dispatchEvent(new Event('afterprint'));
+    });
+    expect(document.body.classList.contains('printing-entry-class')).toBe(false);
+    expect(document.querySelectorAll('style[data-print-page]').length).toBe(0);
+    view.unmount();
+  });
 });

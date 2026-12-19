@@ -247,4 +247,128 @@
   html[data-theme="dark"] #print-portal-root .entry-print-sheet .print-a4-num {
     white-space: nowrap !important;
   }
+
+  /* ------------------------------------------------------------------------
+     Student Individual Report (A4 landscape, normal tier, not dense)
+     ------------------------------------------------------------------------ */
+
+  body.printing-entry-student,
+  html[data-theme="dark"] body.printing-entry-student {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.printing-entry-student #root,
+  body.printing-entry-student .wrap,
+  body.printing-entry-student .tab-content,
+  body.printing-entry-student .card,
+  html[data-theme="dark"] body.printing-entry-student #root,
+  html[data-theme="dark"] body.printing-entry-student .wrap,
+  html[data-theme="dark"] body.printing-entry-student .tab-content,
+  html[data-theme="dark"] body.printing-entry-student .card {
+    display: none !important;
+    visibility: hidden !important;
+    height: 0 !important;
+    max-height: 0 !important;
+    overflow: hidden !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+  }
+
+  body.printing-entry-student #print-portal-root,
+  html[data-theme="dark"] body.printing-entry-student #print-portal-root {
+    display: block !important;
+    visibility: visible !important;
+    position: static !important;
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+  }
+
+  #print-portal-root .entry-print-table--student,
+  html[data-theme="dark"] #print-portal-root .entry-print-table--student {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    direction: rtl !important;
+    table-layout: fixed !important;
+    border-collapse: collapse !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+    font-size: var(--a4-td) !important;
+    line-height: var(--a4-line) !important;
+    text-align: center !important;
+    overflow: visible !important;
+  }
+
+  #print-portal-root .entry-print-table--student thead,
+  html[data-theme="dark"] #print-portal-root .entry-print-table--student thead {
+    display: table-header-group !important;
+  }
+
+  #print-portal-root .entry-print-table--student tbody,
+  html[data-theme="dark"] #print-portal-root .entry-print-table--student tbody {
+    display: table-row-group !important;
+  }
+
+  #print-portal-root .entry-print-table--student tr,
+  html[data-theme="dark"] #print-portal-root .entry-print-table--student tr {
+    display: table-row !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  #print-portal-root .entry-print-table--student th,
+  html[data-theme="dark"] #print-portal-root .entry-print-table--student th {
+    font-size: var(--a4-th) !important;
+    font-weight: 700 !important;
+    line-height: var(--a4-line) !important;
+    direction: rtl !important;
+    padding: var(--a4-pad-y) var(--a4-pad-x) !important;
+    border: 1px solid #bdbdbd !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+    text-align: center !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+
+  #print-portal-root .entry-print-table--student td,
+  #print-portal-root .entry-print-table--student tbody tr:nth-child(even) td,
+  #print-portal-root .entry-print-table--student tbody tr:hover td,
+  html[data-theme="dark"] #print-portal-root .entry-print-table--student td,
+  html[data-theme="dark"] #print-portal-root .entry-print-table--student tbody tr:nth-child(even) td,
+  html[data-theme="dark"] #print-portal-root .entry-print-table--student tbody tr:hover td {
+    font-size: var(--a4-td) !important;
+    font-weight: 400 !important;
+    line-height: var(--a4-line) !important;
+    direction: rtl !important;
+    padding: var(--a4-pad-y) var(--a4-pad-x) !important;
+    border: 1px solid #bdbdbd !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+    text-align: center !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
 }
