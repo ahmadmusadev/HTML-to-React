@@ -234,7 +234,13 @@
   body.printing-attendance-student::before,
   body.printing-attendance-student::after,
   body.printing-attendance-class::before,
-  body.printing-attendance-class::after {
+  body.printing-attendance-class::after,
+  body.printing-entry-class::before,
+  body.printing-entry-class::after,
+  body.printing-entry-student::before,
+  body.printing-entry-student::after,
+  body.printing-entry-institute::before,
+  body.printing-entry-institute::after {
     display: none !important;
     content: none !important;
     background: transparent !important;

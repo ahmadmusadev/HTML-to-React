@@ -6,8 +6,11 @@ import { DEFAULT_CLASSES } from '../constants/defaults';
 import { isValidUUID } from '../lib/supabaseClient';
 import { mapSupabaseToUi as mapStudentToUi } from './Admissions';
 import SubjectAnalysisModal from '../components/SubjectAnalysisModal';
+import PrintPortal from '../components/PrintPortal';
+import useA4PrintPortal from '../utils/useA4PrintPortal';
 import { calculateClassGrading, calculateInstituteGrading, getIndividualStudentGrade, getGradeBadgeClass } from '../utils/classGrading';
 import './Entry.css';
+import './EntryPrint.css';
 
 // Constants from edit.html
 const ME_COLS = [
@@ -20,6 +23,13 @@ const ME_COLS = [
   { key: 'tarkoo', label: 'رکوع نمبر', max: null, icon: '', group: 'literacy', sub: true },
 ];
 const ME_MAX_TOTAL = ME_COLS.filter(c => c.max).reduce((s, c) => s + c.max, 0);
+
+const formatPrintGrade = (grade) => {
+  if (!grade) return grade;
+  return String(grade)
+    .replace(/اعلیٰ\s*A/g, 'اعلیٰ (الف)')
+    .replace(/اعلیٰ\s*B/g, 'اعلیٰ (ب)');
+};
 
 // Helper for monthly evaluation attendance calculations
 export function getPreviousMonthInfo(currentMonthName, academicStartYear) {
@@ -420,6 +430,7 @@ export default function Entry() {
     setMeStudents(null);
     setMlStudents(null);
     setCrResultsData(null);
+    setCrPrintNotice(null);
     setSrResultsData(null);
     setIrResultsData(null);
   };
@@ -1386,9 +1397,19 @@ export default function Entry() {
   const [crMonth, setCrMonth] = useState('اپریل');
   const [crYear, setCrYear] = useState(defaultYear);
   const [crResultsData, setCrResultsData] = useState(null);
+  const [crPrintData, setCrPrintData] = useState(null);
+  const [crPrintNotice, setCrPrintNotice] = useState(null);
+  const {
+    isPrinting: isPrintingClassReport,
+    startPrint: startClassReportPrint
+  } = useA4PrintPortal('printing-entry-class', 'landscape');
 
-  const renderClassReport = () => {
-    if (!crClassSelect) { alert('کلاس منتخب کریں'); return; }
+  const renderClassReport = (options) => {
+    const silent = Boolean(options && options.silent === true);
+    if (!crClassSelect) {
+      if (!silent) alert('کلاس منتخب کریں');
+      return null;
+    }
     const cls = classesList.find(c => c.id === crClassSelect || c.name === crClassSelect || c.class_name === crClassSelect);
     const exam = monthlyExams.find(r => 
       (r.classId === crClassSelect || (cls && (r.className === cls.name || r.className === cls.class_name || r.classId === cls.id || r.classId === cls.name))) && 
@@ -1396,10 +1417,29 @@ export default function Entry() {
       String(r.year) === String(crYear)
     );
     
-    if (!exam) { setCrResultsData('empty'); return; }
+    if (!exam) { setCrResultsData('empty'); return null; }
     const avg = exam.students.reduce((s, r) => s + (r.pct || 0), 0) / exam.students.length;
     const classGrading = calculateClassGrading(exam.students);
-    setCrResultsData({ clsName: cls ? (cls.name || cls.className || crClassSelect) : '', month: crMonth, year: crYear, exam, avg, classGrading });
+    const payload = { clsName: cls ? (cls.name || cls.className || crClassSelect) : '', month: crMonth, year: crYear, exam, avg, classGrading };
+    setCrResultsData(payload);
+    return payload;
+  };
+
+  const handlePrintClassReport = () => {
+    setCrPrintNotice(null);
+    if (!crClassSelect) {
+      setCrPrintData(null);
+      setCrPrintNotice('پرنٹ کرنے سے پہلے براہِ کرم کلاس منتخب کریں۔');
+      return;
+    }
+    const payload = renderClassReport({ silent: true });
+    if (!payload || !payload.exam || !Array.isArray(payload.exam.students) || payload.exam.students.length === 0) {
+      setCrPrintData(null);
+      setCrPrintNotice('اس کلاس اور مہینے کا کوئی ماہانہ جائزہ ریکارڈ موجود نہیں ہے، اس لیے پرنٹ نہیں کیا جا سکتا۔');
+      return;
+    }
+    setCrPrintData(payload);
+    startClassReportPrint();
   };
 
   // --- 4. Student Report ---
@@ -2265,8 +2305,13 @@ export default function Entry() {
             </div>
             <div className="btn-container" style={{ marginTop: "14px" }}>
               <button onClick={renderClassReport} style={{ background: "var(--accent)" }}>رپورٹ دیکھیں</button>
-              <button onClick={() => window.print()} style={{ background: "var(--accent-2)" }}>پرنٹ کریں</button>
+              <button onClick={handlePrintClassReport} style={{ background: "var(--accent-2)" }}>پرنٹ کریں</button>
             </div>
+            {crPrintNotice && (
+              <div role="alert" style={{ marginTop: "10px", fontWeight: 700, color: "var(--danger, #b91c1c)" }}>
+                {crPrintNotice}
+              </div>
+            )}
           </div>
           <div className="printable-area">
             {crResultsData === 'empty' ? <div className="empty-dashboard-state">{crClassSelect} — {crMonth} {crYear} کا کوئی ریکارڈ موجود نہیں</div> :
@@ -2329,6 +2374,77 @@ export default function Entry() {
                 </div>
              )}
           </div>
+          {isPrintingClassReport && crPrintData && crPrintData.exam && Array.isArray(crPrintData.exam.students) && crPrintData.exam.students.length > 0 && (
+            <PrintPortal>
+              <div className="print-a4-sheet print-a4-sheet--landscape entry-print-sheet" dir="rtl">
+                <div className="entry-print-header">
+                  <h1 className="print-a4-title">{activeMadrasa?.name || 'جامعہ حفظ القرآن الکریم'}</h1>
+                  <div className="print-a4-heading">ماہانہ جائزہ رپورٹ</div>
+                  <div className="print-a4-meta">
+                    کلاس: {crPrintData.clsName || crPrintData.exam.className || '—'} | <span className="print-a4-num">{crPrintData.month} {crPrintData.year}</span> | طلباء: <span className="print-a4-num">{crPrintData.exam.students.length}</span> | تاریخ: <span className="print-a4-num">{new Date().toLocaleDateString('ur-PK')}</span>
+                  </div>
+                  <div className="entry-print-summary-row">
+                    <span className="entry-print-chip">اوسط: <span className="print-a4-num">{crPrintData.avg.toFixed(1)}%</span></span>
+                    {crPrintData.classGrading && crPrintData.classGrading.classGrade !== '—' && (
+                      <span className="entry-print-chip">درجہ کلاس: {formatPrintGrade(crPrintData.classGrading.classGrade)}</span>
+                    )}
+                    {crPrintData.classGrading && crPrintData.classGrading.total > 0 && (
+                      <>
+                        <span className="entry-print-chip">اعلیٰ: <span className="print-a4-num">{crPrintData.classGrading.aCount} ({crPrintData.classGrading.aPct}%)</span></span>
+                        <span className="entry-print-chip">اوسط: <span className="print-a4-num">{crPrintData.classGrading.mCount} ({crPrintData.classGrading.mPct}%)</span></span>
+                        <span className="entry-print-chip">کمزور: <span className="print-a4-num">{crPrintData.classGrading.wCount} ({crPrintData.classGrading.wPct}%)</span></span>
+                      </>
+                    )}
+                  </div>
+                </div>
+                <table className="print-a4-table print-a4-table--dense entry-print-table--class" dir="rtl">
+                  <colgroup>
+                    <col style={{ width: '12mm' }} />
+                    <col style={{ width: '22mm' }} />
+                    <col />
+                    <col style={{ width: '20mm' }} />
+                    <col style={{ width: '22mm' }} />
+                    <col style={{ width: '20mm' }} />
+                    <col style={{ width: '20mm' }} />
+                    <col style={{ width: '20mm' }} />
+                    <col style={{ width: '16mm' }} />
+                    <col style={{ width: '16mm' }} />
+                    <col style={{ width: '14mm' }} />
+                    <col style={{ width: '30mm' }} />
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      <th>نمبر</th>
+                      <th>رجسٹریشن نمبر</th>
+                      <th>نام</th>
+                      {ME_COLS.filter(c => !c.sub && c.max).map(c => <th key={c.key}>{c.label}</th>)}
+                      <th>پارہ</th>
+                      <th>رکوع</th>
+                      <th>کل</th>
+                      <th>فیصد</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {crPrintData.exam.students.map((s, i) => {
+                      const sg = meGrade(s.pct || 0);
+                      return (
+                        <tr key={i}>
+                          <td className="print-a4-num">{i + 1}</td>
+                          <td className="print-a4-num">{s.regNo || '-'}</td>
+                          <td className="entry-print-name-cell">{s.name || '-'}</td>
+                          {ME_COLS.filter(c => !c.sub && c.max).map(c => <td key={c.key} className="print-a4-num">{s[c.key] ?? 0}/{c.max}</td>)}
+                          <td className="print-a4-num">{s.para || '—'}</td>
+                          <td className="print-a4-num">{s.tarkoo || s.ruku || '—'}</td>
+                          <td className="print-a4-num">{s.total}</td>
+                          <td className="print-a4-num">{s.pct}% ({formatPrintGrade(sg.g)})</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </PrintPortal>
+          )}
         </div>
       )}
 
