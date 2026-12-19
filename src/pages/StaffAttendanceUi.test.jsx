@@ -1,5 +1,5 @@
 import React from 'react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import Attendance from './Attendance';
 import * as MadrasaContextModule from '../context/MadrasaContext';
@@ -27,6 +27,8 @@ describe('Staff Attendance UI - half_leave Option & Helper Text', () => {
   ];
 
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 16, 12, 0, 0));
     vi.clearAllMocks();
     window.alert = vi.fn();
     vi.spyOn(MadrasaContextModule, 'useMadrasa').mockReturnValue({
@@ -47,6 +49,10 @@ describe('Staff Attendance UI - half_leave Option & Helper Text', () => {
       upsertStaffAttendanceCheckIn: vi.fn().mockResolvedValue([]),
       upsertStaffAttendanceCheckOut: vi.fn().mockResolvedValue([])
     });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('renders "آدھی چھٹی" status option in the staff attendance table', async () => {
@@ -286,8 +292,14 @@ describe('Staff Attendance UI - Check-In vs Check-Out Locking & Status Preservat
   ];
 
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 16, 12, 0, 0));
     vi.clearAllMocks();
     window.alert = vi.fn();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('disables Check-Out button when Check-In has not yet been saved for the date', async () => {
