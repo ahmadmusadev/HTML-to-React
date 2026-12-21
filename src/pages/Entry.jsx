@@ -31,6 +31,14 @@ const formatPrintGrade = (grade) => {
     .replace(/اعلیٰ\s*B/g, 'اعلیٰ (ب)');
 };
 
+// Shared matcher for the student report: finds the student's own row inside one exam
+// with the same rule the student report exam filter uses, so the on-screen table,
+// the overall average and the print can never disagree.
+const findStudentExamRow = (exam, id) => {
+  if (!exam || !Array.isArray(exam.students)) return undefined;
+  return exam.students.find(s => String(s.regNo).trim() === id || (s.student_id && String(s.student_id) === id));
+};
+
 // Helper for monthly evaluation attendance calculations
 export function getPreviousMonthInfo(currentMonthName, academicStartYear) {
   const startY = parseInt(String(academicStartYear), 10) || getCurrentAcademicYearStart();
@@ -1473,7 +1481,7 @@ export default function Entry() {
                               .sort((a,b) => Number(a.year) - Number(b.year) || 0);
     
     if (!exams.length) { setSrResultsData({ empty: true, student }); return null; }
-    const avgAll = exams.reduce((s, e) => { const st = e.students.find(x => x.regNo === id); return s + (st?.pct || 0); }, 0) / exams.length;
+    const avgAll = exams.reduce((s, e) => { const st = findStudentExamRow(e, id); return s + (st?.pct || 0); }, 0) / exams.length;
     const payload = { student, exams, avgAll };
     setSrResultsData(payload);
     return payload;
@@ -2552,7 +2560,7 @@ export default function Entry() {
                       </thead>
                       <tbody>
                         {srResultsData.exams.map((exam, i) => {
-                          const s = exam.students.find(x => x.regNo === srStudentId);
+                          const s = findStudentExamRow(exam, srStudentId.trim());
                           const sg = meGrade(s?.pct || 0);
                           return (
                             <tr key={i}>
@@ -2584,6 +2592,9 @@ export default function Entry() {
                   <div className="print-a4-meta">
                     نام: {srPrintData.student.name || '—'} | رجسٹریشن نمبر: <span className="print-a4-num">{srPrintData.student.admRegNo || srPrintData.student.roll_number || '—'}</span> | کلاس: {srPrintData.exams[0]?.className || '—'} | تاریخ: <span className="print-a4-num">{new Date().toLocaleDateString('ur-PK')}</span>
                   </div>
+                  <div className="entry-print-summary-row">
+                    <span className="entry-print-chip">مجموعی اوسط: <span className="print-a4-num">{srPrintData.avgAll.toFixed(1)}%</span> ({formatPrintGrade(meGrade(srPrintData.avgAll).g)})</span>
+                  </div>
                 </div>
                 <table className="print-a4-table entry-print-table--student" dir="rtl">
                   <colgroup>
@@ -2612,7 +2623,7 @@ export default function Entry() {
                   </thead>
                   <tbody>
                     {srPrintData.exams.map((exam, i) => {
-                      const s = exam.students.find(x => x.regNo === srStudentId);
+                      const s = findStudentExamRow(exam, srStudentId.trim());
                       const sg = meGrade(s?.pct || 0);
                       return (
                         <tr key={i}>

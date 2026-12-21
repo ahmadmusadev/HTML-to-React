@@ -1574,4 +1574,166 @@ describe('EntryPrint - Class Monthly Report A4 Landscape PrintPortal Guards', ()
     expect(document.querySelectorAll('style[data-print-page]').length).toBe(0);
     instituteView.unmount();
   });
+
+  const getScreenStudentAverageText = (sec) => {
+    const line = Array.from(sec.querySelectorAll('.report-result-card div'))
+      .find((d) => d.textContent.trim().startsWith('مجموعی اوسط:'));
+    return line ? line.textContent.replace(/\s+/g, ' ').trim() : null;
+  };
+
+  const getPrintChipTexts = (portal) => Array.from(portal.querySelectorAll('.entry-print-summary-row .entry-print-chip'))
+    .map((c) => c.textContent.replace(/\s+/g, ' ').trim());
+
+  it('student report matches rows and overall average when the stored regNo is a NUMBER and the typed id is the matching string', async () => {
+    const originalAdmRegNo = fixtureStudentRecords[0].admRegNo;
+    fixtureStudentRecords[0].admRegNo = '7';
+    try {
+      currentMonthlyExams = [makeExam([makeReportStudent(1, 95, { regNo: 7 })])];
+      const view = render(<Entry />);
+      const sec = await viewStudentReport('7');
+
+      const rows = sec.querySelectorAll('.report-result-card tbody tr');
+      expect(rows.length).toBe(1);
+      const cells = Array.from(rows[0].querySelectorAll('td')).map((td) => td.textContent.trim());
+      expect(cells[2]).toBe('9/10');
+      expect(cells[9]).toBe('95');
+      expect(cells[10]).toBe('95% (ممتاز)');
+      expect(getScreenStudentAverageText(sec)).toBe('مجموعی اوسط: 95.0% (ممتاز)');
+
+      fireEvent.click(sec.querySelector('.report-result-card button'));
+      await waitFor(() => {
+        expect(document.querySelector('#print-portal-root .entry-print-table--student')).toBeTruthy();
+      });
+
+      const portal = document.getElementById('print-portal-root');
+      const printCells = Array.from(portal.querySelectorAll('.entry-print-table--student tbody tr td')).map((td) => td.textContent.trim());
+      expect(printCells.length).toBe(11);
+      expect(printCells[2]).toBe('9/10');
+      expect(printCells[9]).toBe('95');
+      expect(printCells[10]).toBe('95% (ممتاز)');
+      expect(getPrintChipTexts(portal)).toEqual(['مجموعی اوسط: 95.0% (ممتاز)']);
+      expect(portal.textContent).not.toMatch(/[A-Za-z]/);
+
+      await act(async () => {
+        await new Promise((r) => requestAnimationFrame(r));
+      });
+      expect(printSpy).toHaveBeenCalledTimes(1);
+      await act(async () => {
+        window.dispatchEvent(new Event('afterprint'));
+      });
+      view.unmount();
+    } finally {
+      fixtureStudentRecords[0].admRegNo = originalAdmRegNo;
+    }
+  });
+
+  it('student report matches rows and overall average when the typed id has leading/trailing spaces', async () => {
+    currentMonthlyExams = [makeExam([makeReportStudent(1, 95)])];
+    const view = render(<Entry />);
+    const sec = await viewStudentReport(' 101 ');
+
+    const rows = sec.querySelectorAll('.report-result-card tbody tr');
+    expect(rows.length).toBe(1);
+    const cells = Array.from(rows[0].querySelectorAll('td')).map((td) => td.textContent.trim());
+    expect(cells[2]).toBe('9/10');
+    expect(cells[9]).toBe('95');
+    expect(cells[10]).toBe('95% (ممتاز)');
+    expect(getScreenStudentAverageText(sec)).toBe('مجموعی اوسط: 95.0% (ممتاز)');
+
+    fireEvent.click(sec.querySelector('.report-result-card button'));
+    await waitFor(() => {
+      expect(document.querySelector('#print-portal-root .entry-print-table--student')).toBeTruthy();
+    });
+
+    const portal = document.getElementById('print-portal-root');
+    const printCells = Array.from(portal.querySelectorAll('.entry-print-table--student tbody tr td')).map((td) => td.textContent.trim());
+    expect(printCells.length).toBe(11);
+    expect(printCells[2]).toBe('9/10');
+    expect(printCells[9]).toBe('95');
+    expect(printCells[10]).toBe('95% (ممتاز)');
+    expect(getPrintChipTexts(portal)).toEqual(['مجموعی اوسط: 95.0% (ممتاز)']);
+    expect(portal.textContent).not.toMatch(/[A-Za-z]/);
+
+    await act(async () => {
+      await new Promise((r) => requestAnimationFrame(r));
+    });
+    expect(printSpy).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      window.dispatchEvent(new Event('afterprint'));
+    });
+    view.unmount();
+  });
+
+  it('student report print contains one overall-average chip with the exact same number and grade text as the screen and zero Latin letters', async () => {
+    currentMonthlyExams = [
+      makeExam([makeReportStudent(1, 95)]),
+      makeExam([
+        makeReportStudent(1, 55, { attendance: 4, manzil: 30, tajweed: 5, islamiat: 6, itmaad: 7, para: 5, tarkoo: 6, total: 55 })
+      ], { id: 'exam-2', month: 'مئی', className: 'درجہ دوم حفظ' })
+    ];
+    const view = render(<Entry />);
+    const sec = await viewStudentReport('101');
+
+    const screenAverage = getScreenStudentAverageText(sec);
+    expect(screenAverage).toBe('مجموعی اوسط: 75.0% (جید)');
+
+    fireEvent.click(sec.querySelector('.report-result-card button'));
+    await waitFor(() => {
+      expect(document.querySelector('#print-portal-root .entry-print-table--student')).toBeTruthy();
+    });
+
+    const portal = document.getElementById('print-portal-root');
+    const chipTexts = getPrintChipTexts(portal);
+    expect(chipTexts.length).toBe(1);
+    expect(chipTexts[0]).toBe(screenAverage);
+    expect(portal.querySelectorAll('.entry-print-header .entry-print-summary-row').length).toBe(1);
+    expect(portal.querySelectorAll('.entry-print-table--student tbody tr').length).toBe(2);
+    expect(portal.textContent).not.toMatch(/[A-Za-z]/);
+
+    await act(async () => {
+      await new Promise((r) => requestAnimationFrame(r));
+    });
+    expect(printSpy).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      window.dispatchEvent(new Event('afterprint'));
+    });
+    view.unmount();
+  });
+
+  it('student report print overall-average chip recomputes from the CURRENT monthlyExams instead of the cached srResultsData', async () => {
+    currentMonthlyExams = [makeExam([makeReportStudent(1, 95)])];
+    const view = render(<Entry />);
+    const sec = await viewStudentReport('101');
+    expect(getScreenStudentAverageText(sec)).toBe('مجموعی اوسط: 95.0% (ممتاز)');
+
+    // Add a brand new exam row after the report was already viewed (not part of the cached results array)
+    currentMonthlyExams.push(makeExam([
+      makeReportStudent(1, 55, { attendance: 4, manzil: 30, tajweed: 5, islamiat: 6, itmaad: 7, para: 5, tarkoo: 6, total: 55 })
+    ], { id: 'exam-2', month: 'مئی', className: 'درجہ دوم حفظ' }));
+
+    fireEvent.click(sec.querySelector('.report-result-card button'));
+    await waitFor(() => {
+      expect(document.querySelector('#print-portal-root .entry-print-table--student')).toBeTruthy();
+    });
+
+    const portal = document.getElementById('print-portal-root');
+    expect(portal.querySelectorAll('.entry-print-table--student tbody tr').length).toBe(2);
+    const chipTexts = getPrintChipTexts(portal);
+    expect(chipTexts.length).toBe(1);
+    expect(chipTexts[0]).toBe('مجموعی اوسط: 75.0% (جید)');
+    expect(portal.textContent).toContain('55% (فیل)');
+    expect(portal.textContent).not.toContain('95.0%');
+    expect(portal.textContent).not.toMatch(/[A-Za-z]/);
+    // The cached value viewed earlier was 95.0%; print produced the recomputed 75.0%
+    expect(getScreenStudentAverageText(sec)).toBe('مجموعی اوسط: 75.0% (جید)');
+
+    await act(async () => {
+      await new Promise((r) => requestAnimationFrame(r));
+    });
+    expect(printSpy).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      window.dispatchEvent(new Event('afterprint'));
+    });
+    view.unmount();
+  });
 });
