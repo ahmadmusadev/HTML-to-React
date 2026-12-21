@@ -371,4 +371,151 @@
     overflow: visible !important;
     text-overflow: clip !important;
   }
+
+  /* ------------------------------------------------------------------------
+     Institute Result (A4 landscape, normal tier, not dense)
+     ------------------------------------------------------------------------ */
+
+  body.printing-entry-institute,
+  html[data-theme="dark"] body.printing-entry-institute {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.printing-entry-institute #root,
+  body.printing-entry-institute .wrap,
+  body.printing-entry-institute .tab-content,
+  body.printing-entry-institute .card,
+  html[data-theme="dark"] body.printing-entry-institute #root,
+  html[data-theme="dark"] body.printing-entry-institute .wrap,
+  html[data-theme="dark"] body.printing-entry-institute .tab-content,
+  html[data-theme="dark"] body.printing-entry-institute .card {
+    display: none !important;
+    visibility: hidden !important;
+    height: 0 !important;
+    max-height: 0 !important;
+    overflow: hidden !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+  }
+
+  body.printing-entry-institute #print-portal-root,
+  html[data-theme="dark"] body.printing-entry-institute #print-portal-root {
+    display: block !important;
+    visibility: visible !important;
+    position: static !important;
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+  }
+
+  #print-portal-root .entry-print-table--institute,
+  html[data-theme="dark"] #print-portal-root .entry-print-table--institute {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    direction: rtl !important;
+    table-layout: fixed !important;
+    border-collapse: collapse !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+    font-size: var(--a4-td) !important;
+    line-height: var(--a4-line) !important;
+    text-align: center !important;
+    overflow: visible !important;
+  }
+
+  #print-portal-root .entry-print-table--institute thead,
+  html[data-theme="dark"] #print-portal-root .entry-print-table--institute thead {
+    display: table-header-group !important;
+  }
+
+  #print-portal-root .entry-print-table--institute tbody,
+  html[data-theme="dark"] #print-portal-root .entry-print-table--institute tbody {
+    display: table-row-group !important;
+  }
+
+  #print-portal-root .entry-print-table--institute tr,
+  html[data-theme="dark"] #print-portal-root .entry-print-table--institute tr {
+    display: table-row !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  #print-portal-root .entry-print-table--institute th,
+  html[data-theme="dark"] #print-portal-root .entry-print-table--institute th {
+    font-size: var(--a4-th) !important;
+    font-weight: 700 !important;
+    line-height: var(--a4-line) !important;
+    direction: rtl !important;
+    padding: var(--a4-pad-y) var(--a4-pad-x) !important;
+    border: 1px solid #bdbdbd !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+    text-align: center !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+
+  #print-portal-root .entry-print-table--institute td,
+  #print-portal-root .entry-print-table--institute tbody tr:nth-child(even) td,
+  #print-portal-root .entry-print-table--institute tbody tr:hover td,
+  html[data-theme="dark"] #print-portal-root .entry-print-table--institute td,
+  html[data-theme="dark"] #print-portal-root .entry-print-table--institute tbody tr:nth-child(even) td,
+  html[data-theme="dark"] #print-portal-root .entry-print-table--institute tbody tr:hover td {
+    font-size: var(--a4-td) !important;
+    font-weight: 400 !important;
+    line-height: var(--a4-line) !important;
+    direction: rtl !important;
+    padding: var(--a4-pad-y) var(--a4-pad-x) !important;
+    border: 1px solid #bdbdbd !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+    text-align: center !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+
+  #print-portal-root .entry-print-table--institute td.entry-print-class-cell,
+  #print-portal-root .entry-print-table--institute tbody tr:nth-child(even) td.entry-print-class-cell,
+  #print-portal-root .entry-print-table--institute tbody tr:hover td.entry-print-class-cell,
+  html[data-theme="dark"] #print-portal-root .entry-print-table--institute td.entry-print-class-cell,
+  html[data-theme="dark"] #print-portal-root .entry-print-table--institute tbody tr:nth-child(even) td.entry-print-class-cell,
+  html[data-theme="dark"] #print-portal-root .entry-print-table--institute tbody tr:hover td.entry-print-class-cell {
+    text-align: right !important;
+    direction: rtl !important;
+    font-weight: 700 !important;
+    white-space: normal !important;
+  }
+
+  #print-portal-root .entry-print-table--institute td.entry-print-best-cell,
+  #print-portal-root .entry-print-table--institute tbody tr:nth-child(even) td.entry-print-best-cell,
+  #print-portal-root .entry-print-table--institute tbody tr:hover td.entry-print-best-cell,
+  html[data-theme="dark"] #print-portal-root .entry-print-table--institute td.entry-print-best-cell,
+  html[data-theme="dark"] #print-portal-root .entry-print-table--institute tbody tr:nth-child(even) td.entry-print-best-cell,
+  html[data-theme="dark"] #print-portal-root .entry-print-table--institute tbody tr:hover td.entry-print-best-cell {
+    text-align: right !important;
+    direction: rtl !important;
+    white-space: normal !important;
+  }
 }
