@@ -9,6 +9,7 @@ import {
   mapCompletionFormSupabaseToUi,
   mapCompletionFormUiToSupabase
 } from '../utils/hifzCompletionFormLogic';
+import { applyPrintPage } from '../utils/printPage';
 import './CumulativeHifzForm.css';
 
 export default function CumulativeHifzForm({ initialStudentId = null, onSelectStudent = null }) {
@@ -307,6 +308,33 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
     }
   };
 
+  const printPageCleanupRef = useRef(null);
+  const printFallbackTimerRef = useRef(null);
+
+  const clearPrintFallbackTimer = () => {
+    if (printFallbackTimerRef.current !== null) {
+      clearTimeout(printFallbackTimerRef.current);
+      printFallbackTimerRef.current = null;
+    }
+  };
+
+  const cleanupPrintPageStyle = () => {
+    if (typeof printPageCleanupRef.current === 'function') {
+      printPageCleanupRef.current();
+      printPageCleanupRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      clearPrintFallbackTimer();
+      if (typeof document !== 'undefined') {
+        document.body.classList.remove('printing-hifz-completion');
+      }
+      cleanupPrintPageStyle();
+    };
+  }, []);
+
   // Print form
   const handlePrint = () => {
     if (!selectedStudent) {
@@ -314,18 +342,29 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
       return;
     }
     setIsPrinting(true);
-    document.body.classList.add('printing-hifz-completion');
-    setTimeout(() => {
+    requestAnimationFrame(() => {
+      cleanupPrintPageStyle();
+      printPageCleanupRef.current = applyPrintPage('portrait');
+
+      if (typeof document !== 'undefined') {
+        document.body.classList.add('printing-hifz-completion');
+        const cleanup = () => {
+          clearPrintFallbackTimer();
+          document.body.classList.remove('printing-hifz-completion');
+          cleanupPrintPageStyle();
+          setIsPrinting(false);
+          window.removeEventListener('afterprint', cleanup);
+        };
+        clearPrintFallbackTimer();
+        window.addEventListener('afterprint', cleanup);
+        printFallbackTimerRef.current = setTimeout(cleanup, 3000);
+      }
+
       window.print();
-      setTimeout(() => {
-        document.body.classList.remove('printing-hifz-completion');
-        setIsPrinting(false);
-      }, 500);
-    }, 150);
+    });
   };
 
   const madrasaNameUrdu = activeMadrasa?.name || 'جامعہ حفظ القرآن الکریم';
-  const madrasaNameEnglish = activeMadrasa?.name_english || activeMadrasa?.nameEnglish || 'JAMIA HIFZ-UL-QURAN';
 
   return (
     <div className="cumulative-hifz-container" dir="rtl">
@@ -866,7 +905,6 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
               dobParts={dobParts}
               benchmarkAge={benchmarkAge}
               madrasaNameUrdu={madrasaNameUrdu}
-              madrasaNameEnglish={madrasaNameEnglish}
               activeLogo={activeLogo}
             />
           </div>
@@ -903,14 +941,13 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
       {/* Actual Print Portal Document (Rendered only during print or via PrintPortal) */}
       {selectedStudent && (
         <PrintPortal>
-          <div className="hifz-completion-print-root">
+          <div className="print-a4-sheet print-a4-sheet--portrait hifz-completion-print-root">
             <HifzCompletionPrintDocument
               formData={formData}
               student={selectedStudent}
               dobParts={dobParts}
               benchmarkAge={benchmarkAge}
               madrasaNameUrdu={madrasaNameUrdu}
-              madrasaNameEnglish={madrasaNameEnglish}
               activeLogo={activeLogo}
             />
           </div>
@@ -930,7 +967,6 @@ function HifzCompletionPrintDocument({
   dobParts,
   benchmarkAge,
   madrasaNameUrdu,
-  madrasaNameEnglish,
   activeLogo
 }) {
   const stdName = student?.name || student?.admName || '—';
@@ -942,16 +978,11 @@ function HifzCompletionPrintDocument({
   return (
     <div className="a4-hifz-print-page" dir="rtl">
       <div className="a4-border-frame">
-        {/* Header: English Name (Left), Logo (Center), Urdu Name (Right) */}
+        {/* Header: Logo and Urdu Institution Name */}
         <div className="a4-header-row">
-          <div className="a4-header-left-eng">
-            <div className="eng-title-line1">{madrasaNameEnglish}</div>
-            <div className="eng-title-line2">TRUST / FOUNDATION</div>
-          </div>
-
           <div className="a4-header-center-logo">
             {activeLogo ? (
-              <img src={activeLogo} alt="Madrasa Logo" className="a4-logo-img" />
+              <img src={activeLogo} alt={madrasaNameUrdu} className="a4-logo-img" />
             ) : (
               <div className="a4-logo-placeholder">ادارہ</div>
             )}
@@ -969,7 +1000,7 @@ function HifzCompletionPrintDocument({
           </div>
           <div className="a4-computer-id-box">
             <span className="computer-id-label">کمپیوٹر آئی ڈی نمبر</span>
-            <span className="computer-id-value">{formData.computerId || stdRoll || '—'}</span>
+            <span className="computer-id-value print-a4-num">{formData.computerId || stdRoll || '—'}</span>
           </div>
         </div>
 
@@ -987,7 +1018,7 @@ function HifzCompletionPrintDocument({
             </div>
             <div className="field-block col-reg">
               <span className="field-lbl">رجسٹریشن نمبر:</span>
-              <span className="field-val underline">{stdRoll}</span>
+              <span className="field-val underline print-a4-num">{stdRoll}</span>
             </div>
           </div>
 
@@ -1011,7 +1042,7 @@ function HifzCompletionPrintDocument({
             </div>
             <div className="field-block col-mobile">
               <span className="field-lbl">دفتر / موبائل:</span>
-              <span className="field-val underline">{stdPhone}</span>
+              <span className="field-val underline print-a4-num">{stdPhone}</span>
             </div>
           </div>
 
@@ -1022,22 +1053,22 @@ function HifzCompletionPrintDocument({
               <div className="dob-box-group">
                 <span className="dob-unit">
                   <span className="unit-label">سال</span>
-                  <span className="unit-box">{dobParts.year}</span>
+                  <span className="unit-box print-a4-num">{dobParts.year}</span>
                 </span>
                 <span className="dob-unit">
                   <span className="unit-label">مہینہ</span>
-                  <span className="unit-box">{dobParts.month}</span>
+                  <span className="unit-box print-a4-num">{dobParts.month}</span>
                 </span>
                 <span className="dob-unit">
                   <span className="unit-label">دن</span>
-                  <span className="unit-box">{dobParts.day}</span>
+                  <span className="unit-box print-a4-num">{dobParts.day}</span>
                 </span>
               </div>
             </div>
 
             <div className="field-block age-group">
               <span className="field-lbl">تکمیل پر عمر کتنی ہے؟</span>
-              <span className="field-val underline">{benchmarkAge}</span>
+              <span className="field-val underline print-a4-num">{benchmarkAge}</span>
             </div>
           </div>
         </div>
@@ -1054,7 +1085,7 @@ function HifzCompletionPrintDocument({
           </div>
           <div className="admission-date-col">
             <span>تاریخ داخلہ:</span>
-            <span className="field-val underline" style={{ marginRight: '8px' }}>
+            <span className="field-val underline print-a4-num" style={{ marginRight: '8px' }}>
               {formData.admissionDate || '—'}
             </span>
           </div>
@@ -1074,15 +1105,15 @@ function HifzCompletionPrintDocument({
             </div>
             <div className="field-block col-qaida">
               <span className="field-lbl">قاعدہ:</span>
-              <span className="field-val underline">{formData.qaidaStartDate || '00-00-0000'}</span>
+              <span className="field-val underline print-a4-num">{formData.qaidaStartDate || '00-00-0000'}</span>
             </div>
             <div className="field-block col-nazira-start">
               <span className="field-lbl">ناظرہ:</span>
-              <span className="field-val underline">{formData.naziraStartDate || '00-00-0000'}</span>
+              <span className="field-val underline print-a4-num">{formData.naziraStartDate || '00-00-0000'}</span>
             </div>
             <div className="field-block col-nazira-end">
               <span className="field-lbl">تا ناظرہ:</span>
-              <span className="field-val underline">{formData.naziraCompletionDate || '00-00-0000'}</span>
+              <span className="field-val underline print-a4-num">{formData.naziraCompletionDate || '00-00-0000'}</span>
             </div>
           </div>
 
@@ -1090,15 +1121,15 @@ function HifzCompletionPrintDocument({
           <div className="a4-line-row stages-row">
             <div className="field-block col-hifz-start">
               <span className="field-lbl">تاریخ آغاز حفظ:</span>
-              <span className="field-val underline">{formData.hifzStartDate || '00-00-0000'}</span>
+              <span className="field-val underline print-a4-num">{formData.hifzStartDate || '00-00-0000'}</span>
             </div>
             <div className="field-block col-hifz-end">
               <span className="field-lbl">تاریخ تکمیل حفظ:</span>
-              <span className="field-val underline">{formData.hifzCompletionDate || '00-00-0000'}</span>
+              <span className="field-val underline print-a4-num">{formData.hifzCompletionDate || '00-00-0000'}</span>
             </div>
             <div className="field-block col-hijri">
               <span className="field-lbl">ہجری تاریخ:</span>
-              <span className="field-val underline">{formData.hifzCompletionHijri || '00-00-0000'}</span>
+              <span className="field-val underline print-a4-num">{formData.hifzCompletionHijri || '00-00-0000'}</span>
             </div>
           </div>
 
@@ -1147,7 +1178,7 @@ function HifzCompletionPrintDocument({
         </div>
 
         {/* Results Table (RTL Order) */}
-        <table className="a4-results-table">
+        <table className="print-a4-table a4-results-table">
           <thead>
             <tr>
               <th colSpan="3" className="th-exam">ششماہی امتحان</th>
@@ -1168,15 +1199,15 @@ function HifzCompletionPrintDocument({
           </thead>
           <tbody>
             <tr>
-              <td className="td-val">{formData.shishmahiTotalMarks || 100}</td>
-              <td className="td-val">{formData.shishmahiMarks || 0}</td>
-              <td className="td-val">{formData.shishmahiGrade || '—'}</td>
-              <td className="td-val">{formData.salanaTotalMarks || 100}</td>
-              <td className="td-val">{formData.salanaMarks || 0}</td>
-              <td className="td-val">{formData.salanaGrade || '—'}</td>
-              <td className="td-val">{formData.wifaqTotalMarks || 100}</td>
-              <td className="td-val">{formData.wifaqMarks || 0}</td>
-              <td className="td-val">{formData.wifaqGrade || '—'}</td>
+              <td className="td-val print-a4-num">{formData.shishmahiTotalMarks || 100}</td>
+              <td className="td-val print-a4-num">{formData.shishmahiMarks || 0}</td>
+              <td className="td-val print-a4-num">{formData.shishmahiGrade || '—'}</td>
+              <td className="td-val print-a4-num">{formData.salanaTotalMarks || 100}</td>
+              <td className="td-val print-a4-num">{formData.salanaMarks || 0}</td>
+              <td className="td-val print-a4-num">{formData.salanaGrade || '—'}</td>
+              <td className="td-val print-a4-num">{formData.wifaqTotalMarks || 100}</td>
+              <td className="td-val print-a4-num">{formData.wifaqMarks || 0}</td>
+              <td className="td-val print-a4-num">{formData.wifaqGrade || '—'}</td>
             </tr>
           </tbody>
         </table>
@@ -1199,11 +1230,11 @@ function HifzCompletionPrintDocument({
           <div className="a4-line-row">
             <div className="field-block col-fee">
               <span className="field-lbl">مقررہ فیس:</span>
-              <span className="field-val underline">{formData.monthlyFee || '0'}</span>
+              <span className="field-val underline print-a4-num">{formData.monthlyFee || '0'}</span>
             </div>
             <div className="field-block col-concession">
               <span className="field-lbl">اگر رعایت تھی تو کس قدر:</span>
-              <span className="field-val underline">{formData.feeConcession || '0'}</span>
+              <span className="field-val underline print-a4-num">{formData.feeConcession || '0'}</span>
             </div>
             <div className="field-block col-concession-type">
               <span className="field-lbl">رعایت کی نوعیت:</span>
@@ -1240,7 +1271,7 @@ function HifzCompletionPrintDocument({
             </div>
             <div className="sig-line-item">
               <span className="footer-lbl">تاریخ:</span>
-              <span className="date-underline-val">{formData.formDate || '—'}</span>
+              <span className="date-underline-val print-a4-num">{formData.formDate || '—'}</span>
             </div>
           </div>
         </div>

@@ -13,6 +13,11 @@ import {
   BorderStyle
 } from 'docx';
 import * as pdfjsLib from 'pdfjs-dist';
+import {
+  A4_BORDER_COLOR,
+  A4_PAGE_MARGIN,
+  buildA4TokensRootCss
+} from './a4PrintTokens';
 
 // Configure pdfjs worker if available
 try {
@@ -1012,106 +1017,253 @@ export const downloadSampleWordTemplate = async () => {
   URL.revokeObjectURL(link.href);
 };
 
+const ALVI_FONT_FAMILY =
+  "'Alvi Nastaleeq', 'Jameel Noori Nastaleeq', 'Noto Nastaleeq Urdu', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
+const POPUP_FONT_READY_TIMEOUT_MS = 8000;
+
+const escapeHtml = (value) =>
+  String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+const extractAlviFontFaceCss = () => {
+  if (typeof document !== 'undefined' && document.styleSheets) {
+    for (const sheet of Array.from(document.styleSheets)) {
+      try {
+        const rules = sheet.cssRules;
+        if (!rules) continue;
+        for (const rule of Array.from(rules)) {
+          const isFontRule =
+            (typeof CSSRule !== 'undefined' && rule.type === CSSRule.FONT_FACE_RULE) ||
+            (typeof CSSFontFaceRule !== 'undefined' && rule instanceof CSSFontFaceRule);
+          if (isFontRule && /Alvi\s+Nastaleeq/i.test(rule.style?.getPropertyValue('font-family') || rule.cssText || '')) {
+            return rule.cssText;
+          }
+        }
+      } catch {
+        // Ignore cross-origin stylesheets that block cssRules access
+      }
+    }
+  }
+  return `@font-face {
+  font-family: 'Alvi Nastaleeq';
+  src: local('Alvi Nastaleeq'), local('Jameel Noori Nastaleeq');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}`;
+};
+
+export const buildStudentsListPrintHtml = ({
+  students = [],
+  classes = [],
+  className = '',
+  madrasaName = 'جامعہ / مدرسہ',
+  fontFaceCss
+} = {}) => {
+  const safeStudents = Array.isArray(students) ? students : [];
+  const safeClasses = Array.isArray(classes) ? classes : [];
+  const classMap = {};
+  safeClasses.forEach((c) => {
+    classMap[c.id] = c.class_name;
+  });
+
+  const resolvedFontFaceCss = fontFaceCss || extractAlviFontFaceCss();
+  const safeMadrasaName = escapeHtml(madrasaName || 'جامعہ / مدرسہ');
+  const safeClassTitle = escapeHtml(className || 'تمام کلاسز');
+  const todayUrdu = escapeHtml(new Date().toLocaleDateString('ur-PK'));
+
+  const rowsHtml = safeStudents.length === 0
+    ? `
+      <tr class="empty-row">
+        <td colspan="8" class="col-empty">اس فہرست میں کوئی طالب علم موجود نہیں ہے۔</td>
+      </tr>`
+    : safeStudents
+      .map((s, idx) => {
+        const cName = classMap[s.class_id || s.admClass] || className || '';
+        const regNo = s.roll_number || s.admRegNo || '';
+        const studentName = s.name || s.admName || '';
+        const fatherName = s.father_name || s.admFatherName || s.fatherName || '';
+        const gender = s.gender || s.admGender || 'لڑکا';
+        const mobile = s.father_mobile || s.fatherMobile || '';
+        const address = s.address || s.admAddress || '';
+        return `
+      <tr>
+        <td class="col-center col-nowrap">${idx + 1}</td>
+        <td class="col-center col-bold col-nowrap">${escapeHtml(regNo)}</td>
+        <td class="col-bold col-name">${escapeHtml(studentName)}</td>
+        <td class="col-father">${escapeHtml(fatherName)}</td>
+        <td class="col-center col-nowrap">${escapeHtml(cName)}</td>
+        <td class="col-center col-nowrap">${escapeHtml(gender)}</td>
+        <td class="col-center col-mobile">${escapeHtml(mobile)}</td>
+        <td class="col-address">${escapeHtml(address)}</td>
+      </tr>`;
+      })
+      .join('');
+
+  return `<!DOCTYPE html>
+<html dir="rtl" lang="ur">
+<head>
+  <meta charset="utf-8" />
+  <title>${safeMadrasaName} - ${safeClassTitle}</title>
+  <style>
+    ${resolvedFontFaceCss}
+    ${buildA4TokensRootCss()}
+    @page {
+      size: A4 landscape;
+      margin: ${A4_PAGE_MARGIN};
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #ffffff;
+      color: #000000;
+      direction: rtl;
+      text-align: right;
+      font-family: ${ALVI_FONT_FAMILY};
+    }
+    .header {
+      text-align: center;
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid ${A4_BORDER_COLOR};
+    }
+    .header h1 {
+      margin: 0 0 2px 0;
+      font-size: var(--a4-title);
+      font-weight: 800;
+      line-height: 1.25;
+      color: #000000;
+    }
+    .header h2 {
+      margin: 0 0 2px 0;
+      font-size: var(--a4-heading);
+      font-weight: 700;
+      line-height: 1.3;
+      color: #000000;
+    }
+    .header .meta {
+      font-size: var(--a4-meta);
+      line-height: var(--a4-line);
+      color: #000000;
+    }
+    table {
+      width: 100%;
+      max-width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: var(--a4-dense-td);
+      line-height: var(--a4-dense-line);
+      direction: rtl;
+      background: transparent;
+    }
+    thead {
+      display: table-header-group;
+    }
+    tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    th {
+      background: transparent;
+      color: #000000;
+      font-size: var(--a4-dense-th);
+      font-weight: 700;
+      border: 1px solid ${A4_BORDER_COLOR};
+      padding: var(--a4-dense-pad-y) var(--a4-dense-pad-x);
+      text-align: center;
+      white-space: nowrap;
+      overflow: visible;
+      text-overflow: clip;
+    }
+    td {
+      background: transparent;
+      color: #000000;
+      font-size: var(--a4-dense-td);
+      line-height: var(--a4-dense-line);
+      border: 1px solid ${A4_BORDER_COLOR};
+      padding: var(--a4-dense-pad-y) var(--a4-dense-pad-x);
+      vertical-align: middle;
+      overflow: visible;
+      text-overflow: clip;
+    }
+    .col-center {
+      text-align: center;
+    }
+    .col-bold {
+      font-weight: 700;
+    }
+    .col-nowrap {
+      white-space: nowrap;
+    }
+    .col-mobile {
+      direction: ltr;
+      unicode-bidi: embed;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .col-empty {
+      text-align: center;
+      padding: 14px 8px;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>${safeMadrasaName}</h1>
+    <h2>فہرست طلباء - ${safeClassTitle}</h2>
+    <div class="meta">کل طلباء: ${safeStudents.length} | تاریخ اجرا: ${todayUrdu}</div>
+  </div>
+  <table>
+    <colgroup>
+      <col style="width: 13mm;" />
+      <col style="width: 21mm;" />
+      <col style="width: 32mm;" />
+      <col style="width: 60mm;" />
+      <col style="width: 24mm;" />
+      <col style="width: 11mm;" />
+      <col style="width: 30mm;" />
+      <col />
+    </colgroup>
+    <thead>
+      <tr>
+        <th>نمبر شمار</th>
+        <th>رجسٹریشن نمبر</th>
+        <th>طالب علم کا نام</th>
+        <th>والد کا نام</th>
+        <th>کلاس</th>
+        <th>جنس</th>
+        <th>موبائل نمبر</th>
+        <th>مکمل پتہ</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${rowsHtml}
+    </tbody>
+  </table>
+</body>
+</html>`;
+};
+
 /**
- * Opens a dedicated printable A4 register window for students list (PDF print-ready)
+ * Opens a dedicated printable A4 landscape register window for students list (PDF print-ready)
  */
 export const printStudentsList = ({
   students = [],
   classes = [],
   className = '',
   madrasaName = 'جامعہ / مدرسہ'
-}) => {
-  const classMap = {};
-  classes.forEach((c) => {
-    classMap[c.id] = c.class_name;
+} = {}) => {
+  const html = buildStudentsListPrintHtml({
+    students,
+    classes,
+    className,
+    madrasaName
   });
-
-  const rowsHtml = students
-    .map((s, idx) => {
-      const cName = classMap[s.class_id || s.admClass] || className || '';
-      return `
-      <tr>
-        <td style="text-align: center; padding: 6px 8px; border: 1px solid #333;">${idx + 1}</td>
-        <td style="text-align: center; font-weight: bold; padding: 6px 8px; border: 1px solid #333;">${s.roll_number || s.admRegNo || ''}</td>
-        <td style="padding: 6px 8px; border: 1px solid #333; font-weight: 600;">${s.name || s.admName || ''}</td>
-        <td style="padding: 6px 8px; border: 1px solid #333;">${s.father_name || s.admFatherName || s.fatherName || ''}</td>
-        <td style="text-align: center; padding: 6px 8px; border: 1px solid #333;">${cName}</td>
-        <td style="text-align: center; padding: 6px 8px; border: 1px solid #333;">${s.gender || s.admGender || 'لڑکا'}</td>
-        <td style="direction: ltr; text-align: center; padding: 6px 8px; border: 1px solid #333;">${s.father_mobile || s.fatherMobile || ''}</td>
-        <td style="padding: 6px 8px; border: 1px solid #333;">${s.address || s.admAddress || ''}</td>
-      </tr>
-    `;
-    })
-    .join('');
-
-  const html = `
-    <!DOCTYPE html>
-    <html dir="rtl" lang="ur">
-    <head>
-      <meta charset="utf-8" />
-      <title>${madrasaName} - ${className || 'فہرست طلباء'}</title>
-      <style>
-        body {
-          font-family: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
-          margin: 20px;
-          color: #000;
-          direction: rtl;
-          text-align: right;
-        }
-        .header {
-          text-align: center;
-          margin-bottom: 20px;
-          border-bottom: 2px solid #000;
-          padding-bottom: 12px;
-        }
-        .header h1 { margin: 0 0 6px 0; font-size: 24px; font-weight: 800; }
-        .header h2 { margin: 0 0 6px 0; font-size: 18px; color: #222; }
-        .header .meta { font-size: 14px; color: #444; }
-        table {
-          width: 100%;
-          border-collapse: collapse;
-          font-size: 13px;
-          direction: rtl;
-        }
-        th {
-          background-color: #f1f5f9;
-          font-weight: 700;
-          border: 1px solid #333;
-          padding: 8px;
-          text-align: center;
-        }
-        @media print {
-          @page { size: A4 landscape; margin: 12mm; }
-          body { margin: 0; }
-        }
-      </style>
-    </head>
-    <body>
-      <div class="header">
-        <h1>${madrasaName}</h1>
-        <h2>فہرست طلباء - ${className || 'تمام کلاسز'}</h2>
-        <div class="meta">کل طلباء: ${students.length} | تاریخ اجرا: ${new Date().toLocaleDateString('ur-PK')}</div>
-      </div>
-      <table>
-        <thead>
-          <tr>
-            <th style="width: 45px;">نمبر</th>
-            <th style="width: 70px;">رجسٹریشن</th>
-            <th>طالب علم کا نام</th>
-            <th>والد کا نام</th>
-            <th style="width: 110px;">کلاس</th>
-            <th style="width: 60px;">جنس</th>
-            <th style="width: 110px;">موبائل نمبر</th>
-            <th>مکمل پتہ</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${rowsHtml}
-        </tbody>
-      </table>
-    </body>
-    </html>
-  `;
 
   if (typeof window !== 'undefined') {
     try {
@@ -1120,17 +1272,49 @@ export const printStudentsList = ({
         printWindow.document.open();
         printWindow.document.write(html);
         printWindow.document.close();
-        printWindow.focus();
-        setTimeout(() => {
+
+        const triggerPopupPrint = () => {
           try {
-            printWindow.print();
-          } catch (_) {}
-        }, 350);
+            printWindow.focus?.();
+            printWindow.print?.();
+          } catch {
+            // Ignore popup print errors
+          }
+        };
+
+        const popupFonts = printWindow.document?.fonts;
+        if (popupFonts && typeof popupFonts.load === 'function') {
+          let settled = false;
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            triggerPopupPrint();
+          };
+          const fallbackTimer = setTimeout(finish, POPUP_FONT_READY_TIMEOUT_MS);
+          Promise.all([
+            popupFonts.load("10.5pt 'Alvi Nastaleeq'"),
+            popupFonts.ready || Promise.resolve()
+          ])
+            .then(() => {
+              clearTimeout(fallbackTimer);
+              finish();
+            })
+            .catch(() => {
+              clearTimeout(fallbackTimer);
+              finish();
+            });
+        } else {
+          setTimeout(triggerPopupPrint, 350);
+        }
         return;
       }
-    } catch (_) {}
+    } catch {
+      // Fall through to current-window print fallback
+    }
     try {
       window.print?.();
-    } catch (_) {}
+    } catch {
+      // Ignore print errors
+    }
   }
 };

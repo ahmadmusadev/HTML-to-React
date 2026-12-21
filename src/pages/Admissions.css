@@ -741,367 +741,7 @@ textarea:focus {
   }
 }
 
-/* Print Rules */
-/* Print Rules for Admission Form */
-@media print {
-  @page {
-    size: A4 portrait;
-    margin: 0;
-  }
-
-  /* Reset Root Elements for Clean Print Flow */
-  html, body {
-    background: #ffffff !important;
-    color: #000000 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    width: 100% !important;
-    height: auto !important;
-    min-height: 0 !important;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-  }
-
-  /* Hide all non-printable application UI */
-  .no-print,
-  .card-header-top,
-  .header-main-flex,
-  .tabs,
-  .adm-type-grid,
-  .ai-chatbot,
-  .ai-chatbot-root,
-  .branch-rename-modal-overlay {
-    display: none !important;
-  }
-
-  /* Strip layout wrappers so printable area takes full static control */
-  body:not(.printing-fee-receipt) #root,
-  body:not(.printing-fee-receipt) .app-container,
-  body:not(.printing-fee-receipt) .wrap,
-  body:not(.printing-fee-receipt) .card,
-  body:not(.printing-fee-receipt) .tab-content,
-  body:not(.printing-fee-receipt) #printFormContainer {
-    margin: 0 !important;
-    padding: 0 !important;
-    border: none !important;
-    box-shadow: none !important;
-    background: transparent !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    height: auto !important;
-    min-height: 0 !important;
-    overflow: visible !important;
-    display: block !important;
-  }
-
-  /* Printable Admission Form Main Box - Static A4 relative container */
-  #printableAdmissionFormArea.a4-admission-form,
-  [data-theme="dark"] #printableAdmissionFormArea.a4-admission-form {
-    display: block !important;
-    position: relative !important;
-    top: auto !important;
-    left: auto !important;
-    right: auto !important;
-    bottom: auto !important;
-    width: 210mm !important;
-    max-width: 210mm !important;
-    height: 295mm !important;
-    max-height: 297mm !important;
-    min-height: 0 !important;
-    margin: 0 auto !important;
-    padding: 5mm 7mm !important;
-    border: none !important;
-    box-shadow: none !important;
-    border-radius: 0 !important;
-    background: #ffffff !important;
-    color: #000000 !important;
-    box-sizing: border-box !important;
-    overflow: visible !important;
-    page-break-after: avoid !important;
-    break-after: avoid !important;
-    page-break-inside: avoid !important;
-    break-inside: avoid !important;
-    direction: rtl !important;
-  }
-
-  /* Outer A4 Border */
-  .a4-form-outer-border,
-  [data-theme="dark"] .a4-form-outer-border {
-    border: 2px solid #000000 !important;
-    border-radius: 4px !important;
-    padding: 3px !important;
-    width: 100% !important;
-    height: 100% !important;
-    box-sizing: border-box !important;
-    background: #ffffff !important;
-    display: flex !important;
-    flex-direction: column !important;
-  }
-
-  /* Inner A4 Border */
-  .a4-form-inner-border,
-  [data-theme="dark"] .a4-form-inner-border {
-    border: 1.5px solid #000000 !important;
-    border-radius: 2px !important;
-    padding: 8px 12px !important;
-    width: 100% !important;
-    height: 100% !important;
-    display: flex !important;
-    flex-direction: column !important;
-    justify-content: space-between !important;
-    box-sizing: border-box !important;
-    background: #ffffff !important;
-  }
-
-  /* Header Section */
-  .a4-header-grid {
-    display: flex !important;
-    justify-content: space-between !important;
-    align-items: center !important;
-    margin-bottom: 6px !important;
-    width: 100% !important;
-    box-sizing: border-box !important;
-  }
-
-  .a4-header-center {
-    flex: 1 !important;
-    text-align: center !important;
-    padding: 0 10px !important;
-  }
-
-  .a4-crescent-star,
-  [data-theme="dark"] .a4-crescent-star {
-    font-size: 1.5rem !important;
-    color: #000000 !important;
-    margin-bottom: 2px !important;
-    line-height: 1 !important;
-  }
-
-  .a4-title-box,
-  [data-theme="dark"] .a4-title-box {
-    display: inline-block !important;
-    border: 2px solid #000000 !important;
-    border-radius: 10px !important;
-    padding: 3px 28px !important;
-    margin-bottom: 2px !important;
-    background: #ffffff !important;
-  }
-
-  .a4-title-text,
-  [data-theme="dark"] .a4-title-text {
-    font-size: 1.6rem !important;
-    font-weight: 800 !important;
-    color: #000000 !important;
-    line-height: 1.2 !important;
-    margin: 0 !important;
-  }
-
-  .a4-subtitle-text,
-  [data-theme="dark"] .a4-subtitle-text {
-    font-size: 0.8rem !important;
-    font-weight: 700 !important;
-    color: #000000 !important;
-  }
-
-  .a4-photo-box,
-  [data-theme="dark"] .a4-photo-box {
-    width: 80px !important;
-    height: 98px !important;
-    border: 1.5px solid #000000 !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    font-size: 0.85rem !important;
-    font-weight: 700 !important;
-    color: #000000 !important;
-    background: #ffffff !important;
-    border-radius: 2px !important;
-    flex-shrink: 0 !important;
-  }
-
-  /* Section Dividers */
-  .a4-section-divider,
-  [data-theme="dark"] .a4-section-divider {
-    text-align: center !important;
-    margin: 6px 0 4px 0 !important;
-    position: relative !important;
-    font-size: 0.85rem !important;
-    font-weight: 800 !important;
-    color: #000000 !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    width: 100% !important;
-  }
-
-  .a4-section-divider span,
-  [data-theme="dark"] .a4-section-divider span {
-    background: #ffffff !important;
-    color: #000000 !important;
-    padding: 0 10px !important;
-    z-index: 1 !important;
-    position: relative !important;
-  }
-
-  .a4-section-divider::after,
-  [data-theme="dark"] .a4-section-divider::after {
-    content: "" !important;
-    position: absolute !important;
-    top: 50% !important;
-    left: 0 !important;
-    right: 0 !important;
-    height: 1.5px !important;
-    background: #000000 !important;
-    z-index: 0 !important;
-  }
-
-  /* Tables & Borders */
-  .a4-table-container,
-  [data-theme="dark"] .a4-table-container {
-    width: 100% !important;
-    max-width: 100% !important;
-    margin: 0 0 4px 0 !important;
-    box-sizing: border-box !important;
-    border: 2px solid #000000 !important;
-    border-radius: 0 !important;
-    background: #ffffff !important;
-    overflow: hidden !important;
-  }
-
-  .a4-table {
-    width: 100% !important;
-    max-width: 100% !important;
-    border-collapse: collapse !important;
-    border-spacing: 0 !important;
-    border: none !important;
-    table-layout: fixed !important;
-    box-sizing: border-box !important;
-    margin: 0 !important;
-  }
-
-  .a4-table td,
-  [data-theme="dark"] .a4-table td {
-    border: none !important;
-    border-bottom: 2px solid #000000 !important;
-    border-right: 2px solid #000000 !important;
-    padding: 5px 8px !important;
-    font-size: 0.83rem !important;
-    vertical-align: middle !important;
-    height: 33px !important;
-    box-sizing: border-box !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    color: #000000 !important;
-    background: #ffffff !important;
-  }
-
-  .a4-table td:first-child {
-    border-right: none !important;
-  }
-
-  .a4-table tr:last-child td {
-    border-bottom: none !important;
-  }
-
-  .a4-table .a4-label,
-  [data-theme="dark"] .a4-table .a4-label {
-    font-weight: 800 !important;
-    background: #ededed !important;
-    color: #000000 !important;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-  }
-
-  .a4-table .a4-value,
-  [data-theme="dark"] .a4-table .a4-value {
-    color: #000000 !important;
-    font-weight: 600 !important;
-    text-align: right !important;
-    padding-right: 8px !important;
-    padding-left: 8px !important;
-  }
-
-  /* Age Fields */
-  .a4-age-container {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-around !important;
-    direction: rtl !important;
-    width: 100% !important;
-    padding: 0 4px !important;
-    box-sizing: border-box !important;
-  }
-
-  .a4-age-item {
-    display: flex !important;
-    align-items: center !important;
-    gap: 4px !important;
-    font-size: 0.82rem !important;
-    font-weight: 700 !important;
-    flex: 1 !important;
-    justify-content: center !important;
-  }
-
-  .a4-age-label,
-  [data-theme="dark"] .a4-age-label {
-    font-weight: 800 !important;
-    color: #000000 !important;
-    white-space: nowrap !important;
-  }
-
-  .a4-blank-line,
-  [data-theme="dark"] .a4-blank-line {
-    display: inline-block !important;
-    min-width: 50px !important;
-    max-width: 90px !important;
-    flex: 1 !important;
-    border-bottom: 2px dashed #000000 !important;
-    text-align: center !important;
-    font-weight: 700 !important;
-    padding: 0 4px !important;
-    min-height: 18px !important;
-    line-height: 18px !important;
-    color: #000000 !important;
-  }
-
-  /* Signatures */
-  .a4-signatures-flex {
-    display: flex !important;
-    justify-content: space-between !important;
-    align-items: flex-end !important;
-    margin-top: 10px !important;
-    margin-bottom: 4px !important;
-    padding: 0 20px !important;
-    width: 100% !important;
-    box-sizing: border-box !important;
-  }
-
-  .a4-sig-block {
-    width: 180px !important;
-    text-align: center !important;
-  }
-
-  .a4-sig-line,
-  [data-theme="dark"] .a4-sig-line {
-    border-top: 2px solid #000000 !important;
-    margin-bottom: 4px !important;
-  }
-
-  .a4-sig-title-ur,
-  [data-theme="dark"] .a4-sig-title-ur {
-    font-size: 0.85rem !important;
-    font-weight: 800 !important;
-    color: #000000 !important;
-  }
-
-  .a4-sig-title-en,
-  [data-theme="dark"] .a4-sig-title-en {
-    font-size: 0.72rem !important;
-    color: #333333 !important;
-    margin-top: 2px !important;
-    font-weight: 600 !important;
-  }
-}
+/* Admission form print rules are scoped under body.printing-admission-form in AdmissionFormPrint.css */
 
 
 /* ========== ADMISSION WIZARD ========== */
@@ -2618,13 +2258,10 @@ textarea:focus {
 
 .class-print-sheet {
   width: 100%;
-  max-width: 210mm;
-  margin: 0 auto;
   background-color: #FFFFFF !important;
-  color: #0f172a !important;
+  color: #000000 !important;
   font-family: 'Noto Nastaliq Urdu', 'Noto Sans Arabic', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
   line-height: 1.4;
-  padding: 10mm;
   box-sizing: border-box;
 }
 
@@ -2636,9 +2273,9 @@ textarea:focus {
 
 /* Header */
 .class-print-header {
-  border-bottom: 2px solid #0f172a;
-  padding-bottom: 10px;
-  margin-bottom: 12px;
+  border-bottom: 1.5px solid #000000;
+  padding-bottom: 8px;
+  margin-bottom: 10px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -2659,16 +2296,16 @@ textarea:focus {
 
 .class-print-title-area h1 {
   margin: 0;
-  font-size: 1.35rem;
+  font-size: var(--a4-title);
   font-weight: 900;
-  color: #0f172a !important;
+  color: #000000 !important;
   line-height: 1.25;
 }
 
 .class-print-title-area p {
   margin: 2px 0 0;
-  font-size: 0.8rem;
-  color: #475569 !important;
+  font-size: var(--a4-meta);
+  color: #000000 !important;
   font-weight: 600;
 }
 
@@ -2678,18 +2315,18 @@ textarea:focus {
 
 .class-print-badge {
   display: inline-block;
-  background-color: #f1f5f9 !important;
-  border: 1.5px solid #0f172a !important;
+  background-color: transparent !important;
+  border: 1px solid #bdbdbd !important;
   border-radius: 4px;
   padding: 3px 10px;
-  font-size: 0.74rem;
+  font-size: var(--a4-meta);
   font-weight: 800;
-  color: #0f172a !important;
+  color: #000000 !important;
 }
 
 .class-print-date {
-  font-size: 0.72rem;
-  color: #64748b !important;
+  font-size: var(--a4-meta);
+  color: #000000 !important;
   margin-top: 4px;
   font-weight: 600;
 }
@@ -2699,11 +2336,11 @@ textarea:focus {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 8px;
-  background-color: #f8fafc !important;
-  border: 1.5px solid #cbd5e1 !important;
+  background-color: transparent !important;
+  border: 1px solid #bdbdbd !important;
   border-radius: 6px;
   padding: 8px 12px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .class-print-info-item {
@@ -2712,15 +2349,15 @@ textarea:focus {
 }
 
 .class-print-info-label {
-  font-size: 0.66rem;
-  color: #64748b !important;
+  font-size: var(--a4-meta);
+  color: #000000 !important;
   font-weight: 700;
   margin-bottom: 1px;
 }
 
 .class-print-info-val {
-  font-size: 0.92rem;
-  color: #0f172a !important;
+  font-size: var(--a4-td);
+  color: #000000 !important;
   font-weight: 800;
   font-family: 'Noto Sans Arabic', sans-serif;
 }
@@ -2729,9 +2366,9 @@ textarea:focus {
 .class-print-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.8rem;
+  font-size: var(--a4-td);
   margin-bottom: 12px;
-  border: 1.5px solid #000000 !important;
+  border: 1px solid #bdbdbd !important;
   table-layout: fixed;
 }
 
@@ -2739,8 +2376,8 @@ textarea:focus {
 .class-print-table td,
 [data-theme="dark"] .class-print-table th,
 [data-theme="dark"] .class-print-table td {
-  border: 1px solid #000000 !important;
-  padding: 5px 6px !important;
+  border: 1px solid #bdbdbd !important;
+  padding: var(--a4-pad-y) var(--a4-pad-x) !important;
   text-align: center !important;
   vertical-align: middle !important;
   color: #000000 !important;
@@ -2749,15 +2386,15 @@ textarea:focus {
 
 .class-print-table th,
 [data-theme="dark"] .class-print-table th {
-  background-color: #f1f5f9 !important;
+  background-color: #ffffff !important;
   color: #000000 !important;
   font-weight: 900 !important;
-  font-size: 0.8rem;
+  font-size: var(--a4-th) !important;
   letter-spacing: 0.2px;
   text-align: center !important;
-  padding: 6px 6px !important;
-  border: 1px solid #000000 !important;
-  border-bottom: 2px solid #000000 !important;
+  padding: var(--a4-pad-y) var(--a4-pad-x) !important;
+  border: 1px solid #bdbdbd !important;
+  border-bottom: 1.5px solid #000000 !important;
 }
 
 .class-print-table tbody tr,
@@ -2768,7 +2405,7 @@ textarea:focus {
 
 .class-print-table tbody tr:nth-child(even),
 [data-theme="dark"] .class-print-table tbody tr:nth-child(even) {
-  background-color: #f8fafc !important;
+  background-color: #ffffff !important;
 }
 
 .class-print-table td,
@@ -2782,7 +2419,7 @@ textarea:focus {
 [data-theme="dark"] .class-print-table td span,
 [data-theme="dark"] .class-print-table td div {
   color: #000000 !important;
-  background-color: transparent;
+  background-color: transparent !important;
   text-align: center !important;
 }
 
@@ -2808,13 +2445,13 @@ textarea:focus {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background-color: #f8fafc !important;
-  border: 1.5px solid #cbd5e1 !important;
+  background-color: transparent !important;
+  border: 1px solid #bdbdbd !important;
   border-radius: 4px;
   padding: 6px 12px;
-  font-size: 0.78rem;
+  font-size: var(--a4-meta);
   font-weight: 700;
-  color: #0f172a !important;
+  color: #000000 !important;
   margin-bottom: 24px;
 }
 
@@ -2823,7 +2460,7 @@ textarea:focus {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 24px;
-  margin-top: 28px;
+  margin-top: 24px;
   page-break-inside: avoid;
   break-inside: avoid;
 }
@@ -2833,20 +2470,20 @@ textarea:focus {
 }
 
 .class-print-sig-line {
-  border-bottom: 1.5px solid #0f172a !important;
+  border-bottom: 1.5px solid #000000 !important;
   height: 30px;
   margin-bottom: 5px;
 }
 
 .class-print-sig-title {
-  font-size: 0.82rem;
+  font-size: var(--a4-meta);
   font-weight: 800;
-  color: #0f172a !important;
+  color: #000000 !important;
 }
 
 .class-print-sig-sub {
-  font-size: 0.68rem;
-  color: #64748b !important;
+  font-size: var(--a4-meta);
+  color: #000000 !important;
 }
 
 @media print {
@@ -2854,10 +2491,7 @@ textarea:focus {
     width: 100% !important;
     max-width: none !important;
     padding: 0 !important;
-    margin: 0 !important;
     page-break-inside: avoid;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
   }
 }
 

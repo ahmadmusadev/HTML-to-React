@@ -1,0 +1,287 @@
+/* ==========================================================================
+   AttendancePrint.css - Scoped A4 Print Styles for Attendance Monthly Reports
+   Screen appearance in Attendance.jsx is untouched; every rule here is strictly
+   scoped inside @media print for Attendance PrintPortal sheets.
+   ========================================================================== */
+
+@media print {
+  body.printing-attendance-student,
+  body.printing-attendance-class,
+  html[data-theme="dark"] body.printing-attendance-student,
+  html[data-theme="dark"] body.printing-attendance-class {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.printing-attendance-student #root,
+  body.printing-attendance-student .wrap,
+  body.printing-attendance-student .tab-content,
+  body.printing-attendance-student .card,
+  body.printing-attendance-class #root,
+  body.printing-attendance-class .wrap,
+  body.printing-attendance-class .tab-content,
+  body.printing-attendance-class .card {
+    display: none !important;
+    visibility: hidden !important;
+    height: 0 !important;
+    max-height: 0 !important;
+    overflow: hidden !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+  }
+
+  body.printing-attendance-student #print-portal-root,
+  body.printing-attendance-class #print-portal-root,
+  html[data-theme="dark"] body.printing-attendance-student #print-portal-root,
+  html[data-theme="dark"] body.printing-attendance-class #print-portal-root {
+    display: block !important;
+    visibility: visible !important;
+    position: static !important;
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+  }
+
+  #print-portal-root .attendance-print-sheet,
+  #print-portal-root .attendance-print-sheet *,
+  html[data-theme="dark"] #print-portal-root .attendance-print-sheet,
+  html[data-theme="dark"] #print-portal-root .attendance-print-sheet * {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  #print-portal-root .attendance-print-sheet,
+  html[data-theme="dark"] #print-portal-root .attendance-print-sheet {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    direction: rtl !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  #print-portal-root .attendance-print-header {
+    text-align: center !important;
+    border-bottom: 1px solid #bdbdbd !important;
+    padding-bottom: 6px !important;
+    margin-bottom: 8px !important;
+  }
+
+  #print-portal-root .attendance-print-header .print-a4-title {
+    font-size: var(--a4-title) !important;
+    margin: 0 0 2px 0 !important;
+  }
+
+  #print-portal-root .attendance-print-header .print-a4-heading,
+  html[data-theme="dark"] #print-portal-root .attendance-print-header .print-a4-heading {
+    font-size: var(--a4-heading) !important;
+    margin: 0 0 2px 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    color: #000000 !important;
+    text-align: center !important;
+  }
+
+  #print-portal-root .attendance-print-header .print-a4-meta {
+    font-size: var(--a4-meta) !important;
+    line-height: var(--a4-line) !important;
+  }
+
+  #print-portal-root .attendance-print-summary-row {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    margin-top: 4px !important;
+    font-size: var(--a4-meta) !important;
+  }
+
+  #print-portal-root .attendance-print-chip {
+    border: 1px solid #bdbdbd !important;
+    border-radius: 3px !important;
+    padding: 1px 6px !important;
+    font-size: var(--a4-meta) !important;
+    font-weight: 700 !important;
+    background: transparent !important;
+    color: #000000 !important;
+  }
+
+  #print-portal-root .attendance-print-sheet table,
+  #print-portal-root .attendance-print-sheet tr,
+  html[data-theme="dark"] #print-portal-root .attendance-print-sheet table,
+  html[data-theme="dark"] #print-portal-root .attendance-print-sheet tr,
+  html[data-theme="dark"] #print-portal-root .attendance-print-sheet tbody tr:nth-child(even),
+  html[data-theme="dark"] #print-portal-root .attendance-print-sheet tbody tr:hover {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    border-color: #bdbdbd !important;
+  }
+
+  #print-portal-root .attendance-print-table--student-normal,
+  #print-portal-root .attendance-print-table--student-dense,
+  #print-portal-root .attendance-print-table--class,
+  html[data-theme="dark"] #print-portal-root .attendance-print-table--student-normal,
+  html[data-theme="dark"] #print-portal-root .attendance-print-table--student-dense,
+  html[data-theme="dark"] #print-portal-root .attendance-print-table--class {
+    width: 100% !important;
+    direction: rtl !important;
+    table-layout: fixed !important;
+    border-collapse: collapse !important;
+  }
+
+  /* Student Monthly - Normal Tier (< 25 rows) */
+  #print-portal-root .attendance-print-table--student-normal th,
+  html[data-theme="dark"] #print-portal-root .attendance-print-table--student-normal th {
+    font-size: var(--a4-th) !important;
+    font-weight: 700 !important;
+    direction: rtl !important;
+    padding: var(--a4-pad-y) var(--a4-pad-x) !important;
+    border: 1px solid #bdbdbd !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+
+  #print-portal-root .attendance-print-table--student-normal td,
+  #print-portal-root .attendance-print-table--student-normal tbody tr:nth-child(even) td,
+  html[data-theme="dark"] #print-portal-root .attendance-print-table--student-normal td,
+  html[data-theme="dark"] #print-portal-root .attendance-print-table--student-normal tbody tr:nth-child(even) td,
+  html[data-theme="dark"] #print-portal-root .attendance-print-table--student-normal tbody tr:hover td {
+    font-size: var(--a4-td) !important;
+    font-weight: 400 !important;
+    line-height: var(--a4-line) !important;
+    direction: rtl !important;
+    padding: var(--a4-pad-y) var(--a4-pad-x) !important;
+    border: 1px solid #bdbdbd !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+    text-align: center !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+
+  /* Student Monthly (>= 25 rows) & Class Monthly - Dense Tier */
+  #print-portal-root .attendance-print-table--student-dense th,
+  #print-portal-root .attendance-print-table--class th,
+  html[data-theme="dark"] #print-portal-root .attendance-print-table--student-dense th,
+  html[data-theme="dark"] #print-portal-root .attendance-print-table--class th {
+    font-size: var(--a4-dense-th) !important;
+    font-weight: 700 !important;
+    direction: rtl !important;
+    padding: var(--a4-dense-pad-y) var(--a4-dense-pad-x) !important;
+    border: 1px solid #bdbdbd !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+
+  #print-portal-root .attendance-print-table--student-dense td,
+  #print-portal-root .attendance-print-table--student-dense tbody tr:nth-child(even) td,
+  #print-portal-root .attendance-print-table--class td,
+  #print-portal-root .attendance-print-table--class tbody tr:nth-child(even) td,
+  html[data-theme="dark"] #print-portal-root .attendance-print-table--student-dense td,
+  html[data-theme="dark"] #print-portal-root .attendance-print-table--student-dense tbody tr:nth-child(even) td,
+  html[data-theme="dark"] #print-portal-root .attendance-print-table--student-dense tbody tr:hover td,
+  html[data-theme="dark"] #print-portal-root .attendance-print-table--class td,
+  html[data-theme="dark"] #print-portal-root .attendance-print-table--class tbody tr:nth-child(even) td,
+  html[data-theme="dark"] #print-portal-root .attendance-print-table--class tbody tr:hover td {
+    font-size: var(--a4-dense-td) !important;
+    font-weight: 400 !important;
+    line-height: var(--a4-dense-line) !important;
+    direction: rtl !important;
+    padding: var(--a4-dense-pad-y) var(--a4-dense-pad-x) !important;
+    border: 1px solid #bdbdbd !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+    text-align: center !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+
+  /* Column-level alignment & weight overrides (light & dark parity) */
+  #print-portal-root .attendance-print-table--class td.attendance-print-name-cell,
+  #print-portal-root .attendance-print-table--class tbody tr:nth-child(even) td.attendance-print-name-cell,
+  #print-portal-root .attendance-print-table--class tbody tr:hover td.attendance-print-name-cell,
+  html[data-theme="dark"] #print-portal-root .attendance-print-table--class td.attendance-print-name-cell,
+  html[data-theme="dark"] #print-portal-root .attendance-print-table--class tbody tr:nth-child(even) td.attendance-print-name-cell,
+  html[data-theme="dark"] #print-portal-root .attendance-print-table--class tbody tr:hover td.attendance-print-name-cell {
+    text-align: right !important;
+    direction: rtl !important;
+    font-weight: 700 !important;
+  }
+
+  #print-portal-root .attendance-print-table--student-normal td.attendance-print-remarks-cell,
+  #print-portal-root .attendance-print-table--student-normal tbody tr:nth-child(even) td.attendance-print-remarks-cell,
+  #print-portal-root .attendance-print-table--student-dense td.attendance-print-remarks-cell,
+  #print-portal-root .attendance-print-table--student-dense tbody tr:nth-child(even) td.attendance-print-remarks-cell,
+  html[data-theme="dark"] #print-portal-root .attendance-print-table--student-normal td.attendance-print-remarks-cell,
+  html[data-theme="dark"] #print-portal-root .attendance-print-table--student-normal tbody tr:nth-child(even) td.attendance-print-remarks-cell,
+  html[data-theme="dark"] #print-portal-root .attendance-print-table--student-dense td.attendance-print-remarks-cell,
+  html[data-theme="dark"] #print-portal-root .attendance-print-table--student-dense tbody tr:nth-child(even) td.attendance-print-remarks-cell {
+    text-align: right !important;
+    direction: rtl !important;
+  }
+
+  #print-portal-root .attendance-print-table--student-normal td.attendance-print-status-cell,
+  #print-portal-root .attendance-print-table--student-normal tbody tr:nth-child(even) td.attendance-print-status-cell,
+  #print-portal-root .attendance-print-table--student-dense td.attendance-print-status-cell,
+  #print-portal-root .attendance-print-table--student-dense tbody tr:nth-child(even) td.attendance-print-status-cell,
+  html[data-theme="dark"] #print-portal-root .attendance-print-table--student-normal td.attendance-print-status-cell,
+  html[data-theme="dark"] #print-portal-root .attendance-print-table--student-normal tbody tr:nth-child(even) td.attendance-print-status-cell,
+  html[data-theme="dark"] #print-portal-root .attendance-print-table--student-dense td.attendance-print-status-cell,
+  html[data-theme="dark"] #print-portal-root .attendance-print-table--student-dense tbody tr:nth-child(even) td.attendance-print-status-cell {
+    font-weight: 700 !important;
+    white-space: nowrap !important;
+  }
+
+  #print-portal-root .attendance-print-sheet td.attendance-print-nowrap,
+  #print-portal-root .attendance-print-sheet tbody tr:nth-child(even) td.attendance-print-nowrap,
+  html[data-theme="dark"] #print-portal-root .attendance-print-sheet td.attendance-print-nowrap,
+  html[data-theme="dark"] #print-portal-root .attendance-print-sheet tbody tr:nth-child(even) td.attendance-print-nowrap {
+    white-space: nowrap !important;
+  }
+
+  #print-portal-root .attendance-print-sheet .attendance-print-date,
+  html[data-theme="dark"] #print-portal-root .attendance-print-sheet .attendance-print-date {
+    direction: ltr !important;
+    unicode-bidi: isolate !important;
+    display: inline-block !important;
+  }
+}

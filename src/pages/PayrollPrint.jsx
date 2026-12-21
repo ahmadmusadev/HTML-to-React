@@ -8,6 +8,7 @@ import {
 } from '../utils/PayrollSlipLogic';
 import { formatRupees, dateLabelUrdu, monthLabelUrdu } from '../utils/PayrollRunLogic';
 import { roundHalfUp } from '../utils/PayrollCalc';
+import { applyPrintPage } from '../utils/printPage';
 import './PayrollPrint.css';
 
 /**
@@ -41,6 +42,14 @@ export default function PayrollPrint({
   }, [onClose]);
 
   const printedTargetsRef = useRef(new Set());
+  const pageCleanupRef = useRef(null);
+
+  const cleanupPageStyle = () => {
+    if (typeof pageCleanupRef.current === 'function') {
+      pageCleanupRef.current();
+      pageCleanupRef.current = null;
+    }
+  };
 
   // Extract target information safely
   const targetType = target?.type || null;
@@ -84,12 +93,13 @@ export default function PayrollPrint({
     return [];
   }, [targetType, singleSlipData, reportData]);
 
-  // Ensure printing-payroll class is removed when component unmounts
+  // Ensure printing-payroll class and injected page style are removed when component unmounts
   useEffect(() => {
     return () => {
       if (typeof document !== 'undefined') {
         document.body.classList.remove('printing-payroll');
       }
+      cleanupPageStyle();
     };
   }, []);
 
@@ -100,6 +110,7 @@ export default function PayrollPrint({
         if (typeof document !== 'undefined') {
           document.body.classList.remove('printing-payroll');
         }
+        cleanupPageStyle();
         if (typeof onCloseRef.current === 'function') {
           onCloseRef.current();
         }
@@ -127,6 +138,7 @@ export default function PayrollPrint({
       if (typeof document !== 'undefined') {
         document.body.classList.remove('printing-payroll');
       }
+      cleanupPageStyle();
       window.removeEventListener('afterprint', cleanup);
       if (typeof onCloseRef.current === 'function') {
         onCloseRef.current();
@@ -141,6 +153,11 @@ export default function PayrollPrint({
       }
       printedTargetsRef.current.add(targetKey);
       printCalled = true;
+
+      // Dynamic @page style injection per Step 1
+      const orientation = targetType === 'report' ? 'landscape' : 'portrait';
+      pageCleanupRef.current = applyPrintPage(orientation);
+
       if (typeof document !== 'undefined') {
         document.body.classList.add('printing-payroll');
       }
@@ -152,11 +169,24 @@ export default function PayrollPrint({
       if (typeof document !== 'undefined') {
         document.body.classList.remove('printing-payroll');
       }
+      cleanupPageStyle();
       if (!printCalled) {
         window.removeEventListener('afterprint', cleanup);
       }
     };
-  }, [isAuthorized, target, isConsistent, targetKey]);
+  }, [isAuthorized, target, isConsistent, targetKey, targetType]);
+
+  const handleClose = () => {
+    if (typeof document !== 'undefined') {
+      document.body.classList.remove('printing-payroll');
+    }
+    cleanupPageStyle();
+    if (typeof onCloseRef.current === 'function') {
+      onCloseRef.current();
+    } else if (typeof onClose === 'function') {
+      onClose();
+    }
+  };
 
   // 1. Role-based guard: refuse render for non-admin
   if (!isAuthorized || !target) {
@@ -180,14 +210,7 @@ export default function PayrollPrint({
             <button
               type="button"
               className="payroll-run-btn-secondary payroll-run-btn-sm"
-              onClick={() => {
-                if (typeof document !== 'undefined') {
-                  document.body.classList.remove('printing-payroll');
-                }
-                if (typeof onClose === 'function') {
-                  onClose();
-                }
-              }}
+              onClick={handleClose}
             >
               بند کریں
             </button>
@@ -205,14 +228,7 @@ export default function PayrollPrint({
         <button
           type="button"
           className="payroll-print-toast-btn"
-          onClick={() => {
-            if (typeof document !== 'undefined') {
-              document.body.classList.remove('printing-payroll');
-            }
-            if (typeof onCloseRef.current === 'function') {
-              onCloseRef.current();
-            }
-          }}
+          onClick={handleClose}
         >
           بند کریں
         </button>
@@ -223,87 +239,94 @@ export default function PayrollPrint({
         <div className="payroll-print-document" dir="rtl">
           {/* View: Single Salary Slip */}
           {targetType === 'slip' && singleSlipData && (
-            <div className="payroll-slip-container">
+            <div className="print-a4-sheet print-a4-sheet--portrait payroll-slip-container">
               {/* Header */}
               <div className="payroll-slip-header">
                 {singleSlipData.madrasa_name && (
-                  <div className="payroll-slip-madrasa">{singleSlipData.madrasa_name}</div>
+                  <div className="payroll-slip-madrasa print-a4-title">{singleSlipData.madrasa_name}</div>
                 )}
-                <div className="payroll-slip-title">{singleSlipData.title_urdu}</div>
-                <div className="payroll-slip-subtitle">
+                <div className="payroll-slip-title print-a4-heading">{singleSlipData.title_urdu}</div>
+                <div className="payroll-slip-subtitle print-a4-meta">
                   <span>{singleSlipData.month_label}</span>
                 </div>
               </div>
 
-              {/* Staff Meta Bar */}
+              {/* Staff Details Strip */}
               <div className="payroll-slip-meta-grid">
                 <div className="payroll-slip-meta-item">
-                  <span className="payroll-slip-meta-label">استاذ کا نام:</span>
-                  <span className="payroll-slip-meta-val">{singleSlipData.staff_name}</span>
+                  <span className="payroll-slip-meta-label">نام استاذ:</span>
+                  <span>{singleSlipData.staff_name}</span>
                 </div>
                 <div className="payroll-slip-meta-item">
                   <span className="payroll-slip-meta-label">کوڈ:</span>
-                  <span className="payroll-slip-meta-val">{singleSlipData.staff_code}</span>
+                  <span className="print-a4-num">{singleSlipData.staff_code}</span>
                 </div>
+                {Boolean(singleSlipData.designation) && (
+                  <div className="payroll-slip-meta-item">
+                    <span className="payroll-slip-meta-label">عہدہ:</span>
+                    <span>{singleSlipData.designation}</span>
+                  </div>
+                )}
+                {Boolean(singleSlipData.department) && (
+                  <div className="payroll-slip-meta-item">
+                    <span className="payroll-slip-meta-label">شعبہ:</span>
+                    <span>{singleSlipData.department}</span>
+                  </div>
+                )}
               </div>
 
-              {/* Attendance & Time Grid */}
-              <div className="payroll-slip-columns-grid">
-                <div className="payroll-slip-box">
-                  <div className="payroll-slip-box-title">
-                    {singleSlipData.attendance_section_title}
-                  </div>
-                  <table className="payroll-slip-mini-table">
-                    <tbody>
-                      <tr>
-                        <td>کل ایام کار</td>
-                        <td>{singleSlipData.working_days}</td>
-                        <td>قابل ادائیگی ایام</td>
-                        <td>{singleSlipData.payable_days}</td>
-                      </tr>
-                      <tr>
-                        <td>حاضر ایام</td>
-                        <td>{singleSlipData.present_days}</td>
-                        <td>غیر حاضر ایام</td>
-                        <td>{singleSlipData.absent_days}</td>
-                      </tr>
-                      <tr>
-                        <td>کل رخصت</td>
-                        <td>{singleSlipData.leave_days_taken}</td>
-                        <td>باقی رخصت</td>
-                        <td>{singleSlipData.leave_balance_after}</td>
-                      </tr>
-                      <tr>
-                        <td>بامعاوضہ رخصت</td>
-                        <td>{singleSlipData.paid_leave_days}</td>
-                        <td>بلا معاوضہ رخصت</td>
-                        <td>{singleSlipData.unpaid_leave_days}</td>
-                      </tr>
-                    </tbody>
-                  </table>
+              {/* Attendance Box (Full Width) */}
+              <div className="payroll-slip-box">
+                <div className="payroll-slip-box-title">
+                  {singleSlipData.attendance_section_title}
                 </div>
+                <table className="print-a4-table payroll-slip-mini-table">
+                  <tbody>
+                    <tr>
+                      <td>کل ایام کار</td>
+                      <td className="print-a4-num">{singleSlipData.working_days}</td>
+                      <td>قابل ادائیگی ایام</td>
+                      <td className="print-a4-num">{singleSlipData.payable_days}</td>
+                    </tr>
+                    <tr>
+                      <td>حاضر ایام</td>
+                      <td className="print-a4-num">{singleSlipData.present_days}</td>
+                      <td>غیر حاضر ایام</td>
+                      <td className="print-a4-num">{singleSlipData.absent_days}</td>
+                    </tr>
+                    <tr>
+                      <td>کل رخصت</td>
+                      <td className="print-a4-num">{singleSlipData.leave_days_taken}</td>
+                      <td>باقی رخصت</td>
+                      <td className="print-a4-num">{singleSlipData.leave_balance_after}</td>
+                    </tr>
+                    <tr>
+                      <td>بامعاوضہ رخصت</td>
+                      <td className="print-a4-num">{singleSlipData.paid_leave_days}</td>
+                      <td>بلا معاوضہ رخصت</td>
+                      <td className="print-a4-num">{singleSlipData.unpaid_leave_days}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
 
-                <div className="payroll-slip-box">
-                  <div className="payroll-slip-box-title">
-                    {singleSlipData.time_section_title}
-                  </div>
-                  <table className="payroll-slip-mini-table">
-                    <tbody>
-                      <tr>
-                        <td>یومیہ ڈیوٹی</td>
-                        <td>{singleSlipData.shift_minutes} منٹ</td>
-                      </tr>
-                      <tr>
-                        <td>{singleSlipData.late_minutes_label_urdu}</td>
-                        <td>{singleSlipData.late_minutes_charged} منٹ</td>
-                      </tr>
-                      <tr>
-                        <td>{singleSlipData.early_minutes_label_urdu}</td>
-                        <td>{singleSlipData.early_minutes_charged} منٹ</td>
-                      </tr>
-                    </tbody>
-                  </table>
+              {/* Time Box (Full Width) */}
+              <div className="payroll-slip-box">
+                <div className="payroll-slip-box-title">
+                  {singleSlipData.time_section_title}
                 </div>
+                <table className="print-a4-table payroll-slip-mini-table">
+                  <tbody>
+                    <tr>
+                      <td>یومیہ ڈیوٹی</td>
+                      <td className="print-a4-num">{singleSlipData.shift_minutes} منٹ</td>
+                      <td>{singleSlipData.late_minutes_label_urdu}</td>
+                      <td className="print-a4-num">{singleSlipData.late_minutes_charged} منٹ</td>
+                      <td>{singleSlipData.early_minutes_label_urdu}</td>
+                      <td className="print-a4-num">{singleSlipData.early_minutes_charged} منٹ</td>
+                    </tr>
+                  </tbody>
+                </table>
               </div>
 
               {/* Earnings & Deductions Tables */}
@@ -311,7 +334,7 @@ export default function PayrollPrint({
                 <div className="payroll-slip-box-title">آمدنی و کٹوتیاں</div>
                 <div className="payroll-slip-columns-grid">
                   {/* Earnings */}
-                  <table className="payroll-slip-table">
+                  <table className="print-a4-table payroll-slip-table">
                     <thead>
                       <tr>
                         <th colSpan="2">{singleSlipData.earnings_section_title}</th>
@@ -320,29 +343,33 @@ export default function PayrollPrint({
                     <tbody>
                       <tr>
                         <td>بنیادی تنخواہ</td>
-                        <td>{formatRupees(singleSlipData.base_salary)}</td>
+                        <td className="print-a4-num">{formatRupees(singleSlipData.base_salary)}</td>
                       </tr>
                       <tr>
                         <td>{singleSlipData.base_pay_title_urdu}</td>
-                        <td>{formatRupees(singleSlipData.base_pay_display)}</td>
+                        <td className="print-a4-num">{formatRupees(singleSlipData.base_pay_display)}</td>
                       </tr>
                       {singleSlipData.has_encashment && (
                         <tr>
                           <td>رخصت کے پیسے ({singleSlipData.leave_encashment_days} دن)</td>
-                          <td>{formatRupees(singleSlipData.leave_encashment_amount)}</td>
+                          <td className="print-a4-num">{formatRupees(singleSlipData.leave_encashment_amount)}</td>
                         </tr>
                       )}
                       {singleSlipData.has_bonus && (
                         <tr>
                           <td>اضافی رقم / بونس</td>
-                          <td>{formatRupees(singleSlipData.bonus)}</td>
+                          <td className="print-a4-num">{formatRupees(singleSlipData.bonus)}</td>
                         </tr>
                       )}
+                      <tr className="payroll-slip-row-total">
+                        <td>کل آمدنی</td>
+                        <td className="print-a4-num">{formatRupees(singleSlipData.gross_earnings)}</td>
+                      </tr>
                     </tbody>
                   </table>
 
                   {/* Deductions */}
-                  <table className="payroll-slip-table">
+                  <table className="print-a4-table payroll-slip-table">
                     <thead>
                       <tr>
                         <th colSpan="2">{singleSlipData.deductions_section_title}</th>
@@ -351,32 +378,32 @@ export default function PayrollPrint({
                     <tbody>
                       <tr>
                         <td>غیر حاضری کٹوتی</td>
-                        <td>{formatRupees(singleSlipData.absence_deduction)}</td>
+                        <td className="print-a4-num">{formatRupees(singleSlipData.absence_deduction)}</td>
                       </tr>
                       <tr>
                         <td>بلا معاوضہ رخصت کٹوتی</td>
-                        <td>{formatRupees(singleSlipData.unpaid_leave_deduction)}</td>
+                        <td className="print-a4-num">{formatRupees(singleSlipData.unpaid_leave_deduction)}</td>
                       </tr>
                       <tr>
                         <td>تاخیر و قبل از وقت کٹوتی</td>
-                        <td>{formatRupees(singleSlipData.time_deduction)}</td>
+                        <td className="print-a4-num">{formatRupees(singleSlipData.time_deduction)}</td>
                       </tr>
                       {singleSlipData.has_advance && (
                         <tr>
                           <td>پیشگی کٹوتی</td>
-                          <td>{formatRupees(singleSlipData.advance_deduction)}</td>
+                          <td className="print-a4-num">{formatRupees(singleSlipData.advance_deduction)}</td>
                         </tr>
                       )}
                       {singleSlipData.has_other && (
                         <tr>
                           <td>دیگر کٹوتی</td>
-                          <td>{formatRupees(singleSlipData.other_deduction)}</td>
+                          <td className="print-a4-num">{formatRupees(singleSlipData.other_deduction)}</td>
                         </tr>
                       )}
                       {singleSlipData.show_rounding && (
                         <tr>
                           <td>{singleSlipData.rounding_label_urdu}</td>
-                          <td>
+                          <td className="print-a4-num">
                             <span dir="ltr">
                               {singleSlipData.rounding_display > 0
                                 ? `+${singleSlipData.rounding_display}`
@@ -387,7 +414,7 @@ export default function PayrollPrint({
                       )}
                       <tr className="payroll-slip-row-total">
                         <td>کل کٹوتیاں</td>
-                        <td>{formatRupees(singleSlipData.total_deductions)}</td>
+                        <td className="print-a4-num">{formatRupees(singleSlipData.total_deductions)}</td>
                       </tr>
                     </tbody>
                   </table>
@@ -404,7 +431,7 @@ export default function PayrollPrint({
               {/* Net Salary Prominent Card */}
               <div className="payroll-slip-net-card">
                 <span className="payroll-slip-net-label">خالص قابل ادائیگی تنخواہ:</span>
-                <span className="payroll-slip-net-value">
+                <span className="payroll-slip-net-value print-a4-num">
                   {formatRupees(singleSlipData.net_salary)}
                 </span>
               </div>
@@ -441,30 +468,30 @@ export default function PayrollPrint({
 
           {/* View: Monthly Payroll Report */}
           {targetType === 'report' && reportData && (
-            <div className="payroll-report-container">
+            <div className="print-a4-sheet print-a4-sheet--landscape payroll-report-container">
               {/* Header */}
               <div className="payroll-report-header">
-                {madrasaName && <div className="payroll-report-madrasa">{madrasaName}</div>}
-                <div className="payroll-report-title">ماہانہ پے رول رپورٹ</div>
-                <div className="payroll-report-month">
+                {madrasaName && <div className="payroll-report-madrasa print-a4-title">{madrasaName}</div>}
+                <div className="payroll-report-title print-a4-heading">ماہانہ پے رول رپورٹ</div>
+                <div className="payroll-report-month print-a4-meta">
                   {monthLabelUrdu(run?.month_date || run?.month || '')}
                 </div>
               </div>
 
               {/* Table */}
-              <table className="payroll-report-table">
+              <table className="print-a4-table print-a4-table--dense payroll-report-table">
                 <thead>
                   <tr>
                     <th>کوڈ</th>
-                    <th>استاذ کا نام</th>
+                    <th>نام استاذ</th>
                     <th>بنیادی تنخواہ</th>
                     <th>حاضر</th>
                     <th>غیر حاضر</th>
                     <th>رخصت</th>
-                    <th>غیر حاضری و رخصت کٹوتی</th>
+                    <th>غیرحاضری کٹوتی</th>
                     <th>اوقات کٹوتی</th>
                     <th>بونس</th>
-                    <th>پیشگی و دیگر کٹوتی</th>
+                    <th>پیشگی/دیگر کٹوتی</th>
                     <th>خالص تنخواہ</th>
                     <th>ادائیگی</th>
                   </tr>
@@ -482,19 +509,19 @@ export default function PayrollPrint({
                     const isPaid = row.payment_status === 'paid';
                     return (
                       <tr key={row.id || row.staff_id}>
-                        <td>{row.staff_code}</td>
+                        <td className="print-a4-num">{row.staff_code}</td>
                         <td>{row.staff_name}</td>
-                        <td>{formatRupees(row.base_salary)}</td>
-                        <td>{formatDays(row.present_days)}</td>
-                        <td>{formatDays(row.absent_days)}</td>
-                        <td>
+                        <td className="print-a4-num">{formatRupees(row.base_salary)}</td>
+                        <td className="print-a4-num">{formatDays(row.present_days)}</td>
+                        <td className="print-a4-num">{formatDays(row.absent_days)}</td>
+                        <td className="print-a4-num">
                           {formatDays(row.paid_leave_days)} / {formatDays(row.unpaid_leave_days)}
                         </td>
-                        <td>{formatRupees(absenceAndUnpaidDeduction)}</td>
-                        <td>{formatRupees(row.time_deduction)}</td>
-                        <td>{formatRupees(row.bonus)}</td>
-                        <td>{formatRupees(advanceAndOtherDeduction)}</td>
-                        <td className="payroll-report-net-cell">
+                        <td className="print-a4-num">{formatRupees(absenceAndUnpaidDeduction)}</td>
+                        <td className="print-a4-num">{formatRupees(row.time_deduction)}</td>
+                        <td className="print-a4-num">{formatRupees(row.bonus)}</td>
+                        <td className="print-a4-num">{formatRupees(advanceAndOtherDeduction)}</td>
+                        <td className="payroll-report-net-cell print-a4-num">
                           {formatRupees(row.net_salary)}
                         </td>
                         <td>{isPaid ? 'ادا شدہ' : 'غیر ادا شدہ'}</td>
@@ -505,9 +532,9 @@ export default function PayrollPrint({
                 <tfoot>
                   <tr className="payroll-report-totals-row">
                     <td colSpan="2">کل اساتذہ: {reportData.totals.teachers_count}</td>
-                    <td>{formatRupees(reportData.totals.base_salary_total)}</td>
+                    <td className="print-a4-num">{formatRupees(reportData.totals.base_salary_total)}</td>
                     <td colSpan="3">-</td>
-                    <td>
+                    <td className="print-a4-num">
                       {formatRupees(
                         roundHalfUp(
                           reportData.totals.absence_total + reportData.totals.unpaid_leave_total,
@@ -515,9 +542,9 @@ export default function PayrollPrint({
                         )
                       )}
                     </td>
-                    <td>{formatRupees(reportData.totals.time_total)}</td>
-                    <td>{formatRupees(reportData.totals.bonus_total)}</td>
-                    <td>
+                    <td className="print-a4-num">{formatRupees(reportData.totals.time_total)}</td>
+                    <td className="print-a4-num">{formatRupees(reportData.totals.bonus_total)}</td>
+                    <td className="print-a4-num">
                       {formatRupees(
                         roundHalfUp(
                           reportData.totals.advance_total + reportData.totals.other_total,
@@ -525,7 +552,7 @@ export default function PayrollPrint({
                         )
                       )}
                     </td>
-                    <td className="payroll-report-net-cell">
+                    <td className="payroll-report-net-cell print-a4-num">
                       {formatRupees(reportData.totals.net_total)}
                     </td>
                     <td>{reportData.totals.paid_count} ادا شدہ</td>

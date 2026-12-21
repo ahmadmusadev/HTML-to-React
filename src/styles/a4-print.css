@@ -1,0 +1,250 @@
+/* ==========================================================================
+   a4-print.css - Shared A4 Print Foundation
+   Strict Black & White in Print / Accessible Light & Dark Mode on Screen
+   NO emojis or decorative icons. Urdu RTL layout.
+   ========================================================================== */
+
+:root {
+  /* Standard tier (matches Fee receipt printed scale) */
+  --a4-title: 20pt;
+  --a4-heading: 16pt;
+  --a4-th: 14pt;
+  --a4-td: 13.5pt;
+  --a4-meta: 12pt;
+  --a4-line: 1.35;
+  --a4-pad-y: 2px;
+  --a4-pad-x: 6px;
+
+  /* Dense tier (for dense multi-column reports) */
+  --a4-dense-th: 11pt;
+  --a4-dense-td: 10.5pt;
+  --a4-dense-line: 1.3;
+  --a4-dense-pad-y: 1.5px;
+  --a4-dense-pad-x: 3px;
+}
+
+/* --- Shared A4 Sheet Containers --- */
+.print-a4-sheet {
+  background: #ffffff;
+  color: #000000;
+  direction: rtl;
+  font-family: 'Alvi Nastaleeq', 'Jameel Noori Nastaleeq', 'Noto Nastaleeq Urdu', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 0;
+}
+
+/* Orientation hooks (actual @page styling is dynamically injected via applyPrintPage in printPage.js) */
+.print-a4-sheet--portrait {
+  width: 100%;
+}
+
+.print-a4-sheet--landscape {
+  width: 100%;
+}
+
+/* Number / Amount formatting: prevent wrapping or clipping of numeric figures */
+.print-a4-num {
+  white-space: nowrap !important;
+}
+
+/* --- Shared Typography & Structure --- */
+.print-a4-title {
+  font-size: var(--a4-title);
+  font-weight: 800;
+  line-height: 1.25;
+  margin: 0;
+  text-align: center;
+  color: #000000;
+}
+
+.print-a4-heading {
+  font-size: var(--a4-heading);
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 0;
+  color: #000000;
+}
+
+.print-a4-meta {
+  font-size: var(--a4-meta);
+  line-height: var(--a4-line);
+  color: #000000;
+}
+
+.print-a4-section {
+  margin-bottom: 8px;
+}
+
+.print-a4-signatures {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 16px;
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+
+/* --- Shared Tables: Standard Tier --- */
+.print-a4-table {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  table-layout: auto;
+  border-collapse: collapse;
+  font-size: var(--a4-td);
+  line-height: var(--a4-line);
+  background: transparent;
+}
+
+.print-a4-table th {
+  font-size: var(--a4-th);
+  font-weight: 700;
+  padding: var(--a4-pad-y) var(--a4-pad-x);
+  border: 1px solid #bdbdbd;
+  background: transparent;
+  text-align: right;
+  color: #000000;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.print-a4-table td {
+  font-size: var(--a4-td);
+  padding: var(--a4-pad-y) var(--a4-pad-x);
+  border: 1px solid #bdbdbd;
+  background: transparent;
+  text-align: right;
+  color: #000000;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.print-a4-table thead {
+  display: table-header-group;
+}
+
+.print-a4-table tr {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+/* --- Shared Tables: Dense Tier --- */
+.print-a4-table--dense {
+  font-size: var(--a4-dense-td);
+  line-height: var(--a4-dense-line);
+}
+
+.print-a4-table--dense th {
+  font-size: var(--a4-dense-th);
+  padding: var(--a4-dense-pad-y) var(--a4-dense-pad-x);
+}
+
+.print-a4-table--dense td {
+  font-size: var(--a4-dense-td);
+  padding: var(--a4-dense-pad-y) var(--a4-dense-pad-x);
+}
+
+/* --- Print Isolation per AGENTS.md --- */
+@media print {
+  #print-portal-root .print-a4-sheet,
+  #print-portal-root .print-a4-sheet * {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    filter: none !important;
+    opacity: 1 !important;
+  }
+
+  #print-portal-root .print-a4-sheet {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+  }
+
+  #print-portal-root .print-a4-sheet table {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    table-layout: auto !important;
+    display: table !important;
+  }
+
+  #print-portal-root .print-a4-sheet thead {
+    display: table-header-group !important;
+  }
+
+  #print-portal-root .print-a4-sheet tbody {
+    display: table-row-group !important;
+  }
+
+  #print-portal-root .print-a4-sheet tfoot {
+    display: table-footer-group !important;
+  }
+
+  #print-portal-root .print-a4-sheet tr {
+    display: table-row !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  #print-portal-root .print-a4-sheet th,
+  #print-portal-root .print-a4-sheet td {
+    display: table-cell !important;
+    border-color: #bdbdbd !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    max-width: none !important;
+  }
+
+  #print-portal-root .print-a4-sheet .print-a4-num {
+    white-space: nowrap !important;
+  }
+
+  /* Specificity overrides for class print sheet inside print portal */
+  #print-portal-root .print-a4-sheet.class-print-sheet th {
+    background-color: #ffffff !important;
+    border-color: #bdbdbd !important;
+  }
+
+  #print-portal-root .print-a4-sheet.class-print-sheet td {
+    border-color: #bdbdbd !important;
+  }
+}
+
+/* Neutralize body pseudo-element gradient overlays for migrated A4 print sheets */
+@media print {
+  body.printing-class-sheet::before,
+  body.printing-class-sheet::after,
+  body.printing-hifz-completion::before,
+  body.printing-hifz-completion::after,
+  body.printing-subject-analysis::before,
+  body.printing-subject-analysis::after,
+  body.printing-para-records::before,
+  body.printing-para-records::after,
+  body.printing-admission-form::before,
+  body.printing-admission-form::after,
+  body.printing-exam-class-result::before,
+  body.printing-exam-class-result::after,
+  body.printing-exam-individual-result::before,
+  body.printing-exam-individual-result::after,
+  body.printing-attendance-student::before,
+  body.printing-attendance-student::after,
+  body.printing-attendance-class::before,
+  body.printing-attendance-class::after,
+  body.printing-entry-class::before,
+  body.printing-entry-class::after,
+  body.printing-entry-student::before,
+  body.printing-entry-student::after,
+  body.printing-entry-institute::before,
+  body.printing-entry-institute::after {
+    display: none !important;
+    content: none !important;
+    background: transparent !important;
+    background-image: none !important;
+  }
+}
+

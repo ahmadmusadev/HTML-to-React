@@ -3,6 +3,8 @@ import { useMadrasa } from '../context/MadrasaContext';
 import { mapSupabaseToUi as mapStudentToUi } from './Admissions';
 import { DEFAULT_CLASSES } from '../constants/defaults';
 import { isValidUUID } from '../lib/supabaseClient';
+import PrintPortal from '../components/PrintPortal';
+import useA4PrintPortal from '../utils/useA4PrintPortal';
 import {
   calculateTargetRuku,
   calculatePct,
@@ -14,9 +16,12 @@ import {
   mapUiToExamResultPayload
 } from '../utils/ExamsMappers';
 import { calculateClassGrading, getGradeBadgeClass } from '../utils/classGrading';
+import '../styles/a4-print.css';
+import './ExamsPrint.css';
 
 export default function Exams() {
   const {
+    activeMadrasa,
     activeMadrasaId,
     loadMadrasaData,
     saveMadrasaData,
@@ -477,8 +482,30 @@ export default function Exams() {
   };
 
   // Sub-tab 4: Class Exam Result
-  const renderClassExamResult = async () => {
-    if (!crExamClass) { alert('کلاس منتخب کریں'); return; }
+  const [crPrintNotice, setCrPrintNotice] = useState(null);
+  const [indPrintNotice, setIndPrintNotice] = useState(null);
+  const {
+    isPrinting: isPrintingClassResult,
+    startPrint: startClassResultPrint
+  } = useA4PrintPortal('printing-exam-class-result', 'portrait');
+  const {
+    isPrinting: isPrintingIndividualResult,
+    startPrint: startIndividualResultPrint
+  } = useA4PrintPortal('printing-exam-individual-result', 'portrait');
+
+  const formatPrintClassGrade = (grade) => {
+    if (!grade) return grade;
+    return String(grade)
+      .replace(/اعلیٰ\s*A/g, 'اعلیٰ (الف)')
+      .replace(/اعلیٰ\s*B/g, 'اعلیٰ (ب)');
+  };
+
+  const renderClassExamResult = async (options = {}) => {
+    const silent = Boolean(options && options.silent === true);
+    if (!crExamClass) {
+      if (!silent) alert('کلاس منتخب کریں');
+      return null;
+    }
     const cls = classesList.find(c => c.id === crExamClass || c.name === crExamClass || c.class_name === crExamClass);
     const yr = parseInt(crExamYear);
 
@@ -499,26 +526,49 @@ export default function Exams() {
       if (crExamTerm !== 'annual') results = results.filter(e => e.term === crExamTerm);
     }
 
-    if (!results.length) { setCrResultsData('empty'); return; }
+    if (!results.length) {
+      setCrResultsData('empty');
+      return null;
+    }
     const avg = results.reduce((s, r) => s + (r.pct || 0), 0) / results.length;
     const classGrading = calculateClassGrading(results);
-    setCrResultsData({ clsName: cls ? (cls.class_name || cls.name) : '', term: crExamTerm, year: yr, results, avg, classGrading });
+    const payload = { clsName: cls ? (cls.class_name || cls.name) : '', term: crExamTerm, year: yr, results, avg, classGrading };
+    setCrResultsData(payload);
+    setCrPrintNotice(null);
+    return payload;
   };
 
   const printClassExamResult = async () => {
-    if (!crResultsData || crResultsData === 'empty') {
-      await renderClassExamResult();
+    setCrPrintNotice(null);
+    if (!crExamClass) {
+      setCrPrintNotice('پرنٹ کرنے سے پہلے براہِ کرم کلاس منتخب کریں۔');
+      return;
     }
-    setTimeout(() => window.print(), 100);
+    let targetData = crResultsData;
+    if (!targetData || targetData === 'empty' || !Array.isArray(targetData.results) || targetData.results.length === 0) {
+      targetData = await renderClassExamResult({ silent: true });
+    }
+    if (!targetData || targetData === 'empty' || !Array.isArray(targetData.results) || targetData.results.length === 0) {
+      setCrPrintNotice('اس کلاس کا کوئی رزلٹ موجود نہیں ہے، اس لیے پرنٹ نہیں کیا جا سکتا۔');
+      return;
+    }
+    startClassResultPrint();
   };
 
   // Sub-tab 5: Individual Exam Result
-  const renderIndividualExamResult = async () => {
+  const renderIndividualExamResult = async (options = {}) => {
+    const silent = Boolean(options && options.silent === true);
     const id = indExamId.trim();
-    if (!id) { alert('رجسٹریشن نمبر درج کریں'); return; }
+    if (!id) {
+      if (!silent) alert('رجسٹریشن نمبر درج کریں');
+      return null;
+    }
     const yr = parseInt(indExamYear);
     const s = records.find(r => r.isAdmissionProfile && (String(r.admRegNo).trim() === id || String(r.roll_number || '').trim() === id || String(r.id).trim() === id));
-    if (!s) { setIndResultsData('notfound'); return; }
+    if (!s) {
+      setIndResultsData('notfound');
+      return null;
+    }
     
     let results = [];
     try {
@@ -527,22 +577,43 @@ export default function Exams() {
         year: yr
       });
       results = (fetched || []).map(mapExamResultToUi).filter(Boolean);
+      results = results.filter(e =>
+        (!e.studentId && !e.regNo) ||
+        e.studentId === s.id ||
+        String(e.regNo || '').trim() === id
+      );
     } catch (e) {
       console.warn('Failed to query individual exam results from Supabase, checking local:', e);
       results = examResults.filter(e => ((e.studentId && e.studentId === s.id) || e.regNo === id) && Number(e.year) === yr);
     }
 
-    if (!results.length) { setIndResultsData({ empty: true, student: s, year: yr }); return; }
+    if (!results.length) {
+      setIndResultsData({ empty: true, student: s, year: yr });
+      return null;
+    }
     
     const avg = results.reduce((sum, r) => sum + (r.pct || 0), 0) / results.length;
-    setIndResultsData({ student: s, results, avg, year: yr });
+    const payload = { student: s, regNo: id, results, avg, year: yr };
+    setIndResultsData(payload);
+    setIndPrintNotice(null);
+    return payload;
   };
 
   const printIndividualExamResult = async () => {
-    if (!indResultsData || indResultsData === 'notfound') {
-      await renderIndividualExamResult();
+    setIndPrintNotice(null);
+    if (!indExamId.trim()) {
+      setIndPrintNotice('پرنٹ کرنے سے پہلے براہِ کرم طالب علم کا رجسٹریشن نمبر درج کریں۔');
+      return;
     }
-    setTimeout(() => window.print(), 100);
+    let targetData = indResultsData;
+    if (!targetData || targetData === 'notfound' || targetData.empty || !Array.isArray(targetData.results) || targetData.results.length === 0) {
+      targetData = await renderIndividualExamResult({ silent: true });
+    }
+    if (!targetData || targetData === 'notfound' || targetData.empty || !Array.isArray(targetData.results) || targetData.results.length === 0) {
+      setIndPrintNotice('اس طالب علم کا رزلٹ موجود نہیں ہے، اس لیے پرنٹ نہیں کیا جا سکتا۔');
+      return;
+    }
+    startIndividualResultPrint();
   };
 
   return (
@@ -895,6 +966,11 @@ export default function Exams() {
               <button onClick={renderClassExamResult} style={{ background: "var(--accent)" }}>رزلٹ دیکھیں</button>
               <button onClick={printClassExamResult} style={{ background: "var(--accent-2)" }}>پرنٹ کریں</button>
             </div>
+            {crPrintNotice && (
+              <div role="alert" style={{ marginTop: "10px", fontWeight: 700, color: "#b91c1c" }}>
+                {crPrintNotice}
+              </div>
+            )}
           </div>
           
           <div id="classExamResultArea">
@@ -964,7 +1040,70 @@ export default function Exams() {
               </div>
             )}
           </div>
-          <div id="classExamResultPrint" style={{ display: "none" }}></div>
+          {isPrintingClassResult && crResultsData && crResultsData !== 'empty' && Array.isArray(crResultsData.results) && crResultsData.results.length > 0 && (
+            <PrintPortal>
+              <div className="print-a4-sheet print-a4-sheet--portrait exams-print-sheet" dir="rtl">
+                <div className="exams-print-header">
+                  <h1 className="print-a4-title">{activeMadrasa?.name || 'جامعہ حفظ القرآن الکریم'}</h1>
+                  <div className="print-a4-heading">کلاس رزلٹ</div>
+                  <div className="print-a4-meta">
+                    کلاس: {crResultsData.clsName || '—'} | {crResultsData.term === 'annual' ? 'سالانہ' : (crResultsData.term === 'first' ? 'پہلی ششماہی' : 'دوسری ششماہی')} <span className="print-a4-num">{crResultsData.year}</span> | تاریخ: <span className="print-a4-num">{new Date().toLocaleDateString('ur-PK')}</span>
+                  </div>
+                  <div className="exams-print-summary-row">
+                    <span>اوسط: <span className="print-a4-num">{crResultsData.avg.toFixed(1)}%</span></span>
+                    {crResultsData.classGrading && crResultsData.classGrading.classGrade !== '—' && (
+                      <span className="exams-print-chip">درجہ کلاس: {formatPrintClassGrade(crResultsData.classGrading.classGrade)}</span>
+                    )}
+                    {crResultsData.classGrading && crResultsData.classGrading.total > 0 && (
+                      <>
+                        <span className="exams-print-chip">اعلیٰ: <span className="print-a4-num">{crResultsData.classGrading.aCount} ({crResultsData.classGrading.aPct}%)</span></span>
+                        <span className="exams-print-chip">اوسط: <span className="print-a4-num">{crResultsData.classGrading.mCount} ({crResultsData.classGrading.mPct}%)</span></span>
+                        <span className="exams-print-chip">کمزور: <span className="print-a4-num">{crResultsData.classGrading.wCount} ({crResultsData.classGrading.wPct}%)</span></span>
+                      </>
+                    )}
+                  </div>
+                </div>
+                <table className="print-a4-table print-a4-table--dense exams-print-table--class" dir="rtl">
+                  <colgroup>
+                    <col style={{ width: '15mm' }} />
+                    <col />
+                    <col style={{ width: '26mm' }} />
+                    <col style={{ width: '16mm' }} />
+                    <col style={{ width: '14mm' }} />
+                    <col style={{ width: '14mm' }} />
+                    <col style={{ width: '16mm' }} />
+                    <col style={{ width: '21mm' }} />
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      <th>نمبر شمار</th>
+                      <th>نام</th>
+                      <th>رجسٹریشن نمبر</th>
+                      <th>ششماہی</th>
+                      <th>ہدف</th>
+                      <th>حاصل</th>
+                      <th>فیصد</th>
+                      <th>درجہ</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {crResultsData.results.map((r, i) => (
+                      <tr key={r.id || r.studentId || r.regNo || i}>
+                        <td className="print-a4-num exams-print-nowrap">{i + 1}</td>
+                        <td className="exams-print-name-cell">{r.studentName || '—'}</td>
+                        <td className="print-a4-num exams-print-nowrap">{r.regNo || '—'}</td>
+                        <td className="exams-print-nowrap">{r.term === 'first' ? 'پہلی' : 'دوسری'}</td>
+                        <td className="print-a4-num exams-print-nowrap">{r.targetRuku}</td>
+                        <td className="print-a4-num exams-print-nowrap">{r.achievedRuku}</td>
+                        <td className="print-a4-num exams-print-nowrap">{r.pct}%</td>
+                        <td className="exams-print-nowrap">{getExamGrade(r.pct)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </PrintPortal>
+          )}
         </div>
       )}
 
@@ -993,6 +1132,11 @@ export default function Exams() {
               <button onClick={renderIndividualExamResult} style={{ background: "var(--accent)" }}>رزلٹ دیکھیں</button>
               <button onClick={printIndividualExamResult} style={{ background: "var(--accent-2)" }}>پرنٹ کریں</button>
             </div>
+            {indPrintNotice && (
+              <div role="alert" style={{ marginTop: "10px", fontWeight: 700, color: "#b91c1c" }}>
+                {indPrintNotice}
+              </div>
+            )}
           </div>
           
           <div id="individualExamResultArea">
@@ -1039,7 +1183,45 @@ export default function Exams() {
               </div>
             )}
           </div>
-          <div id="individualExamResultPrint" style={{ display: "none" }}></div>
+          {isPrintingIndividualResult && indResultsData && indResultsData !== 'notfound' && !indResultsData.empty && Array.isArray(indResultsData.results) && indResultsData.results.length > 0 && (
+            <PrintPortal>
+              <div className="print-a4-sheet print-a4-sheet--portrait exams-print-sheet" dir="rtl">
+                <div className="exams-print-header">
+                  <h1 className="print-a4-title">{activeMadrasa?.name || 'جامعہ حفظ القرآن الکریم'}</h1>
+                  <div className="print-a4-heading">انفرادی رزلٹ <span className="print-a4-num">{indResultsData.year}</span></div>
+                  <div className="print-a4-meta">
+                    طالب علم: <b>{indResultsData.student.name}</b> | والد: {indResultsData.student.admFatherName || indResultsData.student.father_name || '—'} | رجسٹریشن نمبر: <span className="print-a4-num">{indResultsData.regNo || indResultsData.student.admRegNo || indExamId}</span>
+                  </div>
+                  <div className="exams-print-summary-row">
+                    <span>سالانہ اوسط: <span className="print-a4-num">{indResultsData.avg.toFixed(1)}%</span> ({getExamGrade(indResultsData.avg)})</span>
+                    <span>تاریخ: <span className="print-a4-num">{new Date().toLocaleDateString('ur-PK')}</span></span>
+                  </div>
+                </div>
+                <table className="print-a4-table exams-print-table--individual" dir="rtl">
+                  <thead>
+                    <tr>
+                      <th>ششماہی</th>
+                      <th>ہدف (رکوع)</th>
+                      <th>حاصل (رکوع)</th>
+                      <th>فیصد</th>
+                      <th>درجہ</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {indResultsData.results.map((r, i) => (
+                      <tr key={r.id || r.term || i}>
+                        <td>{r.term === 'first' ? 'پہلی ششماہی' : (r.term === 'second' ? 'دوسری ششماہی' : 'سالانہ')}</td>
+                        <td className="print-a4-num">{r.targetRuku}</td>
+                        <td className="print-a4-num">{r.achievedRuku}</td>
+                        <td className="print-a4-num">{r.pct}%</td>
+                        <td>{getExamGrade(r.pct)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </PrintPortal>
+          )}
         </div>
       )}
     </div>

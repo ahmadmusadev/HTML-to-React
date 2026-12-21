@@ -851,29 +851,13 @@
 }
 
 /* ========================================================= */
-/* Print-Ready Sheet Layout (A4 Portrait, Strict RTL)        */
+/* Print-Ready Sheet Layout (A4 Portrait, Strict RTL - A4 Standard) */
 /* ========================================================= */
 .subject-analysis-print-sheet {
   display: none;
 }
 
 @media print {
-  @page {
-    size: A4 portrait;
-    margin: 8mm 10mm 10mm 10mm;
-  }
-
-  html, body {
-    background: #ffffff !important;
-    color: #000000 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    font-size: 12pt;
-    direction: rtl !important;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-  }
-
   body.printing-subject-analysis #root,
   body.printing-subject-analysis .tab-content,
   body.printing-subject-analysis .wrap,
@@ -901,26 +885,24 @@
     direction: rtl !important;
     font-family: 'Alvi Nastaleeq', 'Jameel Noori Nastaleeq', 'Noto Naskh Arabic', serif !important;
     box-sizing: border-box !important;
-    padding: 0 !important;
-    margin: 0 !important;
   }
 
   .subject-print-header {
     text-align: center;
-    border-bottom: 2px solid #000000;
+    border-bottom: 1.5px solid #000000;
     padding-bottom: 8px;
     margin-bottom: 12px;
   }
 
   .subject-print-inst-name {
-    font-size: 18pt;
+    font-size: var(--a4-title);
     font-weight: 900;
     margin: 0 0 4px 0;
     color: #000000;
   }
 
   .subject-print-doc-title {
-    font-size: 14pt;
+    font-size: var(--a4-heading);
     font-weight: 800;
     margin: 0 0 2px 0;
     color: #000000;
@@ -930,15 +912,14 @@
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 6px;
-    border: 1px solid #000000;
+    border: 1px solid #bdbdbd;
     padding: 8px 10px;
     margin-bottom: 12px;
-    background: #f8fafc !important;
-    -webkit-print-color-adjust: exact !important;
+    background: transparent !important;
   }
 
   .subject-print-meta-item {
-    font-size: 9.5pt;
+    font-size: var(--a4-meta);
     color: #000000;
   }
 
@@ -951,62 +932,73 @@
     border-collapse: collapse;
     margin-bottom: 14px;
     page-break-inside: avoid;
+    border: 1px solid #bdbdbd !important;
   }
 
   .subject-print-mizan-table th,
   .subject-print-mizan-table td {
-    border: 1px solid #000000 !important;
-    padding: 5px 4px;
+    border: 1px solid #bdbdbd !important;
+    padding: var(--a4-pad-y) var(--a4-pad-x);
     text-align: center;
-    font-size: 10pt;
+    font-size: var(--a4-td);
     vertical-align: middle;
+    color: #000000 !important;
+    background: #ffffff !important;
   }
 
   .subject-print-mizan-table thead tr.main-head th {
-    background: #111111 !important;
-    color: #ffffff !important;
+    background: #ffffff !important;
+    color: #000000 !important;
     font-weight: 800;
-    -webkit-print-color-adjust: exact !important;
+    font-size: var(--a4-th) !important;
+    border: 1px solid #bdbdbd !important;
+    border-bottom: 1.5px solid #000000 !important;
   }
 
   .subject-print-mizan-table thead tr.sub-head th {
-    background: #eeeeee !important;
+    background: transparent !important;
     color: #000000 !important;
     font-weight: 700;
-    -webkit-print-color-adjust: exact !important;
+    border: 1px solid #bdbdbd !important;
   }
 
   .subject-print-mizan-table tbody tr.values-row td {
     font-weight: 800;
-    font-size: 11pt;
+    font-size: var(--a4-td);
+    background: #ffffff !important;
   }
 
   .subject-print-mizan-table tfoot tr.grand-row td {
-    background: #f0f0f0 !important;
+    background: #ffffff !important;
     font-weight: 800;
-    -webkit-print-color-adjust: exact !important;
+    border: 1px solid #bdbdbd !important;
   }
 
   .subject-print-student-table {
     width: 100%;
     border-collapse: collapse;
     margin-bottom: 18px;
+    border: 1px solid #bdbdbd !important;
   }
 
   .subject-print-student-table th,
   .subject-print-student-table td {
-    border: 1px solid #000000 !important;
-    padding: 4px 6px;
+    border: 1px solid #bdbdbd !important;
+    padding: var(--a4-pad-y) var(--a4-pad-x);
     text-align: center;
-    font-size: 9.5pt;
+    font-size: var(--a4-td);
     vertical-align: middle;
+    color: #000000 !important;
+    background: #ffffff !important;
   }
 
   .subject-print-student-table thead th {
-    background: #eeeeee !important;
+    background: #ffffff !important;
     color: #000000 !important;
     font-weight: 800;
-    -webkit-print-color-adjust: exact !important;
+    font-size: var(--a4-th) !important;
+    border: 1px solid #bdbdbd !important;
+    border-bottom: 1.5px solid #000000 !important;
   }
 
   .subject-print-student-table tbody tr {
@@ -1030,9 +1022,9 @@
   .subject-print-sig-col {
     text-align: center;
     width: 28%;
-    border-top: 1px solid #000000;
+    border-top: 1.5px solid #000000;
     padding-top: 4px;
-    font-size: 10pt;
+    font-size: var(--a4-meta);
     font-weight: 700;
   }
 }

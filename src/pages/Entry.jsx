@@ -7,8 +7,10 @@ import { isValidUUID } from '../lib/supabaseClient';
 import { mapSupabaseToUi as mapStudentToUi } from './Admissions';
 import SubjectAnalysisModal from '../components/SubjectAnalysisModal';
 import PrintPortal from '../components/PrintPortal';
+import useA4PrintPortal from '../utils/useA4PrintPortal';
 import { calculateClassGrading, calculateInstituteGrading, getIndividualStudentGrade, getGradeBadgeClass } from '../utils/classGrading';
 import './Entry.css';
+import './EntryPrint.css';
 
 // Constants from edit.html
 const ME_COLS = [
@@ -21,6 +23,21 @@ const ME_COLS = [
   { key: 'itmaad', label: 'اعتماد', max: 10, icon: '' },
 ];
 const ME_MAX_TOTAL = ME_COLS.filter(c => c.max).reduce((s, c) => s + c.max, 0);
+
+const formatPrintGrade = (grade) => {
+  if (!grade) return grade;
+  return String(grade)
+    .replace(/اعلیٰ\s*A/g, 'اعلیٰ (الف)')
+    .replace(/اعلیٰ\s*B/g, 'اعلیٰ (ب)');
+};
+
+// Shared matcher for the student report: finds the student's own row inside one exam
+// with the same rule the student report exam filter uses, so the on-screen table,
+// the overall average and the print can never disagree.
+const findStudentExamRow = (exam, id) => {
+  if (!exam || !Array.isArray(exam.students)) return undefined;
+  return exam.students.find(s => String(s.regNo).trim() === id || (s.student_id && String(s.student_id) === id));
+};
 
 // Helper for monthly evaluation attendance calculations
 export function getPreviousMonthInfo(currentMonthName, academicStartYear) {
@@ -434,8 +451,11 @@ export default function Entry({ initialTab = null }) {
     setMeStudents(null);
     setMlStudents(null);
     setCrResultsData(null);
+    setCrPrintNotice(null);
     setSrResultsData(null);
+    setSrPrintNotice(null);
     setIrResultsData(null);
+    setIrPrintNotice(null);
   };
 
   const defaultYear = String(getCurrentAcademicYearStart());
@@ -1455,9 +1475,27 @@ export default function Entry({ initialTab = null }) {
   const [crMonth, setCrMonth] = useState('اپریل');
   const [crYear, setCrYear] = useState(defaultYear);
   const [crResultsData, setCrResultsData] = useState(null);
+  const [crPrintData, setCrPrintData] = useState(null);
+  const [crPrintNotice, setCrPrintNotice] = useState(null);
+  const {
+    isPrinting: isPrintingClassReport,
+    startPrint: startClassReportPrint
+  } = useA4PrintPortal('printing-entry-class', 'landscape');
+  const {
+    isPrinting: isPrintingStudentReport,
+    startPrint: startStudentReportPrint
+  } = useA4PrintPortal('printing-entry-student', 'landscape');
+  const {
+    isPrinting: isPrintingInstituteResult,
+    startPrint: startInstituteResultPrint
+  } = useA4PrintPortal('printing-entry-institute', 'landscape');
 
-  const renderClassReport = () => {
-    if (!crClassSelect) { alert('کلاس منتخب کریں'); return; }
+  const renderClassReport = (options) => {
+    const silent = Boolean(options && options.silent === true);
+    if (!crClassSelect) {
+      if (!silent) alert('کلاس منتخب کریں');
+      return null;
+    }
     const cls = classesList.find(c => c.id === crClassSelect || c.name === crClassSelect || c.class_name === crClassSelect);
     const exam = monthlyExams.find(r => 
       (r.classId === crClassSelect || (cls && (r.className === cls.name || r.className === cls.class_name || r.classId === cls.id || r.classId === cls.name))) && 
@@ -1465,39 +1503,90 @@ export default function Entry({ initialTab = null }) {
       String(r.year) === String(crYear)
     );
     
-    if (!exam) { setCrResultsData('empty'); return; }
+    if (!exam) { setCrResultsData('empty'); return null; }
     const avg = exam.students.reduce((s, r) => s + (r.pct || 0), 0) / exam.students.length;
     const classGrading = calculateClassGrading(exam.students);
-    setCrResultsData({ clsName: cls ? (cls.name || cls.className || crClassSelect) : '', month: crMonth, year: crYear, exam, avg, classGrading });
+    const payload = { clsName: cls ? (cls.name || cls.className || crClassSelect) : '', month: crMonth, year: crYear, exam, avg, classGrading };
+    setCrResultsData(payload);
+    return payload;
+  };
+
+  const handlePrintClassReport = () => {
+    setCrPrintNotice(null);
+    if (!crClassSelect) {
+      setCrPrintData(null);
+      setCrPrintNotice('پرنٹ کرنے سے پہلے براہِ کرم کلاس منتخب کریں۔');
+      return;
+    }
+    const payload = renderClassReport({ silent: true });
+    if (!payload || !payload.exam || !Array.isArray(payload.exam.students) || payload.exam.students.length === 0) {
+      setCrPrintData(null);
+      setCrPrintNotice('اس کلاس اور مہینے کا کوئی ماہانہ جائزہ ریکارڈ موجود نہیں ہے، اس لیے پرنٹ نہیں کیا جا سکتا۔');
+      return;
+    }
+    setCrPrintData(payload);
+    startClassReportPrint();
   };
 
   // --- 4. Student Report ---
   const [srStudentId, setSrStudentId] = useState('');
   const [srResultsData, setSrResultsData] = useState(null);
+  const [srPrintData, setSrPrintData] = useState(null);
+  const [srPrintNotice, setSrPrintNotice] = useState(null);
 
-  const renderStudentReport = () => {
+  const renderStudentReport = (options) => {
+    const silent = Boolean(options && options.silent === true);
     const id = srStudentId.trim();
-    if (!id) { alert('رجسٹریشن نمبر درج کریں'); return; }
+    if (!id) {
+      if (!silent) alert('رجسٹریشن نمبر درج کریں');
+      return null;
+    }
     const student = records.find(r => r.isAdmissionProfile && r.admRegNo === id) ||
                     studentsList.find(s => s.roll_number === id || s.id === id);
-    if (!student) { setSrResultsData('notfound'); return; }
+    if (!student) { setSrResultsData('notfound'); return null; }
     
     const exams = monthlyExams.filter(exam => exam.students && exam.students.some(s => String(s.regNo) === id || (s.student_id && String(s.student_id) === id)))
                               .sort((a,b) => Number(a.year) - Number(b.year) || 0);
     
-    if (!exams.length) { setSrResultsData({ empty: true, student }); return; }
-    const avgAll = exams.reduce((s, e) => { const st = e.students.find(x => x.regNo === id); return s + (st?.pct || 0); }, 0) / exams.length;
-    setSrResultsData({ student, exams, avgAll });
+    if (!exams.length) { setSrResultsData({ empty: true, student }); return null; }
+    const avgAll = exams.reduce((s, e) => { const st = findStudentExamRow(e, id); return s + (st?.pct || 0); }, 0) / exams.length;
+    const payload = { student, exams, avgAll };
+    setSrResultsData(payload);
+    return payload;
+  };
+
+  const handlePrintStudentReport = () => {
+    setSrPrintNotice(null);
+    if (!srStudentId.trim()) {
+      setSrPrintData(null);
+      setSrPrintNotice('پرنٹ کرنے سے پہلے براہِ کرم طالب علم منتخب کریں۔');
+      return;
+    }
+    const payload = renderStudentReport({ silent: true });
+    if (!payload || !Array.isArray(payload.exams) || payload.exams.length === 0) {
+      setSrPrintData(null);
+      setSrPrintNotice('اس طالب علم کا کوئی ماہانہ جائزہ ریکارڈ موجود نہیں ہے، اس لیے پرنٹ نہیں کیا جا سکتا۔');
+      return;
+    }
+    setSrPrintData(payload);
+    startStudentReportPrint();
   };
 
   // --- 5. Institute Result ---
   const [irMonth, setIrMonth] = useState('اپریل');
   const [irYear, setIrYear] = useState(defaultYear);
   const [irResultsData, setIrResultsData] = useState(null);
+  const [irPrintData, setIrPrintData] = useState(null);
+  const [irPrintNotice, setIrPrintNotice] = useState(null);
 
-  const renderInstituteResult = () => {
+  const renderInstituteResult = (options) => {
+    const silent = Boolean(options && options.silent === true);
+    if (!irMonth || !irYear) {
+      if (!silent) alert('براہِ کرم مہینہ اور سال منتخب کریں');
+      return null;
+    }
     const exams = monthlyExams.filter(r => r.month === irMonth && String(r.year) === String(irYear));
-    if (!exams.length) { setIrResultsData('empty'); return; }
+    if (!exams.length) { setIrResultsData('empty'); return null; }
     
     const totalStudents = exams.reduce((s, e) => s + (e.students ? e.students.length : 0), 0);
     const overallAvg = totalStudents > 0
@@ -1513,14 +1602,33 @@ export default function Entry({ initialTab = null }) {
     // Evaluate whole institution based on all classes
     const instituteGrading = calculateInstituteGrading(evaluatedExams);
 
-    setIrResultsData({
+    const payload = {
       month: irMonth,
       year: irYear,
       exams: evaluatedExams,
       totalStudents,
       overallAvg,
       instituteGrading
-    });
+    };
+    setIrResultsData(payload);
+    return payload;
+  };
+
+  const handlePrintInstituteResult = () => {
+    setIrPrintNotice(null);
+    if (!irMonth || !irYear) {
+      setIrPrintData(null);
+      setIrPrintNotice('پرنٹ کرنے سے پہلے براہِ کرم مہینہ اور سال منتخب کریں۔');
+      return;
+    }
+    const payload = renderInstituteResult({ silent: true });
+    if (!payload || !Array.isArray(payload.exams) || payload.exams.length === 0) {
+      setIrPrintData(null);
+      setIrPrintNotice('اس مہینے کا کوئی ماہانہ جائزہ ریکارڈ موجود نہیں ہے، اس لیے پرنٹ نہیں کیا جا سکتا۔');
+      return;
+    }
+    setIrPrintData(payload);
+    startInstituteResultPrint();
   };
 
   return (
@@ -2370,8 +2478,13 @@ export default function Entry({ initialTab = null }) {
             </div>
             <div className="btn-container" style={{ marginTop: "14px" }}>
               <button onClick={renderClassReport} style={{ background: "var(--accent)" }}>رپورٹ دیکھیں</button>
-              <button onClick={() => window.print()} style={{ background: "var(--accent-2)" }}>پرنٹ کریں</button>
+              <button onClick={handlePrintClassReport} style={{ background: "var(--accent-2)" }}>پرنٹ کریں</button>
             </div>
+            {crPrintNotice && (
+              <div role="alert" style={{ marginTop: "10px", fontWeight: 700, color: "var(--danger, #b91c1c)" }}>
+                {crPrintNotice}
+              </div>
+            )}
           </div>
           <div className="printable-area">
             {crResultsData === 'empty' ? <div className="empty-dashboard-state">{crClassSelect} — {crMonth} {crYear} کا کوئی ریکارڈ موجود نہیں</div> :
@@ -2434,6 +2547,77 @@ export default function Entry({ initialTab = null }) {
                 </div>
              )}
           </div>
+          {isPrintingClassReport && crPrintData && crPrintData.exam && Array.isArray(crPrintData.exam.students) && crPrintData.exam.students.length > 0 && (
+            <PrintPortal>
+              <div className="print-a4-sheet print-a4-sheet--landscape entry-print-sheet" dir="rtl">
+                <div className="entry-print-header">
+                  <h1 className="print-a4-title">{activeMadrasa?.name || 'جامعہ حفظ القرآن الکریم'}</h1>
+                  <div className="print-a4-heading">ماہانہ جائزہ رپورٹ</div>
+                  <div className="print-a4-meta">
+                    کلاس: {crPrintData.clsName || crPrintData.exam.className || '—'} | <span className="print-a4-num">{crPrintData.month} {crPrintData.year}</span> | طلباء: <span className="print-a4-num">{crPrintData.exam.students.length}</span> | تاریخ: <span className="print-a4-num">{new Date().toLocaleDateString('ur-PK')}</span>
+                  </div>
+                  <div className="entry-print-summary-row">
+                    <span className="entry-print-chip">اوسط: <span className="print-a4-num">{crPrintData.avg.toFixed(1)}%</span></span>
+                    {crPrintData.classGrading && crPrintData.classGrading.classGrade !== '—' && (
+                      <span className="entry-print-chip">درجہ کلاس: {formatPrintGrade(crPrintData.classGrading.classGrade)}</span>
+                    )}
+                    {crPrintData.classGrading && crPrintData.classGrading.total > 0 && (
+                      <>
+                        <span className="entry-print-chip">اعلیٰ: <span className="print-a4-num">{crPrintData.classGrading.aCount} ({crPrintData.classGrading.aPct}%)</span></span>
+                        <span className="entry-print-chip">اوسط: <span className="print-a4-num">{crPrintData.classGrading.mCount} ({crPrintData.classGrading.mPct}%)</span></span>
+                        <span className="entry-print-chip">کمزور: <span className="print-a4-num">{crPrintData.classGrading.wCount} ({crPrintData.classGrading.wPct}%)</span></span>
+                      </>
+                    )}
+                  </div>
+                </div>
+                <table className="print-a4-table print-a4-table--dense entry-print-table--class" dir="rtl">
+                  <colgroup>
+                    <col style={{ width: '12mm' }} />
+                    <col style={{ width: '22mm' }} />
+                    <col />
+                    <col style={{ width: '20mm' }} />
+                    <col style={{ width: '22mm' }} />
+                    <col style={{ width: '20mm' }} />
+                    <col style={{ width: '20mm' }} />
+                    <col style={{ width: '20mm' }} />
+                    <col style={{ width: '16mm' }} />
+                    <col style={{ width: '16mm' }} />
+                    <col style={{ width: '14mm' }} />
+                    <col style={{ width: '30mm' }} />
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      <th>نمبر</th>
+                      <th>رجسٹریشن نمبر</th>
+                      <th>نام</th>
+                      {ME_COLS.filter(c => !c.sub && c.max).map(c => <th key={c.key}>{c.label}</th>)}
+                      <th>پارہ</th>
+                      <th>رکوع</th>
+                      <th>کل</th>
+                      <th>فیصد</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {crPrintData.exam.students.map((s, i) => {
+                      const sg = meGrade(s.pct || 0);
+                      return (
+                        <tr key={i}>
+                          <td className="print-a4-num">{i + 1}</td>
+                          <td className="print-a4-num">{s.regNo || '-'}</td>
+                          <td className="entry-print-name-cell">{s.name || '-'}</td>
+                          {ME_COLS.filter(c => !c.sub && c.max).map(c => <td key={c.key} className="print-a4-num">{s[c.key] ?? 0}/{c.max}</td>)}
+                          <td className="print-a4-num">{s.para || '—'}</td>
+                          <td className="print-a4-num">{s.tarkoo || s.ruku || '—'}</td>
+                          <td className="print-a4-num">{s.total}</td>
+                          <td className="print-a4-num">{s.pct}% ({formatPrintGrade(sg.g)})</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </PrintPortal>
+          )}
         </div>
       )}
 
@@ -2452,6 +2636,11 @@ export default function Entry({ initialTab = null }) {
               <input type="text" value={srStudentId} onChange={e => setSrStudentId(e.target.value)} placeholder="رجسٹریشن نمبر..." />
               <button onClick={renderStudentReport}>رپورٹ دیکھیں</button>
             </div>
+            {srPrintNotice && (
+              <div role="alert" style={{ marginTop: "10px", fontWeight: 700, color: "var(--danger, #b91c1c)" }}>
+                {srPrintNotice}
+              </div>
+            )}
           </div>
           <div className="printable-area">
             {srResultsData === 'notfound' ? <div className="empty-dashboard-state">کوئی طالب علم نہیں ملا</div> :
@@ -2475,7 +2664,7 @@ export default function Entry({ initialTab = null }) {
                       </thead>
                       <tbody>
                         {srResultsData.exams.map((exam, i) => {
-                          const s = exam.students.find(x => x.regNo === srStudentId);
+                          const s = findStudentExamRow(exam, srStudentId.trim());
                           const sg = meGrade(s?.pct || 0);
                           return (
                             <tr key={i}>
@@ -2493,11 +2682,70 @@ export default function Entry({ initialTab = null }) {
                     </table>
                   </div>
                   <div style={{ textAlign: "center", marginTop: "14px" }} className="no-print">
-                    <button onClick={() => window.print()} style={{ background: "var(--accent-2)", color: "#fff", border: "none", padding: "10px 28px", borderRadius: "8px", cursor: "pointer", fontWeight: "700" }}>پرنٹ کریں</button>
+                    <button onClick={handlePrintStudentReport} style={{ background: "var(--accent-2)", color: "#fff", border: "none", padding: "10px 28px", borderRadius: "8px", cursor: "pointer", fontWeight: "700" }}>پرنٹ کریں</button>
                   </div>
                 </div>
              )}
           </div>
+          {isPrintingStudentReport && srPrintData && Array.isArray(srPrintData.exams) && srPrintData.exams.length > 0 && (
+            <PrintPortal>
+              <div className="print-a4-sheet print-a4-sheet--landscape entry-print-sheet" dir="rtl">
+                <div className="entry-print-header">
+                  <h1 className="print-a4-title">{activeMadrasa?.name || 'جامعہ حفظ القرآن الکریم'}</h1>
+                  <div className="print-a4-heading">انفرادی رپورٹ</div>
+                  <div className="print-a4-meta">
+                    نام: {srPrintData.student.name || '—'} | رجسٹریشن نمبر: <span className="print-a4-num">{srPrintData.student.admRegNo || srPrintData.student.roll_number || '—'}</span> | کلاس: {srPrintData.exams[0]?.className || '—'} | تاریخ: <span className="print-a4-num">{new Date().toLocaleDateString('ur-PK')}</span>
+                  </div>
+                  <div className="entry-print-summary-row">
+                    <span className="entry-print-chip">مجموعی اوسط: <span className="print-a4-num">{srPrintData.avgAll.toFixed(1)}%</span> ({formatPrintGrade(meGrade(srPrintData.avgAll).g)})</span>
+                  </div>
+                </div>
+                <table className="print-a4-table entry-print-table--student" dir="rtl">
+                  <colgroup>
+                    <col style={{ width: '30mm' }} />
+                    <col style={{ width: '45mm' }} />
+                    <col style={{ width: '20mm' }} />
+                    <col style={{ width: '22mm' }} />
+                    <col style={{ width: '20mm' }} />
+                    <col style={{ width: '20mm' }} />
+                    <col style={{ width: '20mm' }} />
+                    <col style={{ width: '18mm' }} />
+                    <col style={{ width: '18mm' }} />
+                    <col style={{ width: '16mm' }} />
+                    <col style={{ width: '35mm' }} />
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      <th>مہینہ</th>
+                      <th>کلاس</th>
+                      {ME_COLS.filter(c => !c.sub && c.max).map(c => <th key={c.key}>{c.label}</th>)}
+                      <th>پارہ</th>
+                      <th>رکوع</th>
+                      <th>کل</th>
+                      <th>فیصد</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {srPrintData.exams.map((exam, i) => {
+                      const s = findStudentExamRow(exam, srStudentId.trim());
+                      const sg = meGrade(s?.pct || 0);
+                      return (
+                        <tr key={i}>
+                          <td className="print-a4-num">{exam.month} {exam.year}</td>
+                          <td>{exam.className}</td>
+                          {ME_COLS.filter(c => !c.sub && c.max).map(c => <td key={c.key} className="print-a4-num">{s?.[c.key] ?? 0}/{c.max}</td>)}
+                          <td className="print-a4-num">{s?.para || '—'}</td>
+                          <td className="print-a4-num">{s?.tarkoo || s?.ruku || '—'}</td>
+                          <td className="print-a4-num">{s?.total ?? 0}</td>
+                          <td className="print-a4-num">{s?.pct ?? 0}% ({formatPrintGrade(sg.g)})</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </PrintPortal>
+          )}
         </div>
       )}
 
@@ -2527,9 +2775,14 @@ export default function Entry({ initialTab = null }) {
               </div>
               <div style={{ display: "flex", alignItems: "flex-end", gap: "8px" }}>
                 <button onClick={renderInstituteResult} style={{ background: "var(--accent)", flex: "1" }}>خلاصہ دیکھیں</button>
-                <button onClick={() => window.print()} style={{ background: "var(--accent-2)", flex: "1" }}>پرنٹ</button>
+                <button onClick={handlePrintInstituteResult} style={{ background: "var(--accent-2)", flex: "1" }}>پرنٹ</button>
               </div>
             </div>
+            {irPrintNotice && (
+              <div role="alert" style={{ marginTop: "10px", fontWeight: 700, color: "var(--danger, #b91c1c)" }}>
+                {irPrintNotice}
+              </div>
+            )}
           </div>
           <div className="printable-area">
             {irResultsData === 'empty' ? <div className="empty-dashboard-state">{irMonth} {irYear} کا کوئی ریکارڈ موجود نہیں</div> :
@@ -2634,6 +2887,79 @@ export default function Entry({ initialTab = null }) {
               </div>
              )}
           </div>
+          {isPrintingInstituteResult && irPrintData && Array.isArray(irPrintData.exams) && irPrintData.exams.length > 0 && (
+            <PrintPortal>
+              <div className="print-a4-sheet print-a4-sheet--landscape entry-print-sheet" dir="rtl">
+                <div className="entry-print-header">
+                  <h1 className="print-a4-title">{activeMadrasa?.name || 'جامعہ حفظ القرآن الکریم'}</h1>
+                  <div className="print-a4-heading">نتیجہ ماہانہ جائزہ</div>
+                  <div className="print-a4-meta">
+                    مہینہ: <span className="print-a4-num">{irPrintData.month} {irPrintData.year} — پورا ادارہ</span> | کل کلاسز: <span className="print-a4-num">{irPrintData.exams.length}</span> | تاریخ: <span className="print-a4-num">{new Date().toLocaleDateString('ur-PK')}</span>
+                  </div>
+                  <div className="entry-print-summary-row">
+                    <span className="entry-print-chip">کل کلاسز: <span className="print-a4-num">{irPrintData.exams.length}</span></span>
+                    <span className="entry-print-chip">کل طلباء: <span className="print-a4-num">{irPrintData.totalStudents}</span></span>
+                    <span className="entry-print-chip">مجموعی اوسط: <span className="print-a4-num">{irPrintData.overallAvg.toFixed(1)}%</span></span>
+                    <span className="entry-print-chip">ادارے کا مجموعی درجہ: {formatPrintGrade(irPrintData.instituteGrading?.instituteGrade || '—')}</span>
+                    {irPrintData.instituteGrading && irPrintData.instituteGrading.totalClasses > 0 && (
+                      <>
+                        <span className="entry-print-chip">{formatPrintGrade('اعلیٰ کلاسیں (اعلیٰ A اور اعلیٰ B)')}: <span className="print-a4-num">{irPrintData.instituteGrading.aClassCount} ({irPrintData.instituteGrading.aClassPct}%)</span></span>
+                        <span className="entry-print-chip">اوسط کلاسیں: <span className="print-a4-num">{irPrintData.instituteGrading.mClassCount} ({irPrintData.instituteGrading.mClassPct}%)</span></span>
+                        <span className="entry-print-chip">کمزور کلاسیں: <span className="print-a4-num">{irPrintData.instituteGrading.wClassCount} ({irPrintData.instituteGrading.wClassPct}%)</span></span>
+                      </>
+                    )}
+                  </div>
+                </div>
+                <table className="print-a4-table entry-print-table--institute" dir="rtl">
+                  <colgroup>
+                    <col />
+                    <col style={{ width: '18mm' }} />
+                    <col style={{ width: '22mm' }} />
+                    <col style={{ width: '32mm' }} />
+                    <col style={{ width: '32mm' }} />
+                    <col style={{ width: '34mm' }} />
+                    <col style={{ width: '36mm' }} />
+                    <col style={{ width: '52mm' }} />
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      <th>کلاس</th>
+                      <th>طلباء</th>
+                      <th>اوسط</th>
+                      <th>درجہ کلاس</th>
+                      <th>اعلیٰ طلبہ (80٪+)</th>
+                      <th>اوسط طلبہ (60-79٪)</th>
+                      <th>کمزور طلبہ (60٪ سے کم)</th>
+                      <th>نمایاں طالب علم</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {irPrintData.exams.map((exam, i) => {
+                      const avg = exam.students && exam.students.length > 0
+                        ? exam.students.reduce((s, r) => s + (r.pct || 0), 0) / exam.students.length
+                        : 0;
+                      const clsGrading = exam.classGrading || calculateClassGrading(exam.students || []);
+                      const best = exam.students && exam.students.length > 0
+                        ? exam.students.reduce((a, b) => (a.pct || 0) >= (b.pct || 0) ? a : b, exam.students[0])
+                        : null;
+                      return (
+                        <tr key={i}>
+                          <td className="entry-print-class-cell">{exam.className}</td>
+                          <td className="print-a4-num">{exam.students ? exam.students.length : 0}</td>
+                          <td className="print-a4-num">{avg.toFixed(1)}%</td>
+                          <td className="print-a4-num">{formatPrintGrade(clsGrading.classGrade)}</td>
+                          <td className="print-a4-num">{clsGrading.aCount} ({clsGrading.aPct}%)</td>
+                          <td className="print-a4-num">{clsGrading.mCount} ({clsGrading.mPct}%)</td>
+                          <td className="print-a4-num">{clsGrading.wCount} ({clsGrading.wPct}%)</td>
+                          <td className="entry-print-best-cell">{best ? `${best.name || '—'} (${best.pct || 0}%)` : '—'}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </PrintPortal>
+          )}
         </div>
       )}
 

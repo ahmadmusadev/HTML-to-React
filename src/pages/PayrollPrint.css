@@ -134,19 +134,13 @@
 
 /* --- Printable Document Container --- */
 .payroll-print-document {
-  direction: rtl;
-  background: #ffffff !important;
-  color: #000000 !important;
-  font-family: 'Alvi Nastaleeq', 'Jameel Noori Nastaleeq', 'Noto Nastaleeq Urdu', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  padding: 0;
-  margin: 0 auto;
   width: 100%;
+  margin: 0 auto;
   box-sizing: border-box;
 }
 
 /* --- Salary Slip Styles --- */
 .payroll-slip-container {
-  page: payroll-slip;
   width: 100%;
   max-width: 100%;
   margin: 0 auto;
@@ -159,23 +153,19 @@
 .payroll-slip-header {
   text-align: center;
   border-bottom: 1px solid #bdbdbd;
-  padding-bottom: 8px;
-  margin-bottom: 12px;
+  padding-bottom: 6px;
+  margin-bottom: 8px;
 }
 
 .payroll-slip-madrasa {
-  font-size: 18px;
-  font-weight: 800;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 
 .payroll-slip-title {
-  font-size: 16px;
-  font-weight: 700;
+  margin-bottom: 2px;
 }
 
 .payroll-slip-subtitle {
-  font-size: 13px;
   margin-top: 2px;
 }
 
@@ -183,9 +173,10 @@
   display: flex;
   justify-content: space-between;
   border: 1px solid #bdbdbd;
-  padding: 6px 12px;
-  margin-bottom: 10px;
-  font-size: 13px;
+  padding: 4px 8px;
+  margin-bottom: 8px;
+  font-size: var(--a4-meta);
+  line-height: var(--a4-line);
 }
 
 .payroll-slip-meta-item {
@@ -199,8 +190,8 @@
 
 .payroll-slip-columns-grid {
   display: flex;
-  gap: 10px;
-  margin-bottom: 10px;
+  gap: 8px;
+  margin-bottom: 6px;
   width: 100%;
   box-sizing: border-box;
 }
@@ -212,56 +203,28 @@
 }
 
 .payroll-slip-box {
-  flex: 1 1 0%;
-  min-width: 0;
   border: 1px solid #bdbdbd;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
   page-break-inside: avoid;
   break-inside: avoid;
   box-sizing: border-box;
 }
 
 .payroll-slip-box-title {
-  font-size: 13px;
+  font-size: var(--a4-meta);
   font-weight: 700;
   background: transparent;
   border-bottom: 1px solid #bdbdbd;
-  padding: 4px 8px;
+  padding: 3px 8px;
   text-align: right;
 }
 
 .payroll-slip-mini-table {
   width: 100%;
-  min-width: 0;
-  border-collapse: collapse;
-  font-size: 12px;
-}
-
-.payroll-slip-mini-table td {
-  padding: 3px 6px;
-  border: 1px solid #bdbdbd;
-  text-align: right;
 }
 
 .payroll-slip-table {
   width: 100%;
-  min-width: 0;
-  border-collapse: collapse;
-  font-size: 12px;
-}
-
-.payroll-slip-table th {
-  border: 1px solid #bdbdbd;
-  background: transparent;
-  padding: 4px 6px;
-  text-align: right;
-  font-size: 12px;
-}
-
-.payroll-slip-table td {
-  border: 1px solid #bdbdbd;
-  padding: 4px 6px;
-  text-align: right;
 }
 
 .payroll-slip-row-total td {
@@ -272,57 +235,57 @@
 .payroll-slip-net-card {
   border: 1px solid #bdbdbd;
   background: #ffffff;
-  padding: 8px 12px;
+  padding: 6px 12px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
   page-break-inside: avoid;
   break-inside: avoid;
 }
 
 .payroll-slip-net-label {
-  font-size: 14px;
+  font-size: var(--a4-heading);
   font-weight: 800;
 }
 
 .payroll-slip-net-value {
-  font-size: 16px;
+  font-size: var(--a4-title);
   font-weight: 800;
 }
 
 .payroll-slip-clamped-notice {
-  font-size: 12px;
+  font-size: var(--a4-meta);
   font-weight: 700;
   border: 1px dashed #bdbdbd;
   background: #ffffff;
-  padding: 6px 10px;
-  margin-bottom: 10px;
+  padding: 4px 8px;
+  margin-bottom: 8px;
   text-align: center;
   page-break-inside: avoid;
   break-inside: avoid;
 }
 
 .payroll-slip-footer-info {
-  font-size: 12px;
-  margin-bottom: 16px;
-  line-height: 1.6;
+  font-size: var(--a4-meta);
+  margin-bottom: 12px;
+  line-height: var(--a4-line);
 }
 
 .payroll-slip-payment-line {
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 
 .payroll-slip-notes {
   border-top: 1px dashed #bdbdbd;
-  padding-top: 4px;
+  padding-top: 2px;
 }
 
 .payroll-slip-signatures {
   display: flex;
   justify-content: space-between;
-  margin-top: 24px;
-  padding-top: 8px;
+  margin-top: 16px;
+  padding-top: 6px;
   page-break-inside: avoid;
   break-inside: avoid;
 }
@@ -334,18 +297,17 @@
 
 .payroll-slip-sig-line {
   border-bottom: 1px solid #bdbdbd;
-  margin-bottom: 6px;
-  height: 24px;
+  margin-bottom: 4px;
+  height: 20px;
 }
 
 .payroll-slip-sig-label {
-  font-size: 12px;
+  font-size: var(--a4-meta);
   font-weight: 700;
 }
 
 /* --- Monthly Payroll Report Styles --- */
 .payroll-report-container {
-  page: payroll-report;
   width: 100%;
   margin: 0 auto;
   box-sizing: border-box;
@@ -354,56 +316,24 @@
 .payroll-report-header {
   text-align: center;
   border-bottom: 1px solid #bdbdbd;
-  padding-bottom: 8px;
-  margin-bottom: 12px;
+  padding-bottom: 6px;
+  margin-bottom: 8px;
 }
 
 .payroll-report-madrasa {
-  font-size: 18px;
-  font-weight: 800;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 
 .payroll-report-title {
-  font-size: 16px;
-  font-weight: 700;
+  margin-bottom: 2px;
 }
 
 .payroll-report-month {
-  font-size: 13px;
   margin-top: 2px;
 }
 
 .payroll-report-table {
   width: 100%;
-  border-collapse: collapse;
-  font-size: 11px;
-  page-break-inside: auto;
-}
-
-.payroll-report-table thead {
-  display: table-header-group;
-}
-
-.payroll-report-table tr {
-  page-break-inside: avoid;
-  break-inside: avoid;
-}
-
-.payroll-report-table th {
-  border: 1px solid #bdbdbd;
-  background: transparent;
-  padding: 5px 4px;
-  text-align: right;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.payroll-report-table td {
-  border: 1px solid #bdbdbd;
-  padding: 4px;
-  text-align: right;
-  font-size: 11px;
 }
 
 .payroll-report-net-cell {
@@ -419,8 +349,8 @@
 .payroll-report-signatures {
   display: flex;
   justify-content: space-around;
-  margin-top: 36px;
-  padding-top: 8px;
+  margin-top: 24px;
+  padding-top: 6px;
   page-break-inside: avoid;
   break-inside: avoid;
 }
@@ -432,11 +362,11 @@
 
 .payroll-report-sig-line {
   border-bottom: 1px solid #bdbdbd;
-  margin-bottom: 6px;
-  height: 28px;
+  margin-bottom: 4px;
+  height: 24px;
 }
 
 .payroll-report-sig-label {
-  font-size: 12px;
+  font-size: var(--a4-meta);
   font-weight: 700;
 }

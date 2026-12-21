@@ -42,6 +42,8 @@ export function getNumericStaffCode(code) {
 export function buildSlipData(row = {}, staff = {}, run = {}, madrasaName = '') {
   const staffName = staff?.name || staff?.staff_name || row?.staff_name || '';
   const staffCode = staff?.staff_code || staff?.code || row?.staff_code || '';
+  const designation = staff?.designation || row?.designation || '';
+  const department = staff?.department || row?.department || '';
   const runMonth = run?.month_date || run?.month || '';
 
   const baseSalary = Number(row?.base_salary || 0);
@@ -55,6 +57,11 @@ export function buildSlipData(row = {}, staff = {}, run = {}, madrasaName = '') 
   const encashmentDays = Number(row?.leave_encashment_days || 0);
   const encashmentAmount = Number(row?.leave_encashment_amount || 0);
   const bonus = Number(row?.bonus || 0);
+
+  const grossEarnings = roundHalfUp(
+    basePayDisplay + encashmentAmount + bonus,
+    2
+  );
 
   const absenceDeduction = Number(row?.absence_deduction || 0);
   const unpaidLeaveDeduction = Number(row?.unpaid_leave_deduction || 0);
@@ -107,6 +114,8 @@ export function buildSlipData(row = {}, staff = {}, run = {}, madrasaName = '') 
     month_label: runMonth ? monthLabelUrdu(runMonth) : '',
     staff_name: staffName,
     staff_code: String(staffCode),
+    designation: designation,
+    department: department,
 
     // Attendance
     attendance_section_title: 'حاضری کی تفصیل',
@@ -135,6 +144,7 @@ export function buildSlipData(row = {}, staff = {}, run = {}, madrasaName = '') 
     leave_encashment_days: encashmentDays,
     leave_encashment_amount: encashmentAmount,
     bonus: bonus,
+    gross_earnings: grossEarnings,
 
     // Deductions
     deductions_section_title: 'کٹوتیاں',
