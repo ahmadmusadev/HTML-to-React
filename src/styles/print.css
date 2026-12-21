@@ -161,17 +161,7 @@
   }
 }
 
-/* --- Named Page Definitions for Payroll Printing per AGENTS.md --- */
-@page payroll-slip {
-  size: A4 portrait;
-  margin: 10mm;
-}
-
-@page payroll-report {
-  size: A4 landscape;
-  margin: 10mm;
-}
-
+/* --- Named Page Definition for the Monthly Evaluation Sheet --- */
 @page monthly-eval-sheet {
   size: A4 portrait;
   margin: 7mm 8mm;
