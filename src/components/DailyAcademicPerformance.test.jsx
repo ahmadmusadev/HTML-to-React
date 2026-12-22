@@ -230,4 +230,46 @@ describe('DailyAcademicPerformance (روزانہ تعلیمی کارکردگی �
       expect(samiInput.value).toBe('قاری بلال');
     });
   });
+
+  it('prints via A4 landscape PrintPortal with all 8 columns, stats, signatures, and zero interactive controls', async () => {
+    const printSpy = vi.spyOn(window, 'print').mockImplementation(() => {});
+    render(<DailyAcademicPerformance />);
+
+    await waitFor(() => {
+      expect(screen.getByText('محمد عمر ولد عبد الرشید')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'پرنٹ نکالیں (A4)' }));
+
+    await waitFor(() => {
+      expect(document.body.classList.contains('printing-daily-academic-perf')).toBe(true);
+      expect(document.querySelector('#print-portal-root .daily-perf-print-sheet')).toBeTruthy();
+    });
+
+    const portal = document.getElementById('print-portal-root');
+    const headers = Array.from(portal.querySelectorAll('thead th')).map(th => th.textContent.trim());
+    expect(headers).toEqual([
+      'نمبر شمار',
+      'نام مع ولدیت',
+      'سبق',
+      'سبقی',
+      'منزل (پارہ و مقدار)',
+      'سامع',
+      'کیفیت',
+      'مطالعہ'
+    ]);
+    expect(portal.querySelectorAll('input, button, select')).toHaveLength(0);
+    // Only 3 checkbox columns remain per row (سبق، سبقی، مطالعہ); none inside منزل or کیفیت
+    expect(portal.querySelectorAll('tbody tr:first-child .dp-a4-box')).toHaveLength(3);
+    expect(portal.querySelector('tbody').textContent).not.toContain('........');
+    expect(portal.textContent).toContain('دستخط استادِ محترم');
+    expect(portal.textContent).toContain('دستخط ناظم تعلیمات / مہتمم');
+    expect(portal.textContent).toContain('کل طلبہ:');
+
+    fireEvent(window, new Event('afterprint'));
+    await waitFor(() => {
+      expect(document.body.classList.contains('printing-daily-academic-perf')).toBe(false);
+    });
+    printSpy.mockRestore();
+  });
 });

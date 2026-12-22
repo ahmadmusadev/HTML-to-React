@@ -2,9 +2,12 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useMadrasa } from '../context/MadrasaContext';
 import { DEFAULT_CLASSES } from '../constants/defaults';
 import PrintPortal from './PrintPortal';
+import useA4PrintPortal from '../utils/useA4PrintPortal';
 import { parseDailyPerformanceSheet, fileToBase64 } from '../utils/dailyPerformanceSheetOcr';
 import DailyPerformanceReport from './DailyPerformanceReport';
+import '../styles/a4-print.css';
 import './DailyAcademicPerformance.css';
+import './DailyAcademicPerformancePrint.css';
 
 const mapStudentToUi = (s) => {
   if (!s) return null;
@@ -64,7 +67,10 @@ export default function DailyAcademicPerformance({ initialView = 'entry' }) {
   const [saving, setSaving] = useState(false);
   const [statusMessage, setStatusMessage] = useState(null);
   const [statusType, setStatusType] = useState('success');
-  const [isPrinting, setIsPrinting] = useState(false);
+  const {
+    isPrinting,
+    startPrint: startDailyPerfPrint
+  } = useA4PrintPortal('printing-daily-academic-perf', 'portrait');
 
   // AI Vision OCR Sheet Scanner states
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
@@ -363,19 +369,13 @@ export default function DailyAcademicPerformance({ initialView = 'entry' }) {
     }
   };
 
-  // Print Handling (A4, Black & White)
+  // Print Handling (A4 Landscape, Black & White via PrintPortal)
   const handlePrint = () => {
     if (!classStudents.length) {
       alert('پرنٹ کرنے کے لیے طلبہ کا ریکارڈ موجود نہیں ہے۔');
       return;
     }
-    setIsPrinting(true);
-    setTimeout(() => {
-      window.print();
-      setTimeout(() => {
-        setIsPrinting(false);
-      }, 500);
-    }, 150);
+    startDailyPerfPrint();
   };
 
   // AI Sheet OCR Scanner Handlers
@@ -1081,6 +1081,115 @@ export default function DailyAcademicPerformance({ initialView = 'entry' }) {
             </div>
           </div>
         </div>
+      )}
+      {/* Dedicated A4 Portrait Black & White PrintPortal Sheet */}
+      {isPrinting && displayedStudents.length > 0 && (
+        <PrintPortal>
+          <div className="print-a4-sheet print-a4-sheet--portrait daily-perf-print-sheet" dir="rtl">
+            <div className="dp-a4-header">
+              <h1 className="dp-a4-title">{activeMadrasa?.name || 'جامعہ / مدرسہ'}</h1>
+              <div className="dp-a4-heading">روزانہ تعلیمی کارکردگی و روزنامچہ</div>
+              <div className="dp-a4-meta">
+                <span><strong>کلاس:</strong> {currentClassObj?.name || currentClassObj?.class_name || '—'}</span>
+                <span><strong>استادِ محترم:</strong> {currentClassObj?.teacher || currentClassObj?.teacher_name || '—'}</span>
+                <span><strong>تاریخ:</strong> <span className="print-a4-num">{selectedDate}</span></span>
+                <span><strong>کل طلبہ:</strong> <span className="print-a4-num">{displayedStudents.length}</span></span>
+              </div>
+            </div>
+
+            <table className="dp-a4-table" dir="rtl">
+              <colgroup>
+                <col style={{ width: '6%' }} />
+                <col style={{ width: '21%' }} />
+                <col style={{ width: '6%' }} />
+                <col style={{ width: '6%' }} />
+                <col style={{ width: '18%' }} />
+                <col style={{ width: '15%' }} />
+                <col style={{ width: '22%' }} />
+                <col style={{ width: '6%' }} />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>نمبر شمار</th>
+                  <th>نام مع ولدیت</th>
+                  <th>سبق</th>
+                  <th>سبقی</th>
+                  <th>منزل (پارہ و مقدار)</th>
+                  <th>سامع</th>
+                  <th>کیفیت</th>
+                  <th>مطالعہ</th>
+                </tr>
+              </thead>
+              <tbody>
+                {displayedStudents.map((student, idx) => {
+                  const sId = student.id;
+                  const rec = recordsMap[sId] || {};
+                  const studentName = student.name || student.admName || 'طالب علم';
+                  const fatherName = student.father_name || student.admFatherName || '';
+                  const rollNo = student.admRegNo || student.roll_number || '';
+                  return (
+                    <tr key={sId || idx}>
+                      <td className="dp-a4-center print-a4-num">{idx + 1}</td>
+                      <td className="dp-a4-student">
+                        <div className="dp-a4-student-name">
+                          {studentName}{fatherName ? ` ولد ${fatherName}` : ''}
+                        </div>
+                        {rollNo && (
+                          <div className="dp-a4-student-roll print-a4-num">رول نمبر: {rollNo}</div>
+                        )}
+                      </td>
+                      <td className="dp-a4-center">
+                        <span className="dp-a4-box">{rec.sabaq ? '✓' : ''}</span>
+                      </td>
+                      <td className="dp-a4-center">
+                        <span className="dp-a4-box">{rec.sabqi ? '✓' : ''}</span>
+                      </td>
+                      <td>
+                        <div className="dp-a4-manzil-text">
+                          <span>پارہ: {rec.manzil_para ? <strong>{rec.manzil_para}</strong> : '___'}</span>
+                          <span>مقدار: {rec.manzil_amount ? <strong>{rec.manzil_amount}</strong> : '_______'}</span>
+                        </div>
+                      </td>
+                      <td className="dp-a4-sami-text">
+                        {rec.sami_name || ''}
+                      </td>
+                      <td className="dp-a4-kaifiyat-text">
+                        {rec.kaifiyat_text || ''}
+                      </td>
+                      <td className="dp-a4-center">
+                        <span className="dp-a4-box">{rec.mutalaah ? '✓' : ''}</span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+
+            <div className="dp-a4-footer">
+              <div className="dp-a4-stats">
+                <span>کل طلبہ: <span className="print-a4-num">{stats.total}</span></span>
+                <span>سبق سنانے والے: <span className="print-a4-num">{stats.sabaq}</span></span>
+                <span>سبقی سنانے والے: <span className="print-a4-num">{stats.sabqi}</span></span>
+                <span>منزل سنانے والے: <span className="print-a4-num">{stats.manzil}</span></span>
+                <span>مطالعہ کرنے والے: <span className="print-a4-num">{stats.mutalaah}</span></span>
+              </div>
+              <div className="dp-a4-signatures">
+                <div className="dp-a4-sig-box">
+                  <div className="dp-a4-sig-line" />
+                  <div className="dp-a4-sig-title">دستخط استادِ محترم</div>
+                  <div className="dp-a4-sig-sub">
+                    {currentClassObj?.teacher ? `محترم ${currentClassObj.teacher}` : 'نام و دستخط'}
+                  </div>
+                </div>
+                <div className="dp-a4-sig-box">
+                  <div className="dp-a4-sig-line" />
+                  <div className="dp-a4-sig-title">دستخط ناظم تعلیمات / مہتمم</div>
+                  <div className="dp-a4-sig-sub">جامعہ / مدرسہ ہذا</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </PrintPortal>
       )}
         </>
       )}

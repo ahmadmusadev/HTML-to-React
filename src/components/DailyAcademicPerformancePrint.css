@@ -1,0 +1,287 @@
+/* ==========================================================================
+   DailyAcademicPerformancePrint.css
+   Scoped A4 Portrait Black & White Print Styles for Daily Academic Performance
+   Screen appearance is completely untouched; every rule is strictly inside
+   @media print for #print-portal-root .daily-perf-print-sheet.
+   Explicitly neutralizes Light & Dark mode backgrounds, zebra rows, and borders.
+   ========================================================================== */
+
+@media print {
+  body.printing-daily-academic-perf,
+  html[data-theme="dark"] body.printing-daily-academic-perf {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.printing-daily-academic-perf #root,
+  body.printing-daily-academic-perf .wrap,
+  body.printing-daily-academic-perf .tab-content,
+  body.printing-daily-academic-perf .card {
+    display: none !important;
+    visibility: hidden !important;
+    height: 0 !important;
+    max-height: 0 !important;
+    overflow: hidden !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+  }
+
+  body.printing-daily-academic-perf #print-portal-root,
+  html[data-theme="dark"] body.printing-daily-academic-perf #print-portal-root {
+    display: block !important;
+    visibility: visible !important;
+    position: static !important;
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+  }
+
+  #print-portal-root .daily-perf-print-sheet,
+  #print-portal-root .daily-perf-print-sheet *,
+  html[data-theme="dark"] #print-portal-root .daily-perf-print-sheet,
+  html[data-theme="dark"] #print-portal-root .daily-perf-print-sheet * {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    color: #000000 !important;
+    -webkit-text-fill-color: #000000 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    filter: none !important;
+    opacity: 1 !important;
+  }
+
+  #print-portal-root .daily-perf-print-sheet,
+  html[data-theme="dark"] #print-portal-root .daily-perf-print-sheet {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    direction: rtl !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+    font-family: 'Alvi Nastaleeq', 'Jameel Noori Nastaleeq', 'Noto Nastaleeq Urdu', serif !important;
+  }
+
+  /* Header */
+  #print-portal-root .dp-a4-header {
+    text-align: center !important;
+    border-bottom: 1.5px solid #000000 !important;
+    padding-bottom: 4px !important;
+    margin-bottom: 6px !important;
+  }
+
+  #print-portal-root .dp-a4-title {
+    font-size: 16pt !important;
+    font-weight: 800 !important;
+    margin: 0 0 1px 0 !important;
+    line-height: 1.2 !important;
+    text-align: center !important;
+  }
+
+  #print-portal-root .dp-a4-heading {
+    font-size: 12.5pt !important;
+    font-weight: 700 !important;
+    margin: 0 0 3px 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    text-align: center !important;
+    line-height: 1.2 !important;
+  }
+
+  #print-portal-root .dp-a4-meta {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    font-size: 9.5pt !important;
+    font-weight: 700 !important;
+    padding-top: 2px !important;
+  }
+
+  /* Table */
+  #print-portal-root .dp-a4-table,
+  html[data-theme="dark"] #print-portal-root .dp-a4-table {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    table-layout: fixed !important;
+    border-collapse: collapse !important;
+    direction: rtl !important;
+    margin: 0 0 8px 0 !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+  }
+
+  #print-portal-root .dp-a4-table thead {
+    display: table-header-group !important;
+  }
+
+  #print-portal-root .dp-a4-table tr,
+  html[data-theme="dark"] #print-portal-root .dp-a4-table tbody tr:nth-child(even),
+  html[data-theme="dark"] #print-portal-root .dp-a4-table tbody tr:nth-child(odd),
+  html[data-theme="dark"] #print-portal-root .dp-a4-table tbody tr:hover {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  #print-portal-root .dp-a4-table th,
+  html[data-theme="dark"] #print-portal-root .dp-a4-table th {
+    border: 1px solid #000000 !important;
+    padding: 3px 3px !important;
+    font-size: 9.5pt !important;
+    font-weight: 800 !important;
+    text-align: center !important;
+    vertical-align: middle !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    line-height: 1.2 !important;
+    word-break: break-word !important;
+    overflow: visible !important;
+  }
+
+  #print-portal-root .dp-a4-table td,
+  html[data-theme="dark"] #print-portal-root .dp-a4-table td,
+  html[data-theme="dark"] #print-portal-root .dp-a4-table tbody tr:nth-child(even) td,
+  html[data-theme="dark"] #print-portal-root .dp-a4-table tbody tr:nth-child(odd) td,
+  html[data-theme="dark"] #print-portal-root .dp-a4-table tbody tr:hover td {
+    border: 1px solid #555555 !important;
+    padding: 2px 3px !important;
+    font-size: 8.4pt !important;
+    font-weight: 500 !important;
+    vertical-align: middle !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    line-height: 1.16 !important;
+    word-break: break-word !important;
+    overflow: visible !important;
+  }
+
+  #print-portal-root .dp-a4-center {
+    text-align: center !important;
+  }
+
+  #print-portal-root .dp-a4-student {
+    text-align: right !important;
+    padding-right: 4px !important;
+  }
+
+  #print-portal-root .dp-a4-student-name {
+    font-size: 8.3pt !important;
+    font-weight: 700 !important;
+    line-height: 1.14 !important;
+  }
+
+  #print-portal-root .dp-a4-student-roll {
+    font-size: 7pt !important;
+    font-weight: 500 !important;
+    line-height: 1.1 !important;
+  }
+
+  /* Square print checkbox */
+  #print-portal-root .dp-a4-box {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 12px !important;
+    height: 12px !important;
+    border: 1.2px solid #000000 !important;
+    border-radius: 1.5px !important;
+    font-size: 9pt !important;
+    font-weight: 900 !important;
+    line-height: 1 !important;
+    vertical-align: middle !important;
+    flex-shrink: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  #print-portal-root .dp-a4-manzil-text {
+    font-size: 7.8pt !important;
+    line-height: 1.15 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-wrap: nowrap !important;
+    gap: 5px !important;
+    white-space: nowrap !important;
+  }
+
+  #print-portal-root .dp-a4-kaifiyat-text {
+    font-size: 8pt !important;
+    text-align: right !important;
+    padding-right: 4px !important;
+  }
+
+  #print-portal-root .dp-a4-sami-text {
+    font-size: 8pt !important;
+    text-align: center !important;
+  }
+
+  /* Compact summary bar & signatures */
+  #print-portal-root .dp-a4-footer {
+    margin-top: 8px !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  #print-portal-root .dp-a4-stats {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    flex-wrap: nowrap !important;
+    gap: 8px !important;
+    border: 1px solid #555555 !important;
+    padding: 4px 10px !important;
+    margin-bottom: 12px !important;
+    font-size: 9pt !important;
+    font-weight: 700 !important;
+  }
+
+  #print-portal-root .dp-a4-signatures {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 48px !important;
+    margin-top: 10px !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  #print-portal-root .dp-a4-sig-box {
+    text-align: center !important;
+  }
+
+  #print-portal-root .dp-a4-sig-line {
+    border-bottom: 1.2px solid #000000 !important;
+    height: 22px !important;
+    margin-bottom: 3px !important;
+  }
+
+  #print-portal-root .dp-a4-sig-title {
+    font-size: 9.5pt !important;
+    font-weight: 800 !important;
+  }
+
+  #print-portal-root .dp-a4-sig-sub {
+    font-size: 8pt !important;
+    font-weight: 500 !important;
+  }
+}

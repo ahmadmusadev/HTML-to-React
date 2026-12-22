@@ -240,7 +240,9 @@
   body.printing-entry-student::before,
   body.printing-entry-student::after,
   body.printing-entry-institute::before,
-  body.printing-entry-institute::after {
+  body.printing-entry-institute::after,
+  body.printing-daily-academic-perf::before,
+  body.printing-daily-academic-perf::after {
     display: none !important;
     content: none !important;
     background: transparent !important;
