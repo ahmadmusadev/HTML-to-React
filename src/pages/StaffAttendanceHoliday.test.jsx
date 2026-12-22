@@ -1,5 +1,5 @@
 import React from 'react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import Attendance from './Attendance';
 import * as MadrasaContextModule from '../context/MadrasaContext';
@@ -33,6 +33,8 @@ describe('Staff Attendance Weekly Holiday & Official Holiday Validation', () => 
   ];
 
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 16, 12, 0, 0));
     vi.clearAllMocks();
     window.alert = vi.fn();
 
@@ -62,6 +64,10 @@ describe('Staff Attendance Weekly Holiday & Official Holiday Validation', () => 
       weekly_off_days: [5] // Default Friday
     });
     vi.spyOn(PayrollApiModule, 'fetchHolidays').mockResolvedValue([]);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   describe('Pure Helper Functions', () => {
