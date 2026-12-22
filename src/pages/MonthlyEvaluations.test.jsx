@@ -393,6 +393,17 @@ describe('Monthly Evaluations (ماہانہ جائزہ) - Local & Supabase Persi
     expect(printHeaders[3]).toBe('خواندگی');
     expect(printHeaders[printHeaders.length - 1]).toBe('کیفیت');
 
+    // Verify "مجموعی جائزہ رپورٹ" with 4 inline/ruled lines appears before signatures
+    const overallSection = portalRoot.querySelector('.me-print-overall-report');
+    const signaturesSection = portalRoot.querySelector('.me-print-signatures');
+    expect(overallSection).toBeTruthy();
+    expect(overallSection.querySelector('.me-print-overall-title')?.textContent).toBe('مجموعی جائزہ رپورٹ:');
+    expect(overallSection.querySelectorAll('.me-print-overall-row')).toHaveLength(4);
+    expect(overallSection.querySelectorAll('.me-print-overall-line')).toHaveLength(4);
+    expect(overallSection.querySelector('.me-print-overall-row-first .me-print-overall-title')).toBeTruthy();
+    expect(overallSection.querySelector('.me-print-overall-row-first .me-print-overall-line')).toBeTruthy();
+    expect(overallSection.compareDocumentPosition(signaturesSection) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
     fireEvent(window, new Event('afterprint'));
     expect(document.body.classList.contains('printing-monthly-eval')).toBe(false);
 
@@ -401,6 +412,9 @@ describe('Monthly Evaluations (ماہانہ جائزہ) - Local & Supabase Persi
     expect(portalRoot.textContent).toContain('اندراج شدہ ریکارڈ');
     expect(portalRoot.textContent).toContain('طالب علم کی منزل اور تجوید بہت عمدہ ہے۔');
     expect(portalRoot.textContent).toContain('92');
+    const filledOverallSection = portalRoot.querySelector('.me-print-overall-report');
+    expect(filledOverallSection).toBeTruthy();
+    expect(filledOverallSection.querySelectorAll('.me-print-overall-line')).toHaveLength(4);
 
     fireEvent(window, new Event('afterprint'));
   });

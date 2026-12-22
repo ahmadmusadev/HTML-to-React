@@ -3069,6 +3069,22 @@ export default function Entry({ initialTab = null }) {
               </tbody>
             </table>
 
+            <div className="me-print-overall-report">
+              <div className="me-print-overall-row me-print-overall-row-first">
+                <span className="me-print-overall-title">مجموعی جائزہ رپورٹ:</span>
+                <span className="me-print-overall-line"></span>
+              </div>
+              <div className="me-print-overall-row">
+                <span className="me-print-overall-line"></span>
+              </div>
+              <div className="me-print-overall-row">
+                <span className="me-print-overall-line"></span>
+              </div>
+              <div className="me-print-overall-row">
+                <span className="me-print-overall-line"></span>
+              </div>
+            </div>
+
             <div className="me-print-signatures">
               <div className="me-print-sig-col">
                 <div className="me-print-sig-line"></div>

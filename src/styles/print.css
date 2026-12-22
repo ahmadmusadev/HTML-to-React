@@ -340,6 +340,53 @@
     line-height: 1.35 !important;
   }
 
+  .me-print-overall-report {
+    margin-top: 12px !important;
+    margin-bottom: 8px !important;
+    direction: rtl !important;
+    text-align: right !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  .me-print-overall-row {
+    display: flex !important;
+    align-items: flex-end !important;
+    width: 100% !important;
+    height: 31px !important;
+    box-sizing: border-box !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .me-print-overall-row-first {
+    gap: 8px !important;
+  }
+
+  .me-print-overall-title {
+    font-size: 10.5pt !important;
+    font-weight: 800 !important;
+    text-align: right !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    line-height: 1 !important;
+    margin: 0 !important;
+    padding: 0 0 2px 0 !important;
+  }
+
+  .me-print-overall-line {
+    display: block !important;
+    flex: 1 1 auto !important;
+    width: auto !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    border: none !important;
+    border-bottom: 1.5px solid #000000 !important;
+    box-sizing: border-box !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
   .me-print-signatures {
     display: grid !important;
     grid-template-columns: repeat(3, 1fr) !important;
