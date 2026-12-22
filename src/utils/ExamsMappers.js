@@ -9,8 +9,94 @@ export const isValidUUID = (id) => {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 };
 
+export const PAGES_PER_JUZ = 20;
+
+export const HIFZ_YEAR_TARGETS = {
+  1: [30, 29, 28],
+  2: [27, 26, 25, 24, 23, 22],
+  3: [21, 20, 19, 18, 17, 16, 15, 14, 13],
+  4: [12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1]
+};
+
+/**
+ * Returns the term's starting month name in Urdu (academic year April -> March).
+ */
+export const getTermStartMonth = (term) => (term === 'second' ? 'اکتوبر' : 'اپریل');
+
+/**
+ * Finds the Hifz year (1..4) that contains the given para (1..30).
+ */
+export const getHifzYearForPara = (para) => {
+  const p = parseInt(para, 10);
+  if (!p || p < 1 || p > 30) return null;
+  for (const year of [1, 2, 3, 4]) {
+    if (HIFZ_YEAR_TARGETS[year].includes(p)) return year;
+  }
+  return null;
+};
+
+/**
+ * Returns the half-year target pages for the Hifz year corresponding to a para.
+ * Year 1: 30 pages, Year 2: 60 pages, Year 3: 90 pages, Year 4: 120 pages.
+ */
+export const getHalfYearTargetPagesForPara = (para) => {
+  const year = getHifzYearForPara(para);
+  if (!year) return 0;
+  return (HIFZ_YEAR_TARGETS[year].length * PAGES_PER_JUZ) / 2;
+};
+
+/**
+ * Calculates total target pages between starting (para, page) and ending (para, page).
+ * Supports both reverse Hifz order (30 -> 1) and forward order (1 -> 30), inclusive.
+ */
+export const calculateTargetPages = (startPara, startPage, endPara, endPage) => {
+  const sp = parseInt(startPara, 10) || 0;
+  const sg = parseInt(startPage, 10) || 0;
+  const ep = parseInt(endPara, 10) || 0;
+  const er = parseInt(endPage, 10) || 0;
+  if (!sp || !sg || !ep || !er) return 0;
+
+  // Reverse Hifz progression (e.g. Para 30 down to Para 29)
+  if (ep < sp || (ep === sp && er < sg)) {
+    const startAbs = (30 - sp) * PAGES_PER_JUZ + sg;
+    const endAbs = (30 - ep) * PAGES_PER_JUZ + er;
+    return Math.max(0, endAbs - startAbs + 1);
+  }
+
+  // Forward progression (or exact same para/page)
+  const startAbs = (sp - 1) * PAGES_PER_JUZ + sg;
+  const endAbs = (ep - 1) * PAGES_PER_JUZ + er;
+  return Math.max(0, endAbs - startAbs + 1);
+};
+
+/**
+ * Given a starting (para, page) in reverse Hifz order (30 -> 1), automatically
+ * computes the half-year ending (endPara, endPage) and total targetPages based on
+ * the student's Hifz year target. Clamped at Para 1, Page 20.
+ */
+export const calculateEndTargetFromStart = (startPara, startPage) => {
+  const sp = parseInt(startPara, 10) || 0;
+  const sg = parseInt(startPage, 10) || 0;
+  if (sp < 1 || sp > 30 || sg < 1 || sg > PAGES_PER_JUZ) return null;
+
+  const hifzYear = getHifzYearForPara(sp);
+  const halfYearTarget = getHalfYearTargetPagesForPara(sp);
+  if (!hifzYear || !halfYearTarget) return null;
+
+  const totalQuranPages = 30 * PAGES_PER_JUZ; // 600
+  const startAbs = (30 - sp) * PAGES_PER_JUZ + sg;
+  const endAbs = Math.min(totalQuranPages, startAbs + halfYearTarget - 1);
+
+  const endPara = 30 - Math.floor((endAbs - 1) / PAGES_PER_JUZ);
+  const endPage = ((endAbs - 1) % PAGES_PER_JUZ) + 1;
+  const targetPages = Math.max(0, endAbs - startAbs + 1);
+
+  return { hifzYear, endPara, endPage, targetPages };
+};
+
 /**
  * Calculates target ruku count based on starting and ending para/ruku.
+ * Kept for backward compatibility.
  * Formula: Math.max(0, (endPara - startPara) * 8 + (endRuku - startRuku))
  */
 export const calculateTargetRuku = (startPara, startRuku, endPara, endRuku) => {

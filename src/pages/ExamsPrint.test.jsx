@@ -68,7 +68,8 @@ describe('ExamsPrint - A4 PrintPortal Guards & Behavior', () => {
       upsertExamMiqdarToSupabase: vi.fn().mockResolvedValue([]),
       upsertExamMiqdarSingle: vi.fn().mockResolvedValue({}),
       fetchExamResultsFromSupabase: vi.fn().mockResolvedValue([fixtureExamRow]),
-      upsertExamResultsToSupabase: vi.fn().mockResolvedValue([])
+      upsertExamResultsToSupabase: vi.fn().mockResolvedValue([]),
+      fetchMonthlyLiteracyFromSupabase: vi.fn().mockResolvedValue([])
     });
   });
 
@@ -547,5 +548,43 @@ describe('ExamsPrint - A4 PrintPortal Guards & Behavior', () => {
       document.documentElement.removeAttribute('data-theme');
       injectedStyles.forEach((s) => s.remove());
     }
+  });
+
+  it('auto-populates starting para/page from April monthly_literacy and calculates end target pages', async () => {
+    const ctx = MadrasaContextModule.useMadrasa();
+    ctx.fetchExamMiqdarFromSupabase = vi.fn().mockResolvedValue([]);
+    ctx.fetchMonthlyLiteracyFromSupabase = vi.fn().mockResolvedValue([
+      {
+        id: 'ml-1',
+        classId: 'cls-1',
+        className: 'حفظ اول',
+        month: 'اپریل',
+        year: String(currentYear),
+        students: [
+          {
+            student_id: 'std-1',
+            regNo: '101',
+            name: 'محمد ابراہیم',
+            start_para: 30,
+            start_page: 1
+          }
+        ]
+      }
+    ]);
+
+    render(<Exams />);
+    fireEvent.change(document.getElementById('mqClassSelect'), { target: { value: 'cls-1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'طلباء لوڈ کریں' }));
+
+    await waitFor(() => {
+      expect(document.querySelector('.mq-start-para')).toBeTruthy();
+    });
+
+    expect(document.querySelector('.mq-start-para').value).toBe('30');
+    expect(document.querySelector('.mq-start-ruku').value).toBe('1');
+    expect(document.querySelector('.mq-end-para').value).toBe('29');
+    expect(document.querySelector('.mq-end-ruku').value).toBe('10');
+    expect(document.getElementById('mqTarget-101').textContent).toContain('30 صفحات');
+    expect(document.querySelector('.exam-autosync-note').textContent).toContain('اپریل');
   });
 });

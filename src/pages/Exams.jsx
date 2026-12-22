@@ -6,7 +6,10 @@ import { isValidUUID } from '../lib/supabaseClient';
 import PrintPortal from '../components/PrintPortal';
 import useA4PrintPortal from '../utils/useA4PrintPortal';
 import {
-  calculateTargetRuku,
+  calculateTargetPages,
+  calculateEndTargetFromStart,
+  getTermStartMonth,
+  getHifzYearForPara,
   calculatePct,
   getExamGrade,
   getPctColor,
@@ -32,6 +35,7 @@ export default function Exams() {
     upsertExamMiqdarSingle,
     fetchExamResultsFromSupabase,
     upsertExamResultsToSupabase,
+    fetchMonthlyLiteracyFromSupabase,
     classesList: contextClassesList,
     setClassesList: setContextClassesList
   } = useMadrasa();
@@ -164,6 +168,54 @@ export default function Exams() {
     );
   };
 
+  // Helper to get matching monthly literacy student row for a term's starting month
+  const fetchTermStartLiteracyMap = async (clsId, clsObj, term, yearStr) => {
+    const startMonth = getTermStartMonth(term);
+    let literacyList = [];
+    try {
+      if (typeof fetchMonthlyLiteracyFromSupabase === 'function') {
+        const fetched = await fetchMonthlyLiteracyFromSupabase({
+          classId: clsId || undefined,
+          month: startMonth,
+          year: String(yearStr)
+        }, activeMadrasaId);
+        if (Array.isArray(fetched) && fetched.length > 0) {
+          literacyList = fetched;
+        }
+      }
+    } catch (e) {
+      console.warn('Could not fetch monthly literacy for exam auto-sync:', e);
+    }
+
+    if (!literacyList.length) {
+      const storedLit = loadMadrasaData('hf_monthly_literacy_v1', activeMadrasaId);
+      if (Array.isArray(storedLit) && storedLit.length > 0) {
+        literacyList = storedLit;
+      } else {
+        const legacy = loadMadrasaData('hf_records_v1', activeMadrasaId) || {};
+        literacyList = Array.isArray(legacy.monthlyLiteracy) ? legacy.monthlyLiteracy : [];
+      }
+    }
+
+    const clsName = clsObj ? (clsObj.class_name || clsObj.name || clsObj.className || '') : '';
+    const matchingRecords = literacyList.filter(r =>
+      r &&
+      r.month === startMonth &&
+      String(r.year) === String(yearStr) &&
+      (!clsId || r.classId === clsId || (clsName && r.className === clsName))
+    );
+
+    const byStudentKey = new Map();
+    matchingRecords.forEach(rec => {
+      (rec.students || []).forEach(st => {
+        if (st.student_id) byStudentKey.set(`id:${st.student_id}`, st);
+        if (st.regNo) byStudentKey.set(`reg:${String(st.regNo).trim()}`, st);
+      });
+    });
+
+    return { startMonth, byStudentKey };
+  };
+
   // Load Sub-tab 1: Miqdar Class
   const loadMiqdarClass = async () => {
     if (!mqClassSelect) { alert('کلاس منتخب کریں'); return; }
@@ -184,32 +236,94 @@ export default function Exams() {
       console.warn('Failed to fetch miqdar from Supabase, checking local state:', e);
       existing = examMiqdar.filter(m => (m.classId === mqClassSelect || m.class_id === mqClassSelect) && m.term === mqTermSelect && String(m.year) === String(mqYear));
     }
-    
+
+    const { startMonth, byStudentKey } = await fetchTermStartLiteracyMap(mqClassSelect, cls, mqTermSelect, mqYear);
+    let autoSyncedCount = 0;
+
     const loadedStudents = students.map(s => {
       const prev = existing.find(m => (m.studentId && m.studentId === s.id) || (m.regNo && (m.regNo === s.admRegNo || m.regNo === s.roll_number))) || {};
+      const hasSavedMiqdar = Boolean(prev.startPara || prev.startRuku || prev.endPara || prev.endRuku || prev.targetRuku);
+
+      if (hasSavedMiqdar) {
+        const sp = prev.startPara !== undefined ? prev.startPara : '';
+        const sr = prev.startRuku !== undefined ? prev.startRuku : '';
+        const ep = prev.endPara !== undefined ? prev.endPara : '';
+        const er = prev.endRuku !== undefined ? prev.endRuku : '';
+        return {
+          student: s,
+          startPara: sp,
+          startRuku: sr,
+          endPara: ep,
+          endRuku: er,
+          targetRuku: prev.targetRuku || calculateTargetPages(sp, sr, ep, er),
+          hifzYear: getHifzYearForPara(sp),
+          autoSynced: false
+        };
+      }
+
+      // Auto-populate from monthly literacy start month (اپریل / اکتوبر) when no saved miqdar exists
+      const litRow = byStudentKey.get(`id:${s.id}`) || byStudentKey.get(`reg:${String(s.admRegNo || s.roll_number || '').trim()}`);
+      const litStartPara = litRow && litRow.start_para !== '' && litRow.start_para !== null && litRow.start_para !== undefined ? Number(litRow.start_para) : 0;
+      const litStartPage = litRow && litRow.start_page !== '' && litRow.start_page !== null && litRow.start_page !== undefined ? Number(litRow.start_page) : 0;
+
+      if (litStartPara >= 1 && litStartPara <= 30 && litStartPage >= 1 && litStartPage <= 20) {
+        const computed = calculateEndTargetFromStart(litStartPara, litStartPage);
+        autoSyncedCount += 1;
+        return {
+          student: s,
+          startPara: litStartPara,
+          startRuku: litStartPage,
+          endPara: computed ? computed.endPara : '',
+          endRuku: computed ? computed.endPage : '',
+          targetRuku: computed ? computed.targetPages : 0,
+          hifzYear: computed ? computed.hifzYear : getHifzYearForPara(litStartPara),
+          autoSynced: true
+        };
+      }
+
       return {
         student: s,
-        startPara: prev.startPara !== undefined ? prev.startPara : '',
-        startRuku: prev.startRuku !== undefined ? prev.startRuku : '',
-        endPara: prev.endPara !== undefined ? prev.endPara : '',
-        endRuku: prev.endRuku !== undefined ? prev.endRuku : '',
-        targetRuku: prev.targetRuku || 0
+        startPara: '',
+        startRuku: '',
+        endPara: '',
+        endRuku: '',
+        targetRuku: 0,
+        hifzYear: null,
+        autoSynced: false
       };
     });
+
     setMqClassStudents({
       title: `${cls ? (cls.class_name || cls.name) : ''} — ${mqTermSelect === 'first' ? 'پہلی' : 'دوسری'} ششماہی ${mqYear}`,
+      startMonth,
+      autoSyncedCount,
       list: loadedStudents
     });
   };
 
   const handleMqClassChange = (index, field, value) => {
     const newList = [...mqClassStudents.list];
-    newList[index][field] = value;
-    const sp = parseInt(newList[index].startPara) || 0;
-    const sr = parseInt(newList[index].startRuku) || 0;
-    const ep = parseInt(newList[index].endPara) || 0;
-    const er = parseInt(newList[index].endRuku) || 0;
-    newList[index].targetRuku = calculateTargetRuku(sp, sr, ep, er);
+    const row = { ...newList[index], [field]: value };
+
+    if (field === 'startPara' || field === 'startRuku') {
+      const sp = parseInt(row.startPara, 10) || 0;
+      const sg = parseInt(row.startRuku, 10) || 0;
+      const computed = calculateEndTargetFromStart(sp, sg);
+      if (computed) {
+        row.endPara = computed.endPara;
+        row.endRuku = computed.endPage;
+        row.targetRuku = computed.targetPages;
+        row.hifzYear = computed.hifzYear;
+      } else {
+        row.hifzYear = getHifzYearForPara(sp);
+        row.targetRuku = calculateTargetPages(row.startPara, row.startRuku, row.endPara, row.endRuku);
+      }
+      row.autoSynced = false;
+    } else {
+      row.targetRuku = calculateTargetPages(row.startPara, row.startRuku, row.endPara, row.endRuku);
+    }
+
+    newList[index] = row;
     setMqClassStudents({ ...mqClassStudents, list: newList });
   };
 
@@ -222,7 +336,7 @@ export default function Exams() {
       const sr = parseInt(item.startRuku) || 0;
       const ep = parseInt(item.endPara) || 0;
       const er = parseInt(item.endRuku) || 0;
-      const targetRuku = calculateTargetRuku(sp, sr, ep, er);
+      const targetPages = calculateTargetPages(sp, sr, ep, er);
       
       return {
         student_id: item.student.id,
@@ -233,7 +347,7 @@ export default function Exams() {
         start_ruku: sr,
         end_para: ep,
         end_ruku: er,
-        target_ruku: targetRuku,
+        target_ruku: targetPages,
         regNo: item.student.admRegNo
       };
     });
@@ -299,12 +413,48 @@ export default function Exams() {
       prev = examMiqdar.find(m => ((m.studentId && m.studentId === s.id) || m.regNo === id) && m.term === mqIndTerm && String(m.year) === String(mqIndYear)) || {};
     }
 
+    let startParaVal = prev.startPara !== undefined ? prev.startPara : '';
+    let startPageVal = prev.startRuku !== undefined ? prev.startRuku : '';
+    let endParaVal = prev.endPara !== undefined ? prev.endPara : '';
+    let endPageVal = prev.endRuku !== undefined ? prev.endRuku : '';
+    let msg = '';
+
+    if (!prev.startPara && !prev.startRuku && !prev.endPara && !prev.endRuku) {
+      const { startMonth, byStudentKey } = await fetchTermStartLiteracyMap(null, null, mqIndTerm, mqIndYear);
+      const litRow = byStudentKey.get(`id:${s.id}`) || byStudentKey.get(`reg:${String(s.admRegNo || s.roll_number || id).trim()}`);
+      const litStartPara = litRow && litRow.start_para !== '' && litRow.start_para !== null && litRow.start_para !== undefined ? Number(litRow.start_para) : 0;
+      const litStartPage = litRow && litRow.start_page !== '' && litRow.start_page !== null && litRow.start_page !== undefined ? Number(litRow.start_page) : 0;
+      if (litStartPara >= 1 && litStartPara <= 30 && litStartPage >= 1 && litStartPage <= 20) {
+        const computed = calculateEndTargetFromStart(litStartPara, litStartPage);
+        startParaVal = litStartPara;
+        startPageVal = litStartPage;
+        if (computed) {
+          endParaVal = computed.endPara;
+          endPageVal = computed.endPage;
+          msg = `${startMonth} کی ماہانہ خواندگی سے خودکار بھرا گیا — ہدف: ${computed.targetPages} صفحات (سال ${computed.hifzYear})`;
+        }
+      }
+    }
+
     setMqIndStudent(s);
-    setMqIndStartPara(prev.startPara !== undefined ? prev.startPara : '');
-    setMqIndStartRuku(prev.startRuku !== undefined ? prev.startRuku : '');
-    setMqIndEndPara(prev.endPara !== undefined ? prev.endPara : '');
-    setMqIndEndRuku(prev.endRuku !== undefined ? prev.endRuku : '');
-    setMqIndMsg('');
+    setMqIndStartPara(startParaVal);
+    setMqIndStartRuku(startPageVal);
+    setMqIndEndPara(endParaVal);
+    setMqIndEndRuku(endPageVal);
+    setMqIndMsg(msg);
+  };
+
+  const handleMqIndStartChange = (field, value) => {
+    const nextSp = field === 'para' ? value : mqIndStartPara;
+    const nextSg = field === 'page' ? value : mqIndStartRuku;
+    if (field === 'para') setMqIndStartPara(value);
+    else setMqIndStartRuku(value);
+
+    const computed = calculateEndTargetFromStart(nextSp, nextSg);
+    if (computed) {
+      setMqIndEndPara(computed.endPara);
+      setMqIndEndRuku(computed.endPage);
+    }
   };
 
   const saveMiqdarIndividual = async () => {
@@ -315,7 +465,7 @@ export default function Exams() {
     const sr = parseInt(mqIndStartRuku) || 0;
     const ep = parseInt(mqIndEndPara) || 0;
     const er = parseInt(mqIndEndRuku) || 0;
-    const targetRuku = calculateTargetRuku(sp, sr, ep, er);
+    const targetPages = calculateTargetPages(sp, sr, ep, er);
     
     const rec = {
       student_id: mqIndStudent.id,
@@ -326,7 +476,7 @@ export default function Exams() {
       start_ruku: sr,
       end_para: ep,
       end_ruku: er,
-      target_ruku: targetRuku,
+      target_ruku: targetPages,
       regNo: mqIndStudent.admRegNo || id
     };
 
@@ -356,7 +506,7 @@ export default function Exams() {
         else next.push(mappedItem);
         return next;
       });
-      setMqIndMsg(`محفوظ ہو گیا — ہدف: ${targetRuku} رکوع`);
+      setMqIndMsg(`محفوظ ہو گیا — ہدف: ${targetPages} صفحات`);
     } catch (e) {
       console.error('Failed to save individual miqdar:', e);
       setMqIndMsg('محفوظ کرنے میں خرابی: ' + (e.message || e));
@@ -680,21 +830,33 @@ export default function Exams() {
               <h3 id="miqdarClassTitle" style={{ margin: "0 0 14px 0", color: "var(--accent)" }}>
                 {mqClassStudents.title}
               </h3>
+              {mqClassStudents.autoSyncedCount > 0 && (
+                <div className="exam-autosync-note" role="status">
+                  {mqClassStudents.autoSyncedCount} طلباء کی ابتدائی خواندگی اور ہدف {mqClassStudents.startMonth} کی ماہانہ خواندگی سے خودکار بھرے گئے ہیں (ضرورت پڑنے پر دستی تبدیلی ممکن ہے)۔
+                </div>
+              )}
               <div style={{ overflowX: "auto" }}>
                 <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.9rem" }}>
                   <thead>
                     <tr style={{ background: "var(--accent)", color: "#fff" }}>
                       <th style={{ padding: "10px" }}>نام</th>
                       <th style={{ padding: "10px" }}>ID</th>
-                      <th style={{ padding: "10px" }}>شروع (پارہ/رکوع)</th>
-                      <th style={{ padding: "10px" }}>ہدف اختتام (پارہ/رکوع)</th>
-                      <th style={{ padding: "10px" }}>کل رکوع ہدف</th>
+                      <th style={{ padding: "10px" }}>شروع (پارہ/صفحہ)</th>
+                      <th style={{ padding: "10px" }}>ہدف اختتام (پارہ/صفحہ)</th>
+                      <th style={{ padding: "10px" }}>کل صفحات ہدف</th>
                     </tr>
                   </thead>
                   <tbody id="miqdarClassTableBody">
                     {mqClassStudents.list.map((item, idx) => (
                       <tr key={item.student.admRegNo} style={{ borderBottom: "1px solid var(--border)" }}>
-                        <td style={{ padding: "8px", textAlign: "right", fontWeight: "600" }}>{item.student.name || '—'}</td>
+                        <td style={{ padding: "8px", textAlign: "right", fontWeight: "600" }}>
+                          {item.student.name || '—'}
+                          {item.autoSynced && (
+                            <div style={{ fontSize: "0.75rem", color: "var(--muted)", fontWeight: 500 }}>
+                              {mqClassStudents.startMonth} سے خودکار{item.hifzYear ? ` — سال ${item.hifzYear}` : ''}
+                            </div>
+                          )}
+                        </td>
                         <td style={{ padding: "8px", textAlign: "center", fontSize: "0.82rem", color: "var(--muted)" }}>{item.student.admRegNo}</td>
                         <td style={{ padding: "8px" }}>
                           <div style={{ display: "flex", gap: "4px", alignItems: "center" }}>
@@ -715,13 +877,13 @@ export default function Exams() {
                               className="mq-start-ruku" 
                               data-id={item.student.admRegNo} 
                               min="1" 
-                              max="40" 
+                              max="20" 
                               value={item.startRuku} 
-                              placeholder="رکوع" 
+                              placeholder="صفحہ" 
                               onChange={e => handleMqClassChange(idx, 'startRuku', e.target.value)} 
                               style={{ width: "60px", padding: "5px", border: "1px solid var(--border)", borderRadius: "6px", textAlign: "center" }} 
                             />
-                            <span style={{ color: "var(--muted)", fontSize: "0.8rem" }}>ر</span>
+                            <span style={{ color: "var(--muted)", fontSize: "0.8rem" }}>ص</span>
                           </div>
                         </td>
                         <td style={{ padding: "8px" }}>
@@ -743,17 +905,17 @@ export default function Exams() {
                               className="mq-end-ruku" 
                               data-id={item.student.admRegNo} 
                               min="1" 
-                              max="40" 
+                              max="20" 
                               value={item.endRuku} 
-                              placeholder="رکوع" 
+                              placeholder="صفحہ" 
                               onChange={e => handleMqClassChange(idx, 'endRuku', e.target.value)} 
                               style={{ width: "60px", padding: "5px", border: "1px solid var(--border)", borderRadius: "6px", textAlign: "center" }} 
                             />
-                            <span style={{ color: "var(--muted)", fontSize: "0.8rem" }}>ر</span>
+                            <span style={{ color: "var(--muted)", fontSize: "0.8rem" }}>ص</span>
                           </div>
                         </td>
                         <td style={{ padding: "8px", textAlign: "center" }} id={`mqTarget-${item.student.admRegNo}`}>
-                          {item.targetRuku ? <strong style={{ color: "var(--accent-2)" }}>{item.targetRuku} رکوع</strong> : '—'}
+                          {item.targetRuku ? <strong style={{ color: "var(--accent-2)" }}>{item.targetRuku} صفحات</strong> : '—'}
                         </td>
                       </tr>
                     ))}
@@ -810,22 +972,22 @@ export default function Exams() {
                   <div className="fee-student-father">والد: <span id="mqIndFather">{mqIndStudent.admFatherName || '—'}</span></div>
                 </div>
               </div>
-              <div className="grid-row">
+              <div className="grid-row exam-four-col-grid">
                 <div>
                   <label>شروع پارہ</label>
-                  <input type="number" id="mqIndStartPara" min="1" max="30" placeholder="1" value={mqIndStartPara} onChange={e => setMqIndStartPara(e.target.value)} />
+                  <input type="number" id="mqIndStartPara" min="1" max="30" placeholder="30" value={mqIndStartPara} onChange={e => handleMqIndStartChange('para', e.target.value)} />
                 </div>
                 <div>
-                  <label>شروع رکوع</label>
-                  <input type="number" id="mqIndStartRuku" min="1" max="40" placeholder="1" value={mqIndStartRuku} onChange={e => setMqIndStartRuku(e.target.value)} />
+                  <label>شروع صفحہ</label>
+                  <input type="number" id="mqIndStartRuku" min="1" max="20" placeholder="1" value={mqIndStartRuku} onChange={e => handleMqIndStartChange('page', e.target.value)} />
                 </div>
                 <div>
                   <label>ہدف اختتام پارہ</label>
-                  <input type="number" id="mqIndEndPara" min="1" max="30" placeholder="5" value={mqIndEndPara} onChange={e => setMqIndEndPara(e.target.value)} />
+                  <input type="number" id="mqIndEndPara" min="1" max="30" placeholder="29" value={mqIndEndPara} onChange={e => setMqIndEndPara(e.target.value)} />
                 </div>
                 <div>
-                  <label>ہدف اختتام رکوع</label>
-                  <input type="number" id="mqIndEndRuku" min="1" max="40" placeholder="1" value={mqIndEndRuku} onChange={e => setMqIndEndRuku(e.target.value)} />
+                  <label>ہدف اختتام صفحہ</label>
+                  <input type="number" id="mqIndEndRuku" min="1" max="20" placeholder="10" value={mqIndEndRuku} onChange={e => setMqIndEndRuku(e.target.value)} />
                 </div>
               </div>
               <div className="btn-container" style={{ marginTop: "14px" }}>
@@ -888,8 +1050,8 @@ export default function Exams() {
                     <tr style={{ background: "var(--accent)", color: "#fff" }}>
                       <th style={{ padding: "10px" }}>نام</th>
                       <th style={{ padding: "10px" }}>ID</th>
-                      <th style={{ padding: "10px" }}>ہدف (رکوع)</th>
-                      <th style={{ padding: "10px" }}>حاصل شدہ (رکوع)</th>
+                      <th style={{ padding: "10px" }}>ہدف (صفحات)</th>
+                      <th style={{ padding: "10px" }}>حاصل شدہ (صفحات)</th>
                       <th style={{ padding: "10px" }}>فیصد</th>
                     </tr>
                   </thead>
@@ -907,7 +1069,7 @@ export default function Exams() {
                             data-target={item.targetRuku || 0} 
                             min="0" 
                             value={item.achievedRuku} 
-                            placeholder="رکوع" 
+                            placeholder="صفحات" 
                             onChange={e => handleResultChange(idx, e.target.value)} 
                             style={{ width: "80px", padding: "6px", border: "1px solid var(--border)", borderRadius: "6px", textAlign: "center" }} 
                           />
@@ -1160,8 +1322,8 @@ export default function Exams() {
                   <thead>
                     <tr style={{ background: "var(--accent)", color: "#fff" }}>
                       <th style={{ padding: "10px" }}>ششماہی</th>
-                      <th style={{ padding: "10px" }}>ہدف (رکوع)</th>
-                      <th style={{ padding: "10px" }}>حاصل (رکوع)</th>
+                      <th style={{ padding: "10px" }}>ہدف (صفحات)</th>
+                      <th style={{ padding: "10px" }}>حاصل (صفحات)</th>
                       <th style={{ padding: "10px" }}>فیصد</th>
                       <th style={{ padding: "10px" }}>درجہ</th>
                     </tr>
@@ -1201,8 +1363,8 @@ export default function Exams() {
                   <thead>
                     <tr>
                       <th>ششماہی</th>
-                      <th>ہدف (رکوع)</th>
-                      <th>حاصل (رکوع)</th>
+                      <th>ہدف (صفحات)</th>
+                      <th>حاصل (صفحات)</th>
                       <th>فیصد</th>
                       <th>درجہ</th>
                     </tr>
