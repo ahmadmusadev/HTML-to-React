@@ -1,0 +1,190 @@
+/* Plan and role access screens (navigation-level guards) */
+
+.plan-access-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 55vh;
+  padding: 24px 16px;
+  color: var(--accent, #0d3b66);
+  text-align: center;
+}
+
+.plan-access-loading p {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.plan-access-spinner {
+  width: 38px;
+  height: 38px;
+  border: 4px solid var(--border, #e2e8f0);
+  border-top-color: var(--accent, #0d3b66);
+  border-radius: 50%;
+  animation: planAccessSpin 0.8s linear infinite;
+  box-sizing: border-box;
+}
+
+@keyframes planAccessSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.plan-locked-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+  padding: 24px 16px;
+  box-sizing: border-box;
+}
+
+.plan-locked-card {
+  width: 100%;
+  max-width: 560px;
+  background: var(--card, #ffffff);
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 10px 28px rgba(13, 59, 102, 0.1);
+  box-sizing: border-box;
+}
+
+.plan-locked-card .plan-locked-title {
+  margin: 0 0 18px 0;
+  padding: 14px 20px;
+  border-radius: 0;
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-light) 100%);
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  font-size: 1.2rem;
+  font-weight: 800;
+  text-align: center;
+  box-shadow: none;
+  letter-spacing: 0;
+}
+
+.plan-locked-message {
+  margin: 0;
+  padding: 0 22px 26px 22px;
+  color: var(--accent, #0d3b66);
+  font-size: 1.02rem;
+  font-weight: 600;
+  line-height: 1.9;
+  text-align: center;
+}
+
+[data-theme="dark"] .plan-locked-card {
+  background: #1a1a1a;
+  border-color: #333333;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme="dark"] .plan-locked-card .plan-locked-title {
+  background: linear-gradient(135deg, #1f1f23 0%, #0d0d0f 100%) !important;
+  border-bottom: 1px solid #3f3f46;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  padding: 14px 20px !important;
+  border-radius: 0 !important;
+}
+
+[data-theme="dark"] .plan-locked-message {
+  color: #f4f4f5;
+}
+
+/* Locked AI Rehnuma notice opened from the floating chatbot button */
+.ai-chatbot-locked-notice {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  z-index: 100000;
+  width: min(360px, calc(100vw - 24px));
+  padding: 18px 18px 16px;
+  background: var(--card, #ffffff);
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 14px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.22);
+  box-sizing: border-box;
+  direction: rtl;
+  text-align: center;
+}
+
+.ai-chatbot-locked-notice-text {
+  margin: 0 0 16px 0;
+  color: var(--accent, #0d3b66);
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.9;
+}
+
+.ai-chatbot-locked-notice-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 8px 22px;
+  border: 1px solid var(--accent, #0d3b66);
+  border-radius: 8px;
+  background: var(--accent, #0d3b66);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ai-chatbot-locked-notice-close:hover {
+  opacity: 0.92;
+}
+
+.ai-chatbot-locked-notice-close:focus-visible {
+  outline: 2px solid var(--accent, #0d3b66);
+  outline-offset: 2px;
+}
+
+[data-theme="dark"] .ai-chatbot-locked-notice {
+  background: #141417;
+  border-color: #27272a;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.8);
+}
+
+[data-theme="dark"] .ai-chatbot-locked-notice-text {
+  color: #f4f4f5;
+}
+
+[data-theme="dark"] .ai-chatbot-locked-notice-close {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #09090b;
+}
+
+[data-theme="dark"] .ai-chatbot-locked-notice-close:focus-visible {
+  outline-color: #ffffff;
+}
+
+@media (max-width: 640px) {
+  .plan-locked-page {
+    min-height: 50vh;
+    padding: 16px 12px;
+  }
+
+  .plan-locked-card .plan-locked-title {
+    font-size: 1.08rem;
+    padding: 12px 16px;
+  }
+
+  .plan-locked-message {
+    padding: 0 16px 22px 16px;
+    font-size: 0.96rem;
+  }
+
+  .ai-chatbot-locked-notice {
+    padding: 16px 14px 14px;
+  }
+}

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import './AiChatbot.css';
+import '../styles/planAccess.css';
 import {
   SUGGESTED_PROMPTS,
   KNOWLEDGE_BASE,
@@ -153,11 +154,13 @@ const WELCOME_MESSAGE = {
   timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 };
 
-export default function AiChatbot() {
+export default function AiChatbot({ lockedMessage = '' }) {
   const [isOpen, setIsOpen] = useState(false);
   const [inputText, setInputText] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [messages, setMessages] = useState([WELCOME_MESSAGE]);
+  const [isLockedNoticeOpen, setIsLockedNoticeOpen] = useState(false);
+  const isLocked = Boolean(lockedMessage);
 
   // Draggable state
   const [triggerPos, setTriggerPos] = useState(getInitialTriggerPos);
@@ -202,6 +205,23 @@ export default function AiChatbot() {
       // Ignore
     }
   }, []);
+
+  useEffect(() => {
+    if (!isLockedNoticeOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setIsLockedNoticeOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isLockedNoticeOpen]);
+
+  useEffect(() => {
+    if (!isLocked) {
+      setIsLockedNoticeOpen(false);
+    }
+  }, [isLocked]);
 
   // Re-clamp positions if window is resized or orientation changes
   useEffect(() => {
@@ -393,6 +413,10 @@ export default function AiChatbot() {
       e.stopPropagation();
       return;
     }
+    if (isLocked) {
+      setIsLockedNoticeOpen(true);
+      return;
+    }
     handleToggle();
   };
 
@@ -570,6 +594,24 @@ export default function AiChatbot() {
             </svg>
           </span>
         </button>
+      )}
+
+      {isLocked && isLockedNoticeOpen && (
+        <div
+          className="ai-chatbot-locked-notice"
+          role="alertdialog"
+          aria-modal="false"
+          aria-label="رسائی محدود ہے"
+        >
+          <p className="ai-chatbot-locked-notice-text">{lockedMessage}</p>
+          <button
+            type="button"
+            className="ai-chatbot-locked-notice-close"
+            onClick={() => setIsLockedNoticeOpen(false)}
+          >
+            بند کریں
+          </button>
+        </div>
       )}
 
       {/* Slide-out Drawer Popup Modal */}

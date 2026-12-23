@@ -3,7 +3,9 @@ import { useState, useEffect, useRef } from 'react';
 import { MadrasaProvider, useMadrasa } from './context/MadrasaContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { getPlanDetails } from './constants/defaults';
+import { getAccess } from './constants/planAccess';
 import ProtectedRoute from './components/ProtectedRoute';
+import PlanGate from './components/PlanGate';
 import ErrorBoundary from './components/ErrorBoundary';
 import AiChatbot from './components/AiChatbot';
 import './index.css'; // Global CSS
@@ -493,9 +495,17 @@ export function MainLayout({ theme, toggleTheme }) {
   const location = useLocation();
   const currentPath = location.pathname.replace(/\/+$/, '') || '/';
   const isAuthPage = ['/login', '/forgot-password', '/reset-password'].includes(currentPath);
-  const { pendingSyncCount, madrasaError } = useMadrasa();
-  const { role } = useAuth();
+  const { pendingSyncCount, madrasaError, planName, madrasaLoading } = useMadrasa();
+  const { role, loading: authLoading } = useAuth();
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
+  const isAccessLoading = Boolean(authLoading || madrasaLoading);
+  const showFeature = (featureKey) => {
+    if (isAccessLoading) return false;
+    return getAccess(featureKey, { role, planName }).status !== 'hidden';
+  };
+  const chatbotAccess = isAccessLoading
+    ? null
+    : getAccess('chatbot', { role, planName });
   const mobileNavRef = useRef(null);
   const hamburgerBtnRef = useRef(null);
 
@@ -565,21 +575,39 @@ export function MainLayout({ theme, toggleTheme }) {
           {role === 'super_admin' && (
             <NavLink to="/super-admin" onClick={() => setIsMobileNavOpen(false)} className={({isActive}) => isActive ? "tab-button active" : "tab-button"}>سپر ایڈمن</NavLink>
           )}
-          <NavLink to="/" onClick={() => setIsMobileNavOpen(false)} className={({isActive}) => isActive ? "tab-button active" : "tab-button"}>ڈیش بورڈ</NavLink>
-          <NavLink to="/admissions" onClick={() => setIsMobileNavOpen(false)} className={({isActive}) => isActive ? "tab-button active" : "tab-button"}>داخلہ جات</NavLink>
-          <NavLink to="/fees" onClick={() => setIsMobileNavOpen(false)} className={({isActive}) => isActive ? "tab-button active" : "tab-button"}>فیس ریکارڈ</NavLink>
-          <NavLink to="/entry" onClick={() => setIsMobileNavOpen(false)} className={({isActive}) => isActive ? "tab-button active" : "tab-button"}>جائزہ جات</NavLink>
-          <NavLink to="/attendance" onClick={() => setIsMobileNavOpen(false)} className={({isActive}) => isActive ? "tab-button active" : "tab-button"}>حاضری</NavLink>
-          <NavLink to="/exams" onClick={() => setIsMobileNavOpen(false)} className={({isActive}) => isActive ? "tab-button active" : "tab-button"}>امتحانات</NavLink>
-          <NavLink to="/records" onClick={() => setIsMobileNavOpen(false)} className={({isActive}) => isActive ? "tab-button active" : "tab-button"}>تعلیمی ریکارڈز</NavLink>
-          <NavLink to="/staff" onClick={() => setIsMobileNavOpen(false)} className={({isActive}) => isActive ? "tab-button active" : "tab-button"}>اسٹاف</NavLink>
-          {(role === 'admin' || role === 'super_admin') && (
+          {showFeature('dashboard') && (
+            <NavLink to="/" onClick={() => setIsMobileNavOpen(false)} className={({isActive}) => isActive ? "tab-button active" : "tab-button"}>ڈیش بورڈ</NavLink>
+          )}
+          {showFeature('admissions.view') && (
+            <NavLink to="/admissions" onClick={() => setIsMobileNavOpen(false)} className={({isActive}) => isActive ? "tab-button active" : "tab-button"}>داخلہ جات</NavLink>
+          )}
+          {showFeature('fees') && (
+            <NavLink to="/fees" onClick={() => setIsMobileNavOpen(false)} className={({isActive}) => isActive ? "tab-button active" : "tab-button"}>فیس ریکارڈ</NavLink>
+          )}
+          {showFeature('entry') && (
+            <NavLink to="/entry" onClick={() => setIsMobileNavOpen(false)} className={({isActive}) => isActive ? "tab-button active" : "tab-button"}>جائزہ جات</NavLink>
+          )}
+          {showFeature('attendance') && (
+            <NavLink to="/attendance" onClick={() => setIsMobileNavOpen(false)} className={({isActive}) => isActive ? "tab-button active" : "tab-button"}>حاضری</NavLink>
+          )}
+          {showFeature('exams.entry') && (
+            <NavLink to="/exams" onClick={() => setIsMobileNavOpen(false)} className={({isActive}) => isActive ? "tab-button active" : "tab-button"}>امتحانات</NavLink>
+          )}
+          {showFeature('records.dailyPerformance') && (
+            <NavLink to="/records" onClick={() => setIsMobileNavOpen(false)} className={({isActive}) => isActive ? "tab-button active" : "tab-button"}>تعلیمی ریکارڈز</NavLink>
+          )}
+          {showFeature('staff') && (
+            <NavLink to="/staff" onClick={() => setIsMobileNavOpen(false)} className={({isActive}) => isActive ? "tab-button active" : "tab-button"}>اسٹاف</NavLink>
+          )}
+          {showFeature('payroll') && (
             <NavLink to="/payroll" onClick={() => setIsMobileNavOpen(false)} className={({isActive}) => isActive ? "tab-button active" : "tab-button"}>تنخواہ</NavLink>
           )}
           {showAiUstad && (
             <NavLink to="/ai-listen" onClick={() => setIsMobileNavOpen(false)} className={({isActive}) => isActive ? "tab-button active" : "tab-button"}>اے آئی استاد</NavLink>
           )}
-          <NavLink to="/tasks-reminders" onClick={() => setIsMobileNavOpen(false)} className={({isActive}) => isActive ? "tab-button active" : "tab-button"}>زیرِ غور و یادداشت</NavLink>
+          {showFeature('tasks') && (
+            <NavLink to="/tasks-reminders" onClick={() => setIsMobileNavOpen(false)} className={({isActive}) => isActive ? "tab-button active" : "tab-button"}>زیرِ غور و یادداشت</NavLink>
+          )}
         </nav>
 
         {madrasaError && (
@@ -623,15 +651,15 @@ export function MainLayout({ theme, toggleTheme }) {
         <div className="tab-content">
           <Routes>
             <Route path="/super-admin" element={<ProtectedRoute allowedRoles={['super_admin']}><SuperAdmin /></ProtectedRoute>} />
-            <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-            <Route path="/tasks-reminders" element={<ProtectedRoute><TasksReminders /></ProtectedRoute>} />
-            <Route path="/admissions" element={<ProtectedRoute><Admissions /></ProtectedRoute>} />
-            <Route path="/entry" element={<ProtectedRoute><Entry /></ProtectedRoute>} />
-            <Route path="/daily-performance" element={<ProtectedRoute><Records initialSubTab="dailyPerformance" /></ProtectedRoute>} />
-            <Route path="/records" element={<ProtectedRoute><Records /></ProtectedRoute>} />
-            <Route path="/staff" element={<ProtectedRoute><Staff /></ProtectedRoute>} />
-            <Route path="/payroll" element={<ProtectedRoute allowedRoles={['admin', 'super_admin']}><Payroll /></ProtectedRoute>} />
-            <Route path="/exams" element={<ProtectedRoute><Exams /></ProtectedRoute>} />
+            <Route path="/" element={<ProtectedRoute><PlanGate featureKey="dashboard"><Dashboard /></PlanGate></ProtectedRoute>} />
+            <Route path="/tasks-reminders" element={<ProtectedRoute><PlanGate featureKey="tasks"><TasksReminders /></PlanGate></ProtectedRoute>} />
+            <Route path="/admissions" element={<ProtectedRoute><PlanGate featureKey="admissions.view"><Admissions /></PlanGate></ProtectedRoute>} />
+            <Route path="/entry" element={<ProtectedRoute><PlanGate featureKey="entry"><Entry /></PlanGate></ProtectedRoute>} />
+            <Route path="/daily-performance" element={<ProtectedRoute><PlanGate featureKey="records.dailyPerformance"><Records initialSubTab="dailyPerformance" /></PlanGate></ProtectedRoute>} />
+            <Route path="/records" element={<ProtectedRoute><PlanGate featureKey="records.dailyPerformance"><Records /></PlanGate></ProtectedRoute>} />
+            <Route path="/staff" element={<ProtectedRoute><PlanGate featureKey="staff"><Staff /></PlanGate></ProtectedRoute>} />
+            <Route path="/payroll" element={<ProtectedRoute><PlanGate featureKey="payroll"><Payroll /></PlanGate></ProtectedRoute>} />
+            <Route path="/exams" element={<ProtectedRoute><PlanGate featureKey="exams.entry"><Exams /></PlanGate></ProtectedRoute>} />
             <Route
               path="/ai-listen"
               element={
@@ -642,14 +670,18 @@ export function MainLayout({ theme, toggleTheme }) {
                 )
               }
             />
-            <Route path="/fees" element={<ProtectedRoute><Fees /></ProtectedRoute>} />
-            <Route path="/attendance" element={<ProtectedRoute><Attendance /></ProtectedRoute>} />
+            <Route path="/fees" element={<ProtectedRoute><PlanGate featureKey="fees"><Fees /></PlanGate></ProtectedRoute>} />
+            <Route path="/attendance" element={<ProtectedRoute><PlanGate featureKey="attendance"><Attendance /></PlanGate></ProtectedRoute>} />
             <Route path="/chatbot-preview" element={<div style={{ padding: '40px', textAlign: 'center' }}><h2>اے آئی رہنما (AI Rehnuma) — لائیو چیٹ بوٹ پری ویو</h2><p style={{ color: '#64748b', marginTop: '8px' }}>تیرتے ہوئے چیٹ بوٹ آئیکن اور پاپ اپ ڈائیلاگ کو اسکرین پر کہیں بھی ماؤس یا ٹچ سے کھینچ کر منتقل کریں۔</p></div>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </div>
       </div>
-      <AiChatbot />
+      {chatbotAccess && chatbotAccess.status !== 'hidden' && (
+        <AiChatbot
+          lockedMessage={chatbotAccess.status === 'locked' ? chatbotAccess.message : ''}
+        />
+      )}
     </div>
   );
 }

@@ -36,7 +36,7 @@ describe('Payroll UI & Access Control Tests', () => {
   });
 
   describe('Role-gating & Navigation Access Control', () => {
-    it('blocks teacher role: "تنخواہ" tab is NOT visible in navigation and typing /payroll URL is blocked', async () => {
+    it('blocks teacher role: "تنخواہ" tab is NOT visible in navigation and typing /payroll URL redirects away', async () => {
       vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
         user: { id: 'teacher-user-id', email: 'teacher@test.com' },
         isAuthenticated: true,
@@ -65,9 +65,9 @@ describe('Payroll UI & Access Control Tests', () => {
       // Verify "تنخواہ" tab is NOT present in the main navigation
       expect(screen.queryByRole('link', { name: 'تنخواہ' })).not.toBeInTheDocument();
 
-      // Verify ProtectedRoute displays unauthorized block
-      expect(screen.getByText(/رسائی غیر مجاز/i)).toBeInTheDocument();
+      // Verify hidden payroll route redirects away and never mounts payroll
       expect(screen.queryByText('تنخواہ و ترتیبات کا انتظام')).not.toBeInTheDocument();
+      expect(screen.queryByText(/رسائی غیر مجاز/i)).not.toBeInTheDocument();
     });
 
     it('allows admin role: "تنخواہ" tab is visible in navigation and /payroll loads successfully', async () => {
@@ -82,8 +82,9 @@ describe('Payroll UI & Access Control Tests', () => {
 
       vi.spyOn(MadrasaContextModule, 'useMadrasa').mockReturnValue({
         activeMadrasaId: VALID_MADRASA_ID,
-        activeMadrasa: { id: VALID_MADRASA_ID, name: 'جامعہ دار العلوم', status: 'active' },
+        activeMadrasa: { id: VALID_MADRASA_ID, name: 'جامعہ دار العلوم', status: 'active', plan_name: 'standard_madrasa' },
         madrasas: [{ id: VALID_MADRASA_ID, name: 'جامعہ دار العلوم' }],
+        planName: 'standard_madrasa',
         madrasaLoading: false,
         pendingSyncCount: 0,
         madrasaError: null,
