@@ -1,6 +1,9 @@
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useMadrasa } from '../context/MadrasaContext';
+import { usePlanFeatureAccess, resolveFeatureTab } from '../hooks/usePlanFeatureAccess';
+import PlanLockedPage from '../components/PlanLockedPage';
+import PlanAccessLoading from '../components/PlanAccessLoading';
 import { getCurrentAcademicYearStart, formatAcademicYear, getAcademicYearOptions } from '../utils/academicYear';
 import { DEFAULT_CLASSES } from '../constants/defaults';
 import { isValidUUID } from '../lib/supabaseClient';
@@ -11,6 +14,15 @@ import useA4PrintPortal from '../utils/useA4PrintPortal';
 import { calculateClassGrading, calculateInstituteGrading, getIndividualStudentGrade, getGradeBadgeClass } from '../utils/classGrading';
 import './Entry.css';
 import './EntryPrint.css';
+
+const ENTRY_TABS = [
+  { id: 'monthly', label: 'اندراج ماہانہ جائزہ', featureKey: 'entry' },
+  { id: 'monthly_literacy', label: 'اندراج ماہانہ خواندگی', featureKey: 'entry' },
+  { id: 'hifz', label: 'ششماہی و سالانہ خواندگی', featureKey: 'entry' },
+  { id: 'classreport', label: 'کلاس کی انفرادی رپورٹ', featureKey: 'entry' },
+  { id: 'studentreport', label: 'طالب علم کی انفرادی رپورٹ', featureKey: 'entry' },
+  { id: 'instituteresult', label: 'نتیجہ ماہانہ جائزہ — پورا ادارہ', featureKey: 'entry.institutionResult' }
+];
 
 // Constants from edit.html
 const ME_COLS = [
@@ -265,6 +277,7 @@ export default function Entry({ initialTab = null }) {
     fetchStudentAttendanceFromSupabase
   } = useMadrasa();
 
+  const { loading: accessLoading, accessFor } = usePlanFeatureAccess();
   const [activeTab, setActiveTab] = useState(() => {
     if (initialTab) return initialTab;
     try {
@@ -273,8 +286,12 @@ export default function Entry({ initialTab = null }) {
         if (p) return p;
       }
     } catch (_) {}
-    return 'monthly';
+    return null;
   });
+  const visibleEntryTabs = ENTRY_TABS.filter((tab) => accessFor(tab.featureKey).status !== 'hidden');
+  const currentTab = resolveFeatureTab(ENTRY_TABS, activeTab, accessFor);
+  const currentTabDef = ENTRY_TABS.find((tab) => tab.id === currentTab);
+  const currentTabAccess = currentTabDef ? accessFor(currentTabDef.featureKey) : { status: 'hidden', message: '' };
   
   const [records, setRecords] = useState([]);
   const [studentsList, setStudentsList] = useState([]);
@@ -447,6 +464,9 @@ export default function Entry({ initialTab = null }) {
   };
 
   const switchTab = (tab) => {
+    if (accessLoading) return;
+    const target = ENTRY_TABS.find((item) => item.id === tab);
+    if (!target || accessFor(target.featureKey).status === 'hidden') return;
     setActiveTab(tab);
     setMeStudents(null);
     setMlStudents(null);
@@ -1631,25 +1651,30 @@ export default function Entry({ initialTab = null }) {
     startInstituteResultPrint();
   };
 
+  if (accessLoading) {
+    return (
+      <div className="tab-content">
+        <PlanAccessLoading />
+      </div>
+    );
+  }
+
   return (
     <div className="tab-content">
       <div className="adm-type-grid no-print" style={{ marginBottom: "20px" }}>
-        {[
-          { id: 'monthly', label: 'اندراج ماہانہ جائزہ' },
-          { id: 'monthly_literacy', label: 'اندراج ماہانہ خواندگی' },
-          { id: 'hifz', label: 'ششماہی و سالانہ خواندگی' },
-          { id: 'classreport', label: 'کلاس کی انفرادی رپورٹ' },
-          { id: 'studentreport', label: 'طالب علم کی انفرادی رپورٹ' },
-          { id: 'instituteresult', label: 'نتیجہ ماہانہ جائزہ — پورا ادارہ' }
-        ].map(t => (
-          <button key={t.id} className={`adm-type-btn ${activeTab === t.id ? 'active' : ''}`} onClick={() => switchTab(t.id)}>
+        {visibleEntryTabs.map(t => (
+          <button key={t.id} className={`adm-type-btn ${currentTab === t.id ? 'active' : ''}`} onClick={() => switchTab(t.id)}>
             {t.label}
           </button>
         ))}
       </div>
 
+      {currentTabAccess.status === 'locked' && (
+        <PlanLockedPage message={currentTabAccess.message} />
+      )}
+
       {/* 1. Monthly Exam Entry */}
-      {activeTab === 'monthly' && (
+      {currentTab === 'monthly' && currentTabAccess.status === 'open' && (
         <div id="entrySection-monthly" className="no-print">
           <div className="me-control-card">
             <div className="form-section-header" style={{ marginBottom: "18px" }}>
@@ -1930,7 +1955,7 @@ export default function Entry({ initialTab = null }) {
       )}
 
       {/* 2. Monthly Literacy Entry (اندراج ماہانہ خواندگی) */}
-      {activeTab === 'monthly_literacy' && (
+      {currentTab === 'monthly_literacy' && currentTabAccess.status === 'open' && (
         <div id="entrySection-monthly-literacy" className="no-print">
           <div className="me-control-card">
             <div className="form-section-header" style={{ marginBottom: "18px" }}>
@@ -2163,7 +2188,7 @@ export default function Entry({ initialTab = null }) {
       )}
 
       {/* 3. Hifz Entry */}
-      {activeTab === 'hifz' && (
+      {currentTab === 'hifz' && currentTabAccess.status === 'open' && (
         <div id="entrySection-hifz" className="no-print">
             <div className="grid-row" style={{ marginTop: "20px" }}>
               <div>
@@ -2445,7 +2470,7 @@ export default function Entry({ initialTab = null }) {
       )}
 
       {/* 3. Class Report */}
-      {activeTab === 'classreport' && (
+      {currentTab === 'classreport' && currentTabAccess.status === 'open' && (
         <div id="entrySection-classreport">
           <div className="form-section-card no-print">
             <div className="form-section-header" style={{ marginBottom: "16px" }}>
@@ -2622,7 +2647,7 @@ export default function Entry({ initialTab = null }) {
       )}
 
       {/* 4. Student Report */}
-      {activeTab === 'studentreport' && (
+      {currentTab === 'studentreport' && currentTabAccess.status === 'open' && (
         <div id="entrySection-studentreport">
           <div className="form-section-card no-print">
             <div className="form-section-header" style={{ marginBottom: "16px" }}>
@@ -2750,7 +2775,7 @@ export default function Entry({ initialTab = null }) {
       )}
 
       {/* 5. Institute Result */}
-      {activeTab === 'instituteresult' && (
+      {currentTab === 'instituteresult' && currentTabAccess.status === 'open' && (
         <div id="entrySection-instituteresult">
           <div className="form-section-card no-print">
             <div className="form-section-header" style={{ marginBottom: "16px" }}>

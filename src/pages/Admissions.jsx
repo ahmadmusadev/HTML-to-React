@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useMadrasa } from '../context/MadrasaContext';
+import { usePlanFeatureAccess, resolveFeatureTab } from '../hooks/usePlanFeatureAccess';
+import PlanLockedPage from '../components/PlanLockedPage';
+import PlanAccessLoading from '../components/PlanAccessLoading';
 import { DEFAULT_CLASSES } from '../constants/defaults';
 import { isValidUUID } from '../lib/supabaseClient';
 import PrintPortal from '../components/PrintPortal';
@@ -10,6 +13,17 @@ import './Admissions.css';
 import '../styles/LegacyPrintShell.css';
 import './AdmissionFormPrint.css';
 import './BulkStudentImportExport.css';
+
+const ADMISSION_TABS = [
+  { id: 'new', label: 'نیا داخلہ', featureKey: 'admissions.manage' },
+  { id: 'search', label: 'طالب علم تلاش', featureKey: 'admissions.view' },
+  { id: 'all', label: 'تمام طلباء', featureKey: 'admissions.view' },
+  { id: 'classes', label: 'تمام کلاسز', featureKey: 'admissions.manage' },
+  { id: 'withdraw', label: 'اخراج / روانگی', featureKey: 'admissions.manage' },
+  { id: 'withdrawn_list', label: 'خارج شدہ طلباء', featureKey: 'admissions.view' },
+  { id: 'printform', label: 'پرنٹیبل داخلہ فارم', featureKey: 'admissions.view' },
+  { id: 'bulk_io', label: 'بلک امپورٹ و ایکسپورٹ', featureKeys: ['admissions.bulkImport', 'admissions.export'] }
+];
 
 export const calculateAge = (dVal, mVal, yVal, admVal) => {
   dVal = parseInt(dVal, 10); mVal = parseInt(mVal, 10); yVal = parseInt(yVal, 10);
@@ -285,6 +299,25 @@ export default function Admissions() {
     withdrawStudentInSupabase
   } = useMadrasa();
   const [activeTab, setActiveTab] = useState('new');
+  const { loading: accessLoading, accessFor } = usePlanFeatureAccess();
+  const visibleAdmissionTabs = ADMISSION_TABS.filter((tab) => {
+    const keys = tab.featureKeys || [tab.featureKey];
+    return keys.some((key) => accessFor(key).status !== 'hidden');
+  });
+  const currentTab = resolveFeatureTab(ADMISSION_TABS, activeTab, accessFor);
+  const getTabAccess = (tabId) => {
+    const tab = ADMISSION_TABS.find((t) => t.id === tabId);
+    if (!tab) return { status: 'hidden', message: '' };
+    if (tab.featureKeys) {
+      const accesses = tab.featureKeys.map((key) => accessFor(key));
+      const open = accesses.find((a) => a.status === 'open');
+      if (open) return open;
+      const locked = accesses.find((a) => a.status === 'locked');
+      return locked || { status: 'hidden', message: '' };
+    }
+    return accessFor(tab.featureKey);
+  };
+  const currentTabAccess = currentTab ? getTabAccess(currentTab) : { status: 'hidden', message: '' };
   const [bulkIoClassId, setBulkIoClassId] = useState('');
   const [records, setRecords] = useState([]);
   const [quotaErrorMsg, setQuotaErrorMsg] = useState('');
@@ -637,6 +670,8 @@ export default function Admissions() {
   };
 
   const handleTabChange = (tab) => {
+    if (accessLoading) return;
+    if (resolveFeatureTab(ADMISSION_TABS, tab, accessFor) !== tab) return;
     setActiveTab(tab);
     if (tab === 'new') {
       setWizardStep(1);
@@ -983,7 +1018,7 @@ export default function Admissions() {
   };
 
   useEffect(() => {
-    if (activeTab !== 'new') return;
+    if (currentTab !== 'new') return;
     if (typeof window === 'undefined' || typeof document === 'undefined') return;
 
     const handleScroll = () => {
@@ -1007,7 +1042,7 @@ export default function Admissions() {
 
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
-  }, [activeTab, maxUnlockedStep]);
+  }, [currentTab, maxUnlockedStep]);
 
   const handleProfileChange = (e) => {
     const { name, value } = e.target;
@@ -1081,7 +1116,7 @@ export default function Admissions() {
 
   const filteredRecords = records.filter(r => {
     if (!r.isAdmissionProfile) return false;
-    if (activeTab === 'search') {
+    if (currentTab === 'search') {
       let matchId   = searchId   ? (r.admRegNo && r.admRegNo.includes(searchId)) : true;
       let matchName = searchName ? (r.name && r.name.toLowerCase().includes(searchName.toLowerCase())) : true;
       return matchId && matchName;
@@ -1145,14 +1180,25 @@ export default function Admissions() {
     </tr>
   ));
 
+  if (accessLoading) {
+    return (
+      <div className="tab-content">
+        <PlanAccessLoading />
+      </div>
+    );
+  }
+
   return (
     <div className="tab-content">
       <div className="adm-type-grid no-print">
-        {['new', 'search', 'all', 'classes', 'withdraw', 'withdrawn_list', 'printform', 'bulk_io'].map((t, idx) => {
-            const labels = ['نیا داخلہ', 'طالب علم تلاش', 'تمام طلباء', 'تمام کلاسز', 'اخراج / روانگی', 'خارج شدہ طلباء', 'پرنٹیبل داخلہ فارم', 'بلک امپورٹ و ایکسپورٹ'];
-            return <button key={t} className={`adm-type-btn ${activeTab === t ? 'active' : ''}`} onClick={() => handleTabChange(t)}>{labels[idx]}</button>;
-        })}
+        {visibleAdmissionTabs.map((tab) => (
+          <button key={tab.id} className={`adm-type-btn ${currentTab === tab.id ? 'active' : ''}`} onClick={() => handleTabChange(tab.id)}>{tab.label}</button>
+        ))}
       </div>
+
+      {currentTabAccess.status === 'locked' && currentTab !== 'bulk_io' && (
+        <PlanLockedPage message={currentTabAccess.message} />
+      )}
 
       {quotaErrorMsg && (
         <div className="quota-exceeded-banner no-print" role="alert">
@@ -1177,7 +1223,7 @@ export default function Admissions() {
         </div>
       )}
 
-      {activeTab === 'new' && (() => {
+      {currentTab === 'new' && currentTabAccess.status === 'open' && (() => {
         const activeCount = records.filter(r => !r.isWithdrawn && r.status !== 'left' && r.status !== 'withdrawn').length;
         const limit = Number(maxStudents || activeMadrasa?.max_students || 50);
         const remainingSeats = Math.max(0, limit - activeCount);
@@ -1203,7 +1249,7 @@ export default function Admissions() {
         );
       })()}
 
-      {activeTab === 'new' && (
+      {currentTab === 'new' && currentTabAccess.status === 'open' && (
         <div id="newAdmissionFormContainer" className="no-print">
           <div className="wizard-progress-wrap">
             <div className="wizard-steps">
@@ -1912,10 +1958,10 @@ export default function Admissions() {
         </div>
       )}
 
-      {(activeTab === 'search' || activeTab === 'all') && (
+      {(currentTab === 'search' || currentTab === 'all') && currentTabAccess.status === 'open' && (
         <div id="searchStudentsContainer" className="no-print">
-          <h2>{activeTab === 'search' ? 'طالب علم تلاش کریں (Search Student)' : 'تمام طلباء (All Students)'}</h2>
-          {activeTab === 'search' && (
+          <h2>{currentTab === 'search' ? 'طالب علم تلاش کریں (Search Student)' : 'تمام طلباء (All Students)'}</h2>
+          {currentTab === 'search' && (
             <div className="search-container">
               <input type="text" placeholder="رجسٹریشن نمبر (Unique ID) درج کریں..." style={{ flex: '1' }} value={searchId} onChange={e => setSearchId(e.target.value)} />
               <input type="text" placeholder="یا نام سے تلاش کریں..." style={{ flex: '2' }} value={searchName} onChange={e => setSearchName(e.target.value)} />
@@ -1942,7 +1988,7 @@ export default function Admissions() {
         </div>
       )}
 
-      {activeTab === 'classes' && (
+      {currentTab === 'classes' && currentTabAccess.status === 'open' && (
         <div id="allClassesContainer" className="no-print classes-management-wrapper">
           {/* Top Header & Summary Card */}
           <div className="classes-management-hero">
@@ -2098,7 +2144,7 @@ export default function Admissions() {
                         className="class-action-btn bulk-import-class-btn"
                         onClick={() => {
                           setBulkIoClassId(cls.id);
-                          setActiveTab('bulk_io');
+                          handleTabChange('bulk_io');
                         }}
                         title="اس کلاس کے طلباء ایکسل، ورڈ یا پی ڈی ایف سے امپورٹ یا ایکسپورٹ کریں"
                       >
@@ -2134,7 +2180,7 @@ export default function Admissions() {
                               className="drawer-bulk-btn"
                               onClick={() => {
                                 setBulkIoClassId(cls.id);
-                                setActiveTab('bulk_io');
+                                handleTabChange('bulk_io');
                               }}
                               title="اس کلاس کے طلباء ایکسل، ورڈ یا پی ڈی ایف سے امپورٹ یا ایکسپورٹ کریں"
                             >
@@ -2217,7 +2263,7 @@ export default function Admissions() {
         </div>
       )}
 
-      {activeTab === 'withdrawn_list' && (
+      {currentTab === 'withdrawn_list' && currentTabAccess.status === 'open' && (
         <div className="no-print">
           <h2>خارج شدہ طلباء (Withdrawn Students)</h2>
           <div style={{ overflowX: 'auto', marginTop: '16px' }}>
@@ -2257,7 +2303,7 @@ export default function Admissions() {
         </div>
       )}
 
-      {activeTab === 'withdraw' && (
+      {currentTab === 'withdraw' && currentTabAccess.status === 'open' && (
         <div id="withdrawStudentContainer" className="no-print">
           <div className="withdrawal-warning-banner"><div className="withdrawal-warning-icon"></div><div className="withdrawal-warning-text"><strong>اخراج / روانگی — احتیاط کریں</strong><p>یہ عمل طالب علم کو فعال فہرست سے ہٹا دے گا۔ اخراج سے پہلے تمام معلومات درست یقینی بنائیں۔</p></div></div>
           <div className="form-section-card">
@@ -2285,7 +2331,7 @@ export default function Admissions() {
         </div>
       )}
 
-      {activeTab === 'printform' && (() => {
+      {currentTab === 'printform' && currentTabAccess.status === 'open' && (() => {
         const renderAdmissionFormInner = () => (
           <div className="a4-form-outer-border">
             <div className="a4-form-inner-border">
@@ -2527,7 +2573,7 @@ export default function Admissions() {
         );
       })()}
 
-      {activeTab === 'bulk_io' && (
+      {currentTab === 'bulk_io' && currentTabAccess.status === 'open' && (
         <BulkStudentImportExport
           classesList={classesList}
           records={records}
@@ -2543,7 +2589,7 @@ export default function Admissions() {
           checkStudentQuota={checkStudentQuota}
           onViewClass={(clsId) => {
             setExpandedClassId(clsId);
-            setActiveTab('classes');
+            handleTabChange('classes');
           }}
         />
       )}

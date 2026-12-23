@@ -1,5 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useMadrasa } from '../context/MadrasaContext';
+import { usePlanFeatureAccess, resolveFeatureTab } from '../hooks/usePlanFeatureAccess';
+import PlanLockedPage from '../components/PlanLockedPage';
+import PlanAccessLoading from '../components/PlanAccessLoading';
 import { mapSupabaseToUi as mapStudentToUi } from './Admissions';
 import { DEFAULT_CLASSES } from '../constants/defaults';
 import { isValidUUID } from '../lib/supabaseClient';
@@ -22,6 +25,14 @@ import { calculateClassGrading, getGradeBadgeClass } from '../utils/classGrading
 import '../styles/a4-print.css';
 import './ExamsPrint.css';
 
+const EXAM_TABS = [
+  { id: 'miqdar-class', label: 'اندراج مقدار خواندگی کلاس', featureKey: 'exams.entry' },
+  { id: 'miqdar-individual', label: 'اندراج انفرادی طالب علم', featureKey: 'exams.entry' },
+  { id: 'result-entry', label: 'اندراج کلاس رزلٹ', featureKey: 'exams.entry' },
+  { id: 'class-result', label: 'کلاس کا رزلٹ', featureKey: 'exams.classResult' },
+  { id: 'individual-result', label: 'انفرادی رزلٹ', featureKey: 'exams.individualResult' }
+];
+
 export default function Exams() {
   const {
     activeMadrasa,
@@ -40,7 +51,12 @@ export default function Exams() {
     setClassesList: setContextClassesList
   } = useMadrasa();
 
-  const [activeTab, setActiveTab] = useState('miqdar-class');
+  const { loading: accessLoading, accessFor } = usePlanFeatureAccess();
+  const [activeTab, setActiveTab] = useState(null);
+  const visibleExamTabs = EXAM_TABS.filter((tab) => accessFor(tab.featureKey).status !== 'hidden');
+  const currentTab = resolveFeatureTab(EXAM_TABS, activeTab, accessFor);
+  const currentTabDef = EXAM_TABS.find((tab) => tab.id === currentTab);
+  const currentTabAccess = currentTabDef ? accessFor(currentTabDef.featureKey) : { status: 'hidden', message: '' };
   
   const [records, setRecords] = useState([]);
   const [classesList, setClassesList] = useState(() => (
@@ -147,6 +163,9 @@ export default function Exams() {
   const [indResultsData, setIndResultsData] = useState(null);
 
   const switchTab = (tab) => {
+    if (accessLoading) return;
+    const target = EXAM_TABS.find((item) => item.id === tab);
+    if (!target || accessFor(target.featureKey).status === 'hidden') return;
     setActiveTab(tab);
     setMqClassStudents(null);
     setMqIndStudent(null);
@@ -766,20 +785,22 @@ export default function Exams() {
     startIndividualResultPrint();
   };
 
+  if (accessLoading) {
+    return (
+      <div className="tab-content" id="tab-exams">
+        <PlanAccessLoading />
+      </div>
+    );
+  }
+
   return (
     <div className="tab-content" id="tab-exams">
       {/* Sub-tab Navigation Buttons */}
       <div className="adm-type-grid no-print" style={{ marginBottom: "20px" }}>
-        {[
-          { id: 'miqdar-class', label: 'اندراج مقدار خواندگی کلاس' },
-          { id: 'miqdar-individual', label: 'اندراج انفرادی طالب علم' },
-          { id: 'result-entry', label: 'اندراج کلاس رزلٹ' },
-          { id: 'class-result', label: 'کلاس کا رزلٹ' },
-          { id: 'individual-result', label: 'انفرادی رزلٹ' }
-        ].map(t => (
+        {visibleExamTabs.map(t => (
           <button 
             key={t.id} 
-            className={`adm-type-btn ${activeTab === t.id ? 'active' : ''}`} 
+            className={`adm-type-btn ${currentTab === t.id ? 'active' : ''}`}
             onClick={() => switchTab(t.id)}
           >
             {t.label}
@@ -787,8 +808,12 @@ export default function Exams() {
         ))}
       </div>
 
+      {currentTabAccess.status === 'locked' && (
+        <PlanLockedPage message={currentTabAccess.message} />
+      )}
+
       {/* 1: اندراج مقدار خواندگی کلاس */}
-      {activeTab === 'miqdar-class' && (
+      {currentTab === 'miqdar-class' && currentTabAccess.status === 'open' && (
         <div id="examSection-miqdar-class" className="no-print">
           <div className="form-section-card">
             <div className="form-section-header" style={{ marginBottom: "16px" }}>
@@ -931,7 +956,7 @@ export default function Exams() {
       )}
 
       {/* 2: اندراج انفرادی طالب علم */}
-      {activeTab === 'miqdar-individual' && (
+      {currentTab === 'miqdar-individual' && currentTabAccess.status === 'open' && (
         <div id="examSection-miqdar-individual" className="no-print">
           <div className="form-section-card">
             <div className="form-section-header" style={{ marginBottom: "16px" }}>
@@ -1002,7 +1027,7 @@ export default function Exams() {
       )}
 
       {/* 3: اندراج کلاس رزلٹ */}
-      {activeTab === 'result-entry' && (
+      {currentTab === 'result-entry' && currentTabAccess.status === 'open' && (
         <div id="examSection-result-entry" className="no-print">
           <div className="form-section-card">
             <div className="form-section-header" style={{ marginBottom: "16px" }}>
@@ -1091,7 +1116,7 @@ export default function Exams() {
       )}
 
       {/* 4: کلاس کا رزلٹ */}
-      {activeTab === 'class-result' && (
+      {currentTab === 'class-result' && currentTabAccess.status === 'open' && (
         <div id="examSection-class-result">
           <div className="form-section-card no-print">
             <div className="form-section-header" style={{ marginBottom: "16px" }}>
@@ -1270,7 +1295,7 @@ export default function Exams() {
       )}
 
       {/* 5: انفرادی رزلٹ */}
-      {activeTab === 'individual-result' && (
+      {currentTab === 'individual-result' && currentTabAccess.status === 'open' && (
         <div id="examSection-individual-result">
           <div className="form-section-card no-print">
             <div className="form-section-header" style={{ marginBottom: "16px" }}>

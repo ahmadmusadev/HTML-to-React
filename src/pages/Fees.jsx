@@ -1,5 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useMadrasa } from '../context/MadrasaContext';
+import { usePlanFeatureAccess } from '../hooks/usePlanFeatureAccess';
+import PlanLockedPage from '../components/PlanLockedPage';
+import PlanAccessLoading from '../components/PlanAccessLoading';
 import { DEFAULT_CLASSES } from '../constants/defaults';
 import { mapSupabaseToUi as mapStudentToUi } from './Admissions';
 import PrintPortal from '../components/PrintPortal';
@@ -396,6 +399,9 @@ export default function Fees() {
   // Tab Views
   const [activeView, setActiveView] = useState('record'); // record, receipt, analytics
   const [reportType, setReportType] = useState('all'); // all, daily, paid, unpaid, track
+  const { loading: accessLoading, accessFor } = usePlanFeatureAccess();
+  const reportsAccess = accessFor('fees.reports');
+  const currentView = activeView === 'analytics' && reportsAccess.status === 'hidden' ? 'record' : activeView;
 
   // Receipt Preview Modal State
   const [previewReceiptData, setPreviewReceiptData] = useState(null);
@@ -731,20 +737,30 @@ export default function Fees() {
     );
   };
 
+  if (accessLoading) {
+    return (
+      <div className="tab-content">
+        <PlanAccessLoading />
+      </div>
+    );
+  }
+
   return (
     <div className="tab-content">
       
       {/* ===== فیس بٹن گرڈ ===== */}
       <div className="adm-type-grid" style={{ marginBottom: "20px" }}>
-        <button className={`adm-type-btn ${activeView === 'record' ? 'active' : ''}`} onClick={() => switchView('record')}>
+        <button className={`adm-type-btn ${currentView === 'record' ? 'active' : ''}`} onClick={() => switchView('record')}>
           فیس وصول کریں
         </button>
-        <button className={`adm-type-btn ${activeView === 'receipt' ? 'active' : ''}`} onClick={() => switchView('receipt')}>
+        <button className={`adm-type-btn ${currentView === 'receipt' ? 'active' : ''}`} onClick={() => switchView('receipt')}>
           رسید بنائیں
         </button>
-        <button className={`adm-type-btn ${activeView === 'analytics' ? 'active' : ''}`} onClick={() => switchView('analytics')}>
-          رپورٹس
-        </button>
+        {reportsAccess.status !== 'hidden' && (
+          <button className={`adm-type-btn ${currentView === 'analytics' ? 'active' : ''}`} onClick={() => switchView('analytics')}>
+            رپورٹس
+          </button>
+        )}
       </div>
 
       {fetchError && (
@@ -762,7 +778,7 @@ export default function Fees() {
       )}
 
       {/* ===== ۱: فیس وصول کریں ===== */}
-      {activeView === 'record' && (
+      {currentView === 'record' && (
       <div id="feeRecordPaymentContainer">
         <h2>نئی فیس کی ادائیگی</h2>
 
@@ -858,7 +874,7 @@ export default function Fees() {
       )}
 
       {/* ===== ۲: رسید بنائیں ===== */}
-      {activeView === 'receipt' && (
+      {currentView === 'receipt' && (
       <div id="feeReceiptContainer">
         <div className="form-section-card">
           <div className="form-section-header" style={{ marginBottom: "16px" }}>
@@ -920,7 +936,10 @@ export default function Fees() {
       )}
 
       {/* ===== ۳: رپورٹس ===== */}
-      {activeView === 'analytics' && (
+      {currentView === 'analytics' && reportsAccess.status === 'locked' && (
+        <PlanLockedPage message={reportsAccess.message} />
+      )}
+      {currentView === 'analytics' && reportsAccess.status === 'open' && (
       <div id="feeAnalyticsContainer">
 
         <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginBottom: "20px", justifyContent: "flex-start" }}>

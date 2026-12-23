@@ -1,10 +1,20 @@
 import React, { useState, useEffect } from 'react';
 import { useMadrasa } from '../context/MadrasaContext';
+import { usePlanFeatureAccess, resolveFeatureTab } from '../hooks/usePlanFeatureAccess';
+import PlanLockedPage from '../components/PlanLockedPage';
+import PlanAccessLoading from '../components/PlanAccessLoading';
 import { mapSupabaseToUi as mapStudentToUi } from './Admissions';
 import { isValidUUID } from '../lib/supabaseClient';
 import StudentParaRecords from '../components/StudentParaRecords';
 import CumulativeHifzForm from '../components/CumulativeHifzForm';
 import DailyAcademicPerformance from '../components/DailyAcademicPerformance';
+
+const RECORD_TABS = [
+  { id: 'paraRecords', label: 'پارہ بہ پارہ تکمیلِ حفظ (30 پارے ریکارڈ)', featureKey: 'records.paraRecords' },
+  { id: 'academicRecords', label: 'ششماہی تعلیمی ریکارڈز و خلاصہ', featureKey: 'records.halfYear' },
+  { id: 'cumulativeForm', label: 'مجموعی حفظ کارکردگی فارم', featureKey: 'records.cumulativeForm' },
+  { id: 'dailyPerformance', label: 'روزانہ و میعادی تعلیمی کارکردگی', featureKey: 'records.dailyPerformance' }
+];
 
 export const mapSupabaseToUi = (row, studentLookup = {}) => {
   if (!row) return null;
@@ -91,6 +101,7 @@ export default function Records({ initialSubTab = null }) {
     fetchStudentsFromSupabase
   } = useMadrasa();
 
+  const { loading: accessLoading, accessFor } = usePlanFeatureAccess();
   const [records, setRecords] = useState([]);
   const [subTab, setSubTab] = useState(() => {
     if (initialSubTab) return initialSubTab;
@@ -100,8 +111,12 @@ export default function Records({ initialSubTab = null }) {
         if (p) return p;
       }
     } catch (_) {}
-    return 'paraRecords';
+    return null;
   });
+  const visibleRecordTabs = RECORD_TABS.filter((tab) => accessFor(tab.featureKey).status !== 'hidden');
+  const currentSubTab = resolveFeatureTab(RECORD_TABS, subTab, accessFor);
+  const currentSubTabDef = RECORD_TABS.find((tab) => tab.id === currentSubTab);
+  const currentSubTabAccess = currentSubTabDef ? accessFor(currentSubTabDef.featureKey) : { status: 'hidden', message: '' };
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState(null);
@@ -161,8 +176,9 @@ export default function Records({ initialSubTab = null }) {
   };
 
   useEffect(() => {
+    if (accessLoading || currentSubTab !== 'academicRecords' || currentSubTabAccess.status !== 'open') return;
     loadData();
-  }, [activeMadrasaId]);
+  }, [activeMadrasaId, accessLoading, currentSubTab, currentSubTabAccess.status]);
 
   const deleteRecord = async (rec) => {
     if (!window.confirm('کیا آپ یہ تعلیمی ریکارڈ حذف کرنا چاہتے ہیں؟')) return;
@@ -214,47 +230,47 @@ export default function Records({ initialSubTab = null }) {
     return acc;
   }, {});
 
+  if (accessLoading) {
+    return (
+      <div className="tab-content" id="tab-records">
+        <PlanAccessLoading />
+      </div>
+    );
+  }
+
+  const requestSubTab = (tabId) => {
+    const target = RECORD_TABS.find((tab) => tab.id === tabId);
+    if (!target || accessFor(target.featureKey).status === 'hidden') return;
+    setSubTab(tabId);
+  };
+
   return (
     <div className="tab-content" id="tab-records">
       {/* Subtabs for Records Navigation */}
       <div className="records-subtabs no-print">
-        <button
-          type="button"
-          className={`records-subtab-btn ${subTab === 'paraRecords' ? 'active' : ''}`}
-          onClick={() => setSubTab('paraRecords')}
-        >
-          پارہ بہ پارہ تکمیلِ حفظ (30 پارے ریکارڈ)
-        </button>
-        <button
-          type="button"
-          className={`records-subtab-btn ${subTab === 'academicRecords' ? 'active' : ''}`}
-          onClick={() => setSubTab('academicRecords')}
-        >
-          ششماہی تعلیمی ریکارڈز و خلاصہ
-        </button>
-        <button
-          type="button"
-          className={`records-subtab-btn ${subTab === 'cumulativeForm' ? 'active' : ''}`}
-          onClick={() => setSubTab('cumulativeForm')}
-        >
-          مجموعی حفظ کارکردگی فارم
-        </button>
-        <button
-          type="button"
-          className={`records-subtab-btn ${subTab === 'dailyPerformance' ? 'active' : ''}`}
-          onClick={() => setSubTab('dailyPerformance')}
-        >
-          روزانہ و میعادی تعلیمی کارکردگی
-        </button>
+        {visibleRecordTabs.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            className={`records-subtab-btn ${currentSubTab === tab.id ? 'active' : ''}`}
+            onClick={() => requestSubTab(tab.id)}
+          >
+            {tab.label}
+          </button>
+        ))}
       </div>
 
-      {subTab === 'dailyPerformance' ? (
+      {currentSubTabAccess.status === 'locked' && (
+        <PlanLockedPage message={currentSubTabAccess.message} />
+      )}
+
+      {currentSubTab === 'dailyPerformance' && currentSubTabAccess.status === 'open' ? (
         <DailyAcademicPerformance initialView="report" />
-      ) : subTab === 'cumulativeForm' ? (
+      ) : currentSubTab === 'cumulativeForm' && currentSubTabAccess.status === 'open' ? (
         <CumulativeHifzForm />
-      ) : subTab === 'paraRecords' ? (
+      ) : currentSubTab === 'paraRecords' && currentSubTabAccess.status === 'open' ? (
         <StudentParaRecords />
-      ) : (
+      ) : currentSubTab === 'academicRecords' && currentSubTabAccess.status === 'open' ? (
         <>
           <h2>اکیڈمک ریکارڈ تلاش کریں</h2>
 
@@ -394,7 +410,7 @@ export default function Records({ initialSubTab = null }) {
             )}
           </div>
         </>
-      )}
+      ) : null}
     </div>
   );
 }

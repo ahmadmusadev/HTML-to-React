@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useMadrasa } from '../context/MadrasaContext';
+import { usePlanFeatureAccess, resolveFeatureTab } from '../hooks/usePlanFeatureAccess';
+import PlanLockedPage from '../components/PlanLockedPage';
+import PlanAccessLoading from '../components/PlanAccessLoading';
 import { supabase, isValidUUID } from '../lib/supabaseClient';
 import { fetchPayrollSettings, fetchHolidays } from '../lib/payrollApi';
 import { DEFAULT_CLASSES } from '../constants/defaults';
@@ -23,6 +26,15 @@ import PrintPortal from '../components/PrintPortal';
 import useA4PrintPortal from '../utils/useA4PrintPortal';
 import './Entry.css';
 import './AttendancePrint.css';
+
+const ATTENDANCE_VIEWS = [
+  { id: 'class', label: 'اندراج کلاس', featureKey: 'attendance' },
+  { id: 'individual', label: 'اندراج انفرادی طالب علم', featureKey: 'attendance' },
+  { id: 'studentreport', label: 'طالب علم کی رپورٹ', featureKey: 'attendance' },
+  { id: 'classreport', label: 'کلاس رپورٹ', featureKey: 'attendance' },
+  { id: 'summary', label: 'خلاصہ رپورٹ', featureKey: 'attendance.summary' },
+  { id: 'staff', label: 'عملے کی حاضری', featureKey: 'attendance.staff' }
+];
 
 const UUID_VALUE_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -166,8 +178,13 @@ export default function Attendance() {
   const [staffAttendance, setStaffAttendance] = useState({});
   const [staffPendingDate, setStaffPendingDate] = useState(null);
 
+  const { loading: accessLoading, accessFor } = usePlanFeatureAccess();
   const [activeView, setActiveView] = useState('class'); 
   // views: class, individual, studentreport, classreport, summary, staff
+  const visibleAttendanceViews = ATTENDANCE_VIEWS.filter((view) => accessFor(view.featureKey).status !== 'hidden');
+  const currentView = resolveFeatureTab(ATTENDANCE_VIEWS, activeView, accessFor);
+  const currentViewDef = ATTENDANCE_VIEWS.find((view) => view.id === currentView);
+  const currentViewAccess = currentViewDef ? accessFor(currentViewDef.featureKey) : { status: 'hidden', message: '' };
   
   const [showHistory, setShowHistory] = useState(false);
 
@@ -263,7 +280,7 @@ export default function Attendance() {
   // Refresh staff attendance and lock state when activeView switches to 'staff'
   useEffect(() => {
     let isMounted = true;
-    if (activeView === 'staff') {
+    if (currentView === 'staff' && currentViewAccess.status === 'open') {
       const loadStaffData = async () => {
         try {
           const [staffData, staffAttData, pendingDateData] = await Promise.all([
@@ -289,7 +306,7 @@ export default function Attendance() {
       loadStaffData();
     }
     return () => { isMounted = false; };
-  }, [activeView, activeMadrasaId]);
+  }, [currentView, currentViewAccess.status, activeMadrasaId]);
 
   const updateLocalStorage = (updates) => {
     const d = loadMadrasaData('hf_records_v1') || {};
@@ -308,6 +325,9 @@ export default function Attendance() {
   const [sumMonth, setSumMonth] = useState('');
 
   const switchView = (view) => {
+    if (accessLoading) return;
+    const target = ATTENDANCE_VIEWS.find((item) => item.id === view);
+    if (!target || accessFor(target.featureKey).status === 'hidden') return;
     setActiveView(view);
     setShowHistory(false);
     setSrPrintNotice(null);
@@ -337,7 +357,7 @@ export default function Attendance() {
 
   useEffect(() => {
     let isMounted = true;
-    if (activeView === 'class' && studentAttDate && studentAttClass) {
+    if (currentView === 'class' && currentViewAccess.status === 'open' && studentAttDate && studentAttClass) {
       const fetchClassDayAtt = async () => {
         let dayRecords = [];
         try {
@@ -387,7 +407,7 @@ export default function Attendance() {
     }
 
     return () => { isMounted = false; };
-  }, [activeView, studentAttDate, studentAttClass, records, dailyAttendance]);
+  }, [currentView, currentViewAccess.status, studentAttDate, studentAttClass, records, dailyAttendance]);
 
   const handleStudentAttChange = (studentKey, field, value) => {
     setStudentAttFormData(prev => ({
@@ -1109,7 +1129,7 @@ export default function Attendance() {
   const prevStaffDateRef = useRef(staffAttDate);
 
   useEffect(() => {
-    if (activeView === 'staff') {
+    if (currentView === 'staff' && currentViewAccess.status === 'open') {
       const lockedDate = staffPendingDate || '';
       const hasPending = Boolean(lockedDate);
 
@@ -1158,7 +1178,7 @@ export default function Attendance() {
         return next;
       });
     }
-  }, [activeView, staffAttDate, staffSession, staffProfiles, staffAttendance, staffPendingDate, classesList]);
+  }, [currentView, currentViewAccess.status, staffAttDate, staffSession, staffProfiles, staffAttendance, staffPendingDate, classesList]);
 
   const handleStaffAttChange = (teacherId, field, value) => {
     if (field === 'status' && staffSession === 'checkout') {
@@ -1375,7 +1395,7 @@ export default function Attendance() {
   // --- History Panel ---
   const renderHistoryPanel = () => {
     if (!showHistory) return null;
-    const type = activeView === 'staff' ? 'staff' : 'student';
+    const type = currentView === 'staff' ? 'staff' : 'student';
 
     if (type === 'student') {
       // Aggregate attendance history from Supabase list and dailyAttendance
@@ -1566,30 +1586,29 @@ export default function Attendance() {
     }
   };
 
+  if (accessLoading) {
+    return (
+      <div className="tab-content">
+        <PlanAccessLoading />
+      </div>
+    );
+  }
+
   return (
     <div className="tab-content">
       
       {/* ===== حاضری بٹن گرڈ ===== */}
       <div className="adm-type-grid" style={{ marginBottom: "20px" }}>
-        <button className={`adm-type-btn ${activeView === 'class' ? 'active' : ''}`} onClick={() => switchView('class')}>
-          اندراج کلاس
-        </button>
-        <button className={`adm-type-btn ${activeView === 'individual' ? 'active' : ''}`} onClick={() => switchView('individual')}>
-          اندراج انفرادی طالب علم
-        </button>
-        <button className={`adm-type-btn ${activeView === 'studentreport' ? 'active' : ''}`} onClick={() => switchView('studentreport')}>
-          طالب علم کی رپورٹ
-        </button>
-        <button className={`adm-type-btn ${activeView === 'classreport' ? 'active' : ''}`} onClick={() => switchView('classreport')}>
-          کلاس رپورٹ
-        </button>
-        <button className={`adm-type-btn ${activeView === 'summary' ? 'active' : ''}`} onClick={() => switchView('summary')}>
-          خلاصہ رپورٹ
-        </button>
-        <button className={`adm-type-btn ${activeView === 'staff' ? 'active' : ''}`} onClick={() => switchView('staff')}>
-          عملے کی حاضری
-        </button>
+        {visibleAttendanceViews.map((view) => (
+          <button key={view.id} className={`adm-type-btn ${currentView === view.id ? 'active' : ''}`} onClick={() => switchView(view.id)}>
+            {view.label}
+          </button>
+        ))}
       </div>
+
+      {currentViewAccess.status === 'locked' && (
+        <PlanLockedPage message={currentViewAccess.message} />
+      )}
 
       {/* ریکارڈ پینل */}
       <div className="att-history-panel">
@@ -1607,7 +1626,7 @@ export default function Attendance() {
       </div>
 
       {/* Student Attendance Container */}
-      {activeView === 'class' && (
+      {currentView === 'class' && currentViewAccess.status === 'open' && (
       <div id="studentAttendanceContainer">
         <h2>طلباء کی حاضری</h2>
         <div className="grid-row" style={{ marginBottom: "20px" }}>
@@ -1704,7 +1723,7 @@ export default function Attendance() {
       )}
 
       {/* اندراج انفرادی طالب علم */}
-      {activeView === 'individual' && (
+      {currentView === 'individual' && currentViewAccess.status === 'open' && (
       <div id="attSection-individual">
         <div className="form-section-card">
           <div className="form-section-header" style={{ marginBottom: "16px" }}>
@@ -1773,7 +1792,7 @@ export default function Attendance() {
       )}
 
       {/* طالب علم کی انفرادی رپورٹ */}
-      {activeView === 'studentreport' && (
+      {currentView === 'studentreport' && currentViewAccess.status === 'open' && (
       <div id="attSection-studentreport">
         <div className="form-section-card no-print">
           <div className="form-section-header" style={{ marginBottom: "16px" }}>
@@ -1865,7 +1884,7 @@ export default function Attendance() {
       )}
 
       {/* کلاس رپورٹ */}
-      {activeView === 'classreport' && (
+      {currentView === 'classreport' && currentViewAccess.status === 'open' && (
       <div id="attSection-classreport">
         <div className="form-section-card no-print">
           <div className="form-section-header" style={{ marginBottom: "16px" }}>
@@ -1957,7 +1976,7 @@ export default function Attendance() {
       )}
 
       {/* خلاصہ رپورٹ */}
-      {activeView === 'summary' && (
+      {currentView === 'summary' && currentViewAccess.status === 'open' && (
       <div id="attSection-summary">
         <div className="form-section-card">
           <div className="form-section-header" style={{ marginBottom: "16px" }}>
@@ -1984,7 +2003,7 @@ export default function Attendance() {
       )}
 
       {/* Staff Attendance Container */}
-      {activeView === 'staff' && (
+      {currentView === 'staff' && currentViewAccess.status === 'open' && (
       <div id="staffAttendanceContainer">
         <h2>عملے کی حاضری</h2>
         <div className="grid-row" style={{ marginBottom: "20px" }}>

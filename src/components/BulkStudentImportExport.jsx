@@ -14,7 +14,15 @@ import {
   analyzeDuplicateStudents
 } from '../utils/studentBulkImportExport';
 import { mapSupabaseToUi } from '../pages/Admissions';
+import { usePlanFeatureAccess } from '../hooks/usePlanFeatureAccess';
+import PlanLockedPage from './PlanLockedPage';
+import PlanAccessLoading from './PlanAccessLoading';
 import '../pages/BulkStudentImportExport.css';
+
+const BULK_MODE_TABS = [
+  { id: 'import', label: 'طلباء امپورٹ کریں (فائل اپلوڈ)', featureKey: 'admissions.bulkImport' },
+  { id: 'export', label: 'طلباء ایکسپورٹ کریں (لسٹ ڈاؤن لوڈ)', featureKey: 'admissions.export' }
+];
 
 export default function BulkStudentImportExport({
   classesList = [],
@@ -30,20 +38,37 @@ export default function BulkStudentImportExport({
   checkStudentQuota = null
 }) {
   const fileInputId = useId();
-  // Main mode: 'import' or 'export' (persisted in localStorage)
-  const [activeMode, setActiveMode] = useState(() => {
+  const { loading: accessLoading, accessFor } = usePlanFeatureAccess();
+  const [activeMode, setActiveMode] = useState(null);
+  const visibleBulkModes = BULK_MODE_TABS.filter((tab) => accessFor(tab.featureKey).status !== 'hidden');
+  const firstOpenBulkMode = visibleBulkModes.find((tab) => accessFor(tab.featureKey).status === 'open')?.id || null;
+  const findVisibleBulkMode = (modeId) => visibleBulkModes.find((tab) => tab.id === modeId);
+  const resolveBulkMode = () => {
+    if (activeMode && findVisibleBulkMode(activeMode)) return activeMode;
     try {
-      return localStorage.getItem('hifz_bulk_student_active_mode') || 'import';
-    } catch {
-      return 'import';
-    }
-  });
+      const stored = localStorage.getItem('hifz_bulk_student_active_mode');
+      if (stored) {
+        const storedTab = findVisibleBulkMode(stored);
+        if (storedTab && accessFor(storedTab.featureKey).status === 'open') return stored;
+      }
+    } catch {}
+    return firstOpenBulkMode;
+  };
+  const currentMode = resolveBulkMode();
+  const currentModeDef = currentMode ? BULK_MODE_TABS.find((tab) => tab.id === currentMode) : null;
+  const currentModeAccess = currentModeDef ? accessFor(currentModeDef.featureKey) : { status: 'hidden', message: '' };
 
   const handleModeChange = (mode) => {
+    const target = BULK_MODE_TABS.find((tab) => tab.id === mode);
+    if (!target) return;
+    const access = accessFor(target.featureKey);
+    if (access.status === 'hidden') return;
     setActiveMode(mode);
-    try {
-      localStorage.setItem('hifz_bulk_student_active_mode', mode);
-    } catch {}
+    if (access.status === 'open') {
+      try {
+        localStorage.setItem('hifz_bulk_student_active_mode', mode);
+      } catch {}
+    }
   };
 
   // Export State
@@ -498,36 +523,42 @@ export default function BulkStudentImportExport({
     setSaveSuccessInfo(null);
   };
 
+  if (accessLoading) {
+    return (
+      <div className="bulk-io-container" dir="rtl">
+        <PlanAccessLoading />
+      </div>
+    );
+  }
+
   return (
     <div className="bulk-io-container" dir="rtl">
       {/* Top Navigation Tabs */}
       <div className="bulk-io-nav-tabs no-print">
-        <button
-          type="button"
-          className={`bulk-io-tab-btn ${activeMode === 'import' ? 'active' : ''}`}
-          onClick={() => {
-            handleModeChange('import');
-            setExportFeedback(null);
-          }}
-        >
-          طلباء امپورٹ کریں (فائل اپلوڈ)
-        </button>
-        <button
-          type="button"
-          className={`bulk-io-tab-btn ${activeMode === 'export' ? 'active' : ''}`}
-          onClick={() => {
-            handleModeChange('export');
-            setMappingError(null);
-          }}
-        >
-          طلباء ایکسپورٹ کریں (لسٹ ڈاؤن لوڈ)
-        </button>
+        {visibleBulkModes.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            className={`bulk-io-tab-btn ${currentMode === tab.id ? 'active' : ''}`}
+            onClick={() => {
+              handleModeChange(tab.id);
+              if (tab.id === 'import') setExportFeedback(null);
+              if (tab.id === 'export') setMappingError(null);
+            }}
+          >
+            {tab.label}
+          </button>
+        ))}
       </div>
+
+      {currentModeAccess.status === 'locked' && (
+        <PlanLockedPage message={currentModeAccess.message} />
+      )}
 
       {/* ============================================================== */}
       {/* EXPORT MODE                                                    */}
       {/* ============================================================== */}
-      {activeMode === 'export' && (
+      {currentMode === 'export' && currentModeAccess.status === 'open' && (
         <div className="bulk-io-card">
           <div className="bulk-io-card-header">
             <h3>طلباء کی لسٹ ایکسپورٹ کریں</h3>
@@ -697,7 +728,7 @@ export default function BulkStudentImportExport({
       {/* ============================================================== */}
       {/* IMPORT MODE                                                    */}
       {/* ============================================================== */}
-      {activeMode === 'import' && (
+      {currentMode === 'import' && currentModeAccess.status === 'open' && (
         <div className="bulk-io-card">
           {/* Stepper Header */}
           <div className="bulk-io-stepper">
