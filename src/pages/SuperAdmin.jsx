@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { validateInvitePayload, extractEdgeFunctionError } from '../utils/accountInviteValidation';
 import { MADRASA_PLANS, getPlanDetails } from '../constants/defaults';
+import { countOccupiedStudentSeats } from '../utils/studentSeatQuota';
 import './SuperAdmin.css';
 
 export default function SuperAdmin() {
@@ -792,7 +793,7 @@ export default function SuperAdmin() {
                   const adminProfile = (m.profiles || []).find(p => p.role === 'admin');
                   const dateStr = m.created_at ? new Date(m.created_at).toLocaleDateString('ur-PK') : '—';
                   const isSuspended = m.status === 'disabled';
-                  const activeCount = (m.students || []).filter(s => s.status !== 'left' && s.status !== 'withdrawn').length;
+                  const activeCount = countOccupiedStudentSeats(m.students);
                   const maxLimit = Number(m.max_students || 50);
                   const planInfo = getPlanDetails(m.plan_name, maxLimit);
                   const isFull = activeCount >= maxLimit;

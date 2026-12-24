@@ -14,6 +14,7 @@ import {
   analyzeDuplicateStudents
 } from '../utils/studentBulkImportExport';
 import { mapSupabaseToUi } from '../pages/Admissions';
+import { countOccupiedStudentSeats } from '../utils/studentSeatQuota';
 import { usePlanFeatureAccess } from '../hooks/usePlanFeatureAccess';
 import PlanLockedPage from './PlanLockedPage';
 import PlanAccessLoading from './PlanAccessLoading';
@@ -440,9 +441,7 @@ export default function BulkStudentImportExport({
     }
 
     // Quota validation: ensure total active students won't exceed quota limit
-    const existingActiveCount = records.filter(
-      r => !r.isWithdrawn && r.status !== 'left' && r.status !== 'withdrawn'
-    ).length;
+    const existingActiveCount = countOccupiedStudentSeats(records);
     const effectiveLimit = Number(maxStudents || activeMadrasa?.max_students || 50);
     const availableSeats = Math.max(0, effectiveLimit - existingActiveCount);
 
@@ -463,9 +462,7 @@ export default function BulkStudentImportExport({
     }
 
     // Re-verify quota before final write
-    const existingActiveCount = records.filter(
-      r => !r.isWithdrawn && r.status !== 'left' && r.status !== 'withdrawn'
-    ).length;
+    const existingActiveCount = countOccupiedStudentSeats(records);
     const effectiveLimit = Number(maxStudents || activeMadrasa?.max_students || 50);
     const availableSeats = Math.max(0, effectiveLimit - existingActiveCount);
 
@@ -750,7 +747,7 @@ export default function BulkStudentImportExport({
 
           {/* Institution Quota Status Bar */}
           {(() => {
-            const activeCount = records.filter(r => !r.isWithdrawn && r.status !== 'left' && r.status !== 'withdrawn').length;
+            const activeCount = countOccupiedStudentSeats(records);
             const limit = Number(maxStudents || activeMadrasa?.max_students || 50);
             const remaining = Math.max(0, limit - activeCount);
             const isFull = activeCount >= limit;
@@ -1076,7 +1073,7 @@ export default function BulkStudentImportExport({
                   <div className="bulk-io-confirm-detail-row">
                     <span className="bulk-io-detail-key">کوٹہ اور نشستیں:</span>
                     <span className="bulk-io-detail-val">
-                      منظور شدہ حد: {Number(maxStudents || activeMadrasa?.max_students || 50)} طلباء (امپورٹ کے بعد: {records.filter(r => !r.isWithdrawn && r.status !== 'left' && r.status !== 'withdrawn').length + previewPayloads.length} / {Number(maxStudents || activeMadrasa?.max_students || 50)})
+                      منظور شدہ حد: {Number(maxStudents || activeMadrasa?.max_students || 50)} طلباء (امپورٹ کے بعد: {countOccupiedStudentSeats(records) + previewPayloads.length} / {Number(maxStudents || activeMadrasa?.max_students || 50)})
                     </span>
                   </div>
 

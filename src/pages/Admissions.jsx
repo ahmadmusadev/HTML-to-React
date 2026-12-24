@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useMadrasa } from '../context/MadrasaContext';
 import { usePlanFeatureAccess, resolveFeatureTab } from '../hooks/usePlanFeatureAccess';
+import { countOccupiedStudentSeats } from '../utils/studentSeatQuota';
 import PlanLockedPage from '../components/PlanLockedPage';
 import PlanAccessLoading from '../components/PlanAccessLoading';
 import { DEFAULT_CLASSES } from '../constants/defaults';
@@ -783,7 +784,7 @@ export default function Admissions() {
   const openAddStudentToClass = (classId) => {
     if (!canEditCurrentTab) return;
     // Check quota before opening modal
-    const currentActiveCount = records.filter(r => !r.isWithdrawn && r.status !== 'left' && r.status !== 'withdrawn').length;
+    const currentActiveCount = countOccupiedStudentSeats(records);
     const limit = Number(maxStudents || activeMadrasa?.max_students || 50);
     if (currentActiveCount >= limit) {
       const err = `آپ کے ادارے کی منظور شدہ حد (${limit} طلباء) مکمل ہو چکی ہے۔ مزید طلباء کے اندراج کے لیے برائے کرم اپنا پلان اپ گریڈ فرمائیں۔`;
@@ -1239,7 +1240,7 @@ export default function Admissions() {
       )}
 
       {currentTab === 'new' && currentTabAccess.status === 'open' && (() => {
-        const activeCount = records.filter(r => !r.isWithdrawn && r.status !== 'left' && r.status !== 'withdrawn').length;
+        const activeCount = countOccupiedStudentSeats(records);
         const limit = Number(maxStudents || activeMadrasa?.max_students || 50);
         const remainingSeats = Math.max(0, limit - activeCount);
         const isQuotaFull = activeCount >= limit;

@@ -357,7 +357,9 @@ describe('SuperAdmin Component', () => {
         students: [
           { id: 's-1', status: 'active' },
           { id: 's-2', status: 'active' },
-          { id: 's-3', status: 'left' }
+          { id: 's-3', status: 'left' },
+          { id: 's-4', status: 'withdrawn' },
+          { id: 's-5', status: 'graduated' }
         ]
       }
     ];

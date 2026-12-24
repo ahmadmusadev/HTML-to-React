@@ -16,6 +16,12 @@ const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 
 import { generateSecurePassword } from './passwordGenerator.ts';
 import { buildProfileUpsertPayload } from './profilePayload.ts';
+import {
+  GENERIC_MADRASA_CREATE_ERROR,
+  resolveCreateAccountError,
+  resolveProfileUpsertError,
+  rollbackCreatedUserAndMadrasa
+} from './errorHandling.ts';
 
 serve(async (req) => {
   // Handle CORS preflight request
@@ -183,8 +189,9 @@ serve(async (req) => {
         .single();
 
       if (madrasaInsertErr || !newMadrasa) {
+        console.error('Error creating madrasa:', madrasaInsertErr);
         return new Response(
-          JSON.stringify({ error: `مدرسہ بنانے میں مسئلہ پیش آیا: ${madrasaInsertErr?.message || ''}` }),
+          JSON.stringify({ error: GENERIC_MADRASA_CREATE_ERROR }),
           { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
@@ -247,24 +254,17 @@ serve(async (req) => {
     });
 
     if (createErr || !createData?.user) {
-      // Rollback newly created madrasa if user creation failed (e.g. email already exists)
+      // Rollback newly created madrasa if user creation failed (e.g. email already exists or teacher seat limit)
       if (createdMadrasaId) {
-        await supabaseAdmin.from('madrasas').delete().eq('id', createdMadrasaId);
+        await rollbackCreatedUserAndMadrasa(supabaseAdmin, { madrasaId: createdMadrasaId });
       }
 
-      let errorUrdu = 'اکاؤنٹ بنانے میں مسئلہ پیش آیا۔';
-      const errMsg = (createErr?.message || '').toLowerCase();
-      if (
-        errMsg.includes('already been registered') ||
-        errMsg.includes('already registered') ||
-        errMsg.includes('already exists') ||
+      const isEmailExistsError =
         createErr?.code === 'email_exists' ||
-        createErr?.status === 422
-      ) {
-        errorUrdu = 'یہ ای میل ایڈریس پہلے سے سسٹم میں رجسٹرڈ ہے۔';
-      } else if (createErr?.message) {
-        errorUrdu = `خرابی: ${createErr.message}`;
-      }
+        createErr?.status === 422;
+      const errorUrdu = isEmailExistsError
+        ? 'یہ ای میل ایڈریس پہلے سے سسٹم میں رجسٹرڈ ہے۔'
+        : resolveCreateAccountError(createErr?.message || '');
 
       return new Response(
         JSON.stringify({ error: errorUrdu }),
@@ -290,28 +290,20 @@ serve(async (req) => {
     if (upsertErr) {
       console.error('Profile upsert failed after auth user creation. Rolling back:', upsertErr);
 
-      // Attempt rollback of created auth user to avoid leaving an orphaned/broken account
-      try {
-        await supabaseAdmin.auth.admin.deleteUser(createdUser.id);
-      } catch (deleteErr) {
-        console.error('Failed to rollback created auth user:', deleteErr);
+      // Roll back created auth user (cascades profile) and newly created madrasa so no half-created account remains
+      const rollbackResult = await rollbackCreatedUserAndMadrasa(supabaseAdmin, {
+        userId: createdUser.id,
+        madrasaId: createdMadrasaId
+      });
+      if (rollbackResult.userRollbackFailed) {
+        console.error('WARNING: created auth user could not be rolled back:', createdUser.id);
       }
 
-      // Roll back created madrasa if this operation created one
-      if (createdMadrasaId) {
-        try {
-          await supabaseAdmin.from('madrasas').delete().eq('id', createdMadrasaId);
-        } catch (madrasaDeleteErr) {
-          console.error('Failed to rollback created madrasa:', madrasaDeleteErr);
-        }
-      }
+      const resolvedError = resolveProfileUpsertError(upsertErr.message);
 
       return new Response(
-        JSON.stringify({
-          error: 'اکاؤنٹ بنانے کے بعد پروفائل کو محفوظ کرنے میں خرابی پیش آئی، براہ کرم دوبارہ کوشش کریں۔',
-          details: upsertErr.message
-        }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        JSON.stringify({ error: resolvedError.error }),
+        { status: resolvedError.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 

@@ -298,6 +298,76 @@ describe('BulkStudentImportExport Component', () => {
     );
   });
 
+  it('counts only active occupied seats for the quota strip (excludes left, withdrawn and graduated)', () => {
+    const quotaRecords = [
+      { id: 's1', roll_number: '01', name: 'محمد زید', class_id: 'c1', status: 'active', isWithdrawn: false },
+      { id: 's2', roll_number: '02', name: 'عمران خان', class_id: 'c1', status: 'active', isWithdrawn: false },
+      { id: 's3', roll_number: '03', name: 'حافظ بلال', class_id: 'c1', status: 'graduated', isWithdrawn: false },
+      { id: 's4', roll_number: '04', name: 'خارج طالب', class_id: 'c1', status: 'left', isWithdrawn: false },
+      { id: 's5', roll_number: '05', name: 'روانگی طالب', class_id: 'c1', status: 'withdrawn', isWithdrawn: false },
+      { id: 's6', roll_number: '06', name: 'دستی خارج', class_id: 'c1', status: 'active', isWithdrawn: true }
+    ];
+
+    render(
+      <BulkStudentImportExport
+        classesList={mockClasses}
+        records={quotaRecords}
+        activeMadrasa={mockMadrasa}
+        maxStudents={50}
+      />
+    );
+
+    expect(screen.getByText('موجودہ فعال طلباء:').parentElement).toHaveTextContent('2 طلباء');
+    expect(screen.getByText('دستیاب گنجائش:').parentElement).toHaveTextContent('48 نشستیں دستیاب');
+  });
+
+  it('does not block bulk import quota when graduated, left and withdrawn students exist', async () => {
+    const mockFile = new File(['dummy'], 'students.xlsx', {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
+    vi.spyOn(bulkUtils, 'parseImportFile').mockResolvedValue({
+      headers: ['طالب علم کا نام', 'والد کا نام', 'موبائل'],
+      rows: [
+        ['حمزہ فاروق', 'فاروق اعظم', '03001234567'],
+        ['زہیر احمد', 'احمد دین', '03217654321']
+      ],
+      totalRows: 2
+    });
+
+    const quotaRecords = [
+      { id: 's1', roll_number: '01', name: 'محمد زید', class_id: 'c1', status: 'active', isWithdrawn: false },
+      { id: 's2', roll_number: '02', name: 'عمران خان', class_id: 'c1', status: 'active', isWithdrawn: false },
+      { id: 's3', roll_number: '03', name: 'حافظ بلال', class_id: 'c1', status: 'graduated', isWithdrawn: false },
+      { id: 's4', roll_number: '04', name: 'خارج طالب', class_id: 'c1', status: 'left', isWithdrawn: false },
+      { id: 's5', roll_number: '05', name: 'روانگی طالب', class_id: 'c1', status: 'withdrawn', isWithdrawn: false }
+    ];
+
+    render(
+      <BulkStudentImportExport
+        classesList={mockClasses}
+        records={quotaRecords}
+        activeMadrasa={mockMadrasa}
+        activeMadrasaId="m1"
+        preSelectedClassId="c1"
+        maxStudents={4}
+      />
+    );
+
+    const fileInput = document.querySelector('input[type="file"]');
+    fireEvent.change(fileInput, { target: { files: [mockFile] } });
+    fireEvent.click(screen.getByText(/اگلا مرحلہ: فائل پڑھیں اور میپنگ کریں/));
+
+    await waitFor(() => {
+      expect(screen.getByText('مرحلہ 2: کالمز کی جانچ اور میپنگ کی تصدیق')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByText(/اگلا مرحلہ: رجسٹریشن نمبر کی تصدیق/));
+
+    await waitFor(() => {
+      expect(screen.getByText('تصدیق برائے بلک داخلہ (Sequential Roll Number Confirmation)')).toBeInTheDocument();
+    });
+  });
+
   it('marks pill buttons active with border indicator when toggled', () => {
     render(
       <BulkStudentImportExport

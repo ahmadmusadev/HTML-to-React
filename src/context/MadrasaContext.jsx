@@ -3,6 +3,10 @@ import { supabase, isValidUUID } from '../lib/supabaseClient';
 import { DEFAULT_CLASSES, MADRASA_PLANS, getPlanDetails } from '../constants/defaults';
 import { useAuth } from './AuthContext';
 import {
+  OCCUPIED_SEAT_STATUS_FILTER,
+  countOccupiedStudentSeats
+} from '../utils/studentSeatQuota';
+import {
   enqueueWrite,
   getQueue,
   isNetworkError,
@@ -42,9 +46,7 @@ export function MadrasaProvider({ children }) {
     if (!isValidUUID(madrasaId)) {
       try {
         const local = loadMadrasaData('hf_records_v1', madrasaId);
-        const count = (local?.records || []).filter(
-          r => r.status !== 'left' && r.status !== 'withdrawn' && !r.isWithdrawn
-        ).length;
+        const count = countOccupiedStudentSeats(local?.records);
         setActiveStudentsCount(count);
         return count;
       } catch {
@@ -56,7 +58,7 @@ export function MadrasaProvider({ children }) {
         .from('students')
         .select('id', { count: 'exact', head: true })
         .eq('madrasa_id', madrasaId)
-        .not('status', 'in', '("left","withdrawn")');
+        .not('status', 'in', OCCUPIED_SEAT_STATUS_FILTER);
 
       if (!error && typeof count === 'number') {
         setActiveStudentsCount(count);
@@ -90,7 +92,7 @@ export function MadrasaProvider({ children }) {
           .from('students')
           .select('id', { count: 'exact', head: true })
           .eq('madrasa_id', mId)
-          .not('status', 'in', '("left","withdrawn")');
+          .not('status', 'in', OCCUPIED_SEAT_STATUS_FILTER);
 
         if (!error && typeof count === 'number') {
           currentCount = count;
@@ -103,9 +105,7 @@ export function MadrasaProvider({ children }) {
       }
     } else {
       const local = loadMadrasaData('hf_records_v1', mId);
-      currentCount = (local?.records || []).filter(
-        r => r.status !== 'left' && r.status !== 'withdrawn' && !r.isWithdrawn
-      ).length;
+      currentCount = countOccupiedStudentSeats(local?.records);
     }
 
     const remaining = Math.max(0, maxLimit - currentCount);
@@ -336,7 +336,7 @@ export function MadrasaProvider({ children }) {
       const local = loadMadrasaData('hf_records_v1', madrasaId);
       const list = local?.records || [];
       if (madrasaId === activeMadrasaId) {
-        const count = list.filter(r => r.status !== 'left' && r.status !== 'withdrawn' && !r.isWithdrawn).length;
+        const count = countOccupiedStudentSeats(list);
         setActiveStudentsCount(count);
       }
       return list;
@@ -351,7 +351,7 @@ export function MadrasaProvider({ children }) {
       if (error) throw error;
       const list = data || [];
       if (madrasaId === activeMadrasaId) {
-        const count = list.filter(r => r.status !== 'left' && r.status !== 'withdrawn' && !r.isWithdrawn).length;
+        const count = countOccupiedStudentSeats(list);
         setActiveStudentsCount(count);
       }
       return list;
