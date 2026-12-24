@@ -13,6 +13,10 @@ vi.mock('../components/CumulativeHifzForm', () => ({
   default: () => <div data-testid="mock-cumulative-form">مجموعی حفظ کارکردگی فارم اسکرین</div>
 }));
 
+vi.mock('../context/AuthContext', () => ({
+  useAuth: () => ({ role: 'admin', loading: false })
+}));
+
 vi.mock('../components/DailyAcademicPerformance', () => ({
   default: ({ initialView }) => <div data-testid="mock-daily-perf">روزانہ تعلیمی کارکردگی اسکرین ({initialView})</div>
 }));
@@ -24,7 +28,9 @@ describe('Records Tab Navigation', () => {
     saveMadrasaData: vi.fn(),
     fetchHifzHalfYearRecordsFromSupabase: vi.fn().mockResolvedValue([]),
     deleteHifzHalfYearRecordFromSupabase: vi.fn().mockResolvedValue(true),
-    fetchStudentsFromSupabase: vi.fn().mockResolvedValue([])
+    fetchStudentsFromSupabase: vi.fn().mockResolvedValue([]),
+    planName: 'standard_madrasa',
+    madrasaLoading: false
   };
 
   beforeEach(() => {

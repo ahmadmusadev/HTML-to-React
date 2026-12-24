@@ -181,6 +181,7 @@ export default function Records({ initialSubTab = null }) {
   }, [activeMadrasaId, accessLoading, currentSubTab, currentSubTabAccess.status]);
 
   const deleteRecord = async (rec) => {
+    if (currentSubTabAccess.canDelete === false) return;
     if (!window.confirm('کیا آپ یہ تعلیمی ریکارڈ حذف کرنا چاہتے ہیں؟')) return;
     try {
       const recId = rec.id || rec.ts;
@@ -265,11 +266,21 @@ export default function Records({ initialSubTab = null }) {
       )}
 
       {currentSubTab === 'dailyPerformance' && currentSubTabAccess.status === 'open' ? (
-        <DailyAcademicPerformance initialView="report" />
+        <DailyAcademicPerformance
+          initialView="report"
+          canEdit={currentSubTabAccess.canEdit}
+          canDelete={currentSubTabAccess.canDelete}
+        />
       ) : currentSubTab === 'cumulativeForm' && currentSubTabAccess.status === 'open' ? (
-        <CumulativeHifzForm />
+        <CumulativeHifzForm
+          canEdit={currentSubTabAccess.canEdit}
+          canDelete={currentSubTabAccess.canDelete}
+        />
       ) : currentSubTab === 'paraRecords' && currentSubTabAccess.status === 'open' ? (
-        <StudentParaRecords />
+        <StudentParaRecords
+          canEdit={currentSubTabAccess.canEdit}
+          canDelete={currentSubTabAccess.canDelete}
+        />
       ) : currentSubTab === 'academicRecords' && currentSubTabAccess.status === 'open' ? (
         <>
           <h2>اکیڈمک ریکارڈ تلاش کریں</h2>
@@ -347,12 +358,14 @@ export default function Records({ initialSubTab = null }) {
                           <td style={{ fontSize: '0.8rem', direction: 'ltr', textAlign: 'right' }}>{monthlyText || '—'}</td>
                           <td style={{ fontSize: '0.75rem' }}>{timeStr}<br />{dateStr}</td>
                           <td>
-                            <button 
-                              onClick={() => deleteRecord(r)} 
-                              style={{ padding: '5px 10px', fontSize: '0.8rem', background: 'var(--danger)', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
-                            >
-                              حذف
-                            </button>
+                            {currentSubTabAccess.canDelete !== false && (
+                              <button 
+                                onClick={() => deleteRecord(r)} 
+                                style={{ padding: '5px 10px', fontSize: '0.8rem', background: 'var(--danger)', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+                              >
+                                حذف
+                              </button>
+                            )}
                           </td>
                         </tr>
                       );

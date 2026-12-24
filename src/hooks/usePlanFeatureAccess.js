@@ -3,19 +3,12 @@ import { useMadrasa } from '../context/MadrasaContext';
 import { getAccess } from '../constants/planAccess';
 
 export function usePlanFeatureAccess() {
-  let auth = null;
-  try {
-    auth = useAuth();
-  } catch {
-    auth = null;
-  }
-
+  const auth = useAuth() || {};
   const madrasa = useMadrasa() || {};
-  const authMissing = auth === null;
-  const role = authMissing ? 'admin' : auth.role;
+  const role = auth.role;
   const madrasaPlan = madrasa.planName ?? madrasa.activeMadrasa?.plan_name;
-  const planName = madrasaPlan !== undefined ? madrasaPlan : 'standard_madrasa';
-  const loading = Boolean(auth?.loading || madrasa.madrasaLoading);
+  const planName = madrasaPlan;
+  const loading = Boolean(auth.loading || madrasa.madrasaLoading);
 
   return {
     loading,

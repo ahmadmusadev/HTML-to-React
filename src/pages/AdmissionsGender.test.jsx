@@ -6,6 +6,10 @@ import * as MadrasaContextModule from '../context/MadrasaContext';
 import fs from 'fs';
 import path from 'path';
 
+vi.mock('../context/AuthContext', () => ({
+  useAuth: () => ({ role: 'admin', loading: false })
+}));
+
 describe('Admissions Gender Toggle Light and Dark Mode Support', () => {
   beforeEach(() => {
     vi.clearAllMocks();

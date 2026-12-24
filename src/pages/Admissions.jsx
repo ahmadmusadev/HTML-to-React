@@ -318,6 +318,8 @@ export default function Admissions() {
     return accessFor(tab.featureKey);
   };
   const currentTabAccess = currentTab ? getTabAccess(currentTab) : { status: 'hidden', message: '' };
+  const canEditCurrentTab = currentTabAccess.canEdit !== false;
+  const canDeleteCurrentTab = currentTabAccess.canDelete !== false;
   const [bulkIoClassId, setBulkIoClassId] = useState('');
   const [records, setRecords] = useState([]);
   const [quotaErrorMsg, setQuotaErrorMsg] = useState('');
@@ -692,6 +694,7 @@ export default function Admissions() {
 
   // Class Management Handlers
   const openAddClassModal = () => {
+    if (!canEditCurrentTab) return;
     setClassModalMode('add');
     setModalClassId(null);
     setModalClassName('');
@@ -700,6 +703,7 @@ export default function Admissions() {
   };
 
   const openEditClassModal = (cls) => {
+    if (!canEditCurrentTab) return;
     setClassModalMode('edit');
     setModalClassId(cls.id);
     setModalClassName(cls.name || cls.class_name || '');
@@ -709,6 +713,7 @@ export default function Admissions() {
 
   const handleSaveClass = async (e) => {
     if (e) e.preventDefault();
+    if (!canEditCurrentTab) return;
     if (!modalClassName.trim()) {
       alert('براہ کرم کلاس کا نام درج کریں۔');
       return;
@@ -749,6 +754,7 @@ export default function Admissions() {
   };
 
   const handleDeleteClass = async (classId, className) => {
+    if (!canEditCurrentTab || !canDeleteCurrentTab) return;
     const enrolledStudents = records.filter(r => r.isAdmissionProfile && !r.isWithdrawn && (r.admClass === classId || r.class_id === classId));
     let confirmMsg = `کیا آپ واقعی "${className}" کو حذف کرنا چاہتے ہیں؟`;
     if (enrolledStudents.length > 0) {
@@ -775,6 +781,7 @@ export default function Admissions() {
   };
 
   const openAddStudentToClass = (classId) => {
+    if (!canEditCurrentTab) return;
     // Check quota before opening modal
     const currentActiveCount = records.filter(r => !r.isWithdrawn && r.status !== 'left' && r.status !== 'withdrawn').length;
     const limit = Number(maxStudents || activeMadrasa?.max_students || 50);
@@ -801,6 +808,7 @@ export default function Admissions() {
 
   const handleSaveNewStudentToClass = async (e) => {
     if (e) e.preventDefault();
+    if (!canEditCurrentTab) return;
     if (!addStudentName.trim()) {
       alert('طالب علم کا نام درج کرنا لازمی ہے۔');
       return;
@@ -848,6 +856,7 @@ export default function Admissions() {
   };
 
   const openEditStudentNameModal = (student) => {
+    if (!canEditCurrentTab) return;
     setEditStudentId(student.id);
     setEditStudentName(student.name || '');
     setEditStudentFatherName(student.admFatherName || student.fatherName || '');
@@ -858,6 +867,7 @@ export default function Admissions() {
 
   const handleSaveEditStudent = async (e) => {
     if (e) e.preventDefault();
+    if (!canEditCurrentTab) return;
     if (!editStudentName.trim()) {
       alert('طالب علم کا نام درج کرنا لازمی ہے۔');
       return;
@@ -888,6 +898,7 @@ export default function Admissions() {
   };
 
   const handleDeleteStudentFromClass = async (studentId, studentName) => {
+    if (!canEditCurrentTab || !canDeleteCurrentTab) return;
     if (!window.confirm(`کیا آپ واقعی طالب علم "${studentName}" کا ریکارڈ مکمل طور پر حذف کرنا چاہتے ہیں؟\nیہ عمل ناقابل واپسی ہے۔`)) {
       return;
     }
@@ -905,6 +916,7 @@ export default function Admissions() {
   };
 
   const handleManualSeedDefaultClasses = async () => {
+    if (!canEditCurrentTab) return;
     if (!window.confirm('کیا آپ 5 ڈیفالٹ کلاسز اس مدرسے میں خودکار طور پر شامل کرنا چاہتے ہیں؟')) return;
     setClassActionLoading(true);
     try {
@@ -1045,6 +1057,7 @@ export default function Admissions() {
   }, [currentTab, maxUnlockedStep]);
 
   const handleProfileChange = (e) => {
+    if (!canEditCurrentTab) return;
     const { name, value } = e.target;
     let val = value;
     if (['admBForm', 'fatherCnic', 'motherCnic', 'guardianCnic'].includes(name)) val = formatBForm(value);
@@ -1089,6 +1102,7 @@ export default function Admissions() {
   };
 
   const saveStudentProfile = async () => {
+    if (!canEditCurrentTab) return;
     if (!profileModal || !profileModal.id) {
       alert("طالب علم کے شناختی نمبر (ID) کی کمی ہے۔");
       return;
@@ -1141,6 +1155,7 @@ export default function Admissions() {
   };
 
   const processWithdrawal = async () => {
+    if (!canEditCurrentTab) return;
     if (!withdrawStudent || !withdrawStudent.id) return;
     if (!withdrawDate || !withdrawReason) { alert("براہ کرم تاریخ اخراج اور وجہ اخراج دونوں درج کریں۔"); return; }
     if (!window.confirm("کیا آپ واقعی اس طالب علم کا اخراج محفوظ کرنا چاہتے ہیں؟ یہ عمل ناقابل واپسی ہے۔")) return;
@@ -1997,15 +2012,17 @@ export default function Admissions() {
               <p>ہر کلاس کے اساتذہ، طلباء، اور تمام تر تفصیلات کا آزادانہ اور خود مختار انتظام۔</p>
             </div>
             <div className="classes-hero-actions">
-              <button
-                type="button"
-                className="add-class-primary-btn"
-                onClick={openAddClassModal}
-                disabled={classActionLoading}
-              >
-                <span style={{ fontSize: '1.2rem', marginLeft: '6px' }}>+</span>
-                نیا کلاس شامل کریں
-              </button>
+              {canEditCurrentTab && (
+                <button
+                  type="button"
+                  className="add-class-primary-btn"
+                  onClick={openAddClassModal}
+                  disabled={classActionLoading}
+                >
+                  <span style={{ fontSize: '1.2rem', marginLeft: '6px' }}>+</span>
+                  نیا کلاس شامل کریں
+                </button>
+              )}
             </div>
           </div>
 
@@ -2048,7 +2065,7 @@ export default function Admissions() {
                 </button>
               )}
             </div>
-            {classesList.length === 0 && (
+            {canEditCurrentTab && classesList.length === 0 && (
               <button
                 type="button"
                 className="seed-classes-btn"
@@ -2066,15 +2083,17 @@ export default function Admissions() {
               {classesList.length === 0 ? (
                 <div>
                   <p>اس مدرسے کے لیے فی الحال کوئی کلاس موجود نہیں ہے۔</p>
-                  <button
-                    type="button"
-                    className="seed-classes-btn"
-                    onClick={handleManualSeedDefaultClasses}
-                    style={{ marginTop: '14px' }}
-                    disabled={classActionLoading}
-                  >
-                    5 ڈیفالٹ کلاسز لوڈ کریں
-                  </button>
+                  {canEditCurrentTab && (
+                    <button
+                      type="button"
+                      className="seed-classes-btn"
+                      onClick={handleManualSeedDefaultClasses}
+                      style={{ marginTop: '14px' }}
+                      disabled={classActionLoading}
+                    >
+                      5 ڈیفالٹ کلاسز لوڈ کریں
+                    </button>
+                  )}
                 </div>
               ) : (
                 <p>تلاش کے معیار کے مطابق کوئی کلاس نہیں ملی۔</p>
@@ -2103,23 +2122,27 @@ export default function Admissions() {
                     </div>
 
                     <div className="class-card-actions">
-                      <button
-                        type="button"
-                        className="class-action-btn edit-class-btn"
-                        onClick={() => openEditClassModal(cls)}
-                        title="کلاس اور استاد کے نام میں ترمیم کریں"
-                      >
-                        کلاس میں ترمیم
-                      </button>
+                      {canEditCurrentTab && (
+                        <button
+                          type="button"
+                          className="class-action-btn edit-class-btn"
+                          onClick={() => openEditClassModal(cls)}
+                          title="کلاس اور استاد کے نام میں ترمیم کریں"
+                        >
+                          کلاس میں ترمیم
+                        </button>
+                      )}
 
-                      <button
-                        type="button"
-                        className="class-action-btn add-student-btn"
-                        onClick={() => openAddStudentToClass(cls.id)}
-                        title="اس کلاس میں نیا طالب علم شامل کریں"
-                      >
-                        طالب علم شامل کریں
-                      </button>
+                      {canEditCurrentTab && (
+                        <button
+                          type="button"
+                          className="class-action-btn add-student-btn"
+                          onClick={() => openAddStudentToClass(cls.id)}
+                          title="اس کلاس میں نیا طالب علم شامل کریں"
+                        >
+                          طالب علم شامل کریں
+                        </button>
+                      )}
 
                       <button
                         type="button"
@@ -2139,26 +2162,30 @@ export default function Admissions() {
                         پرنٹ لسٹ
                       </button>
 
-                      <button
-                        type="button"
-                        className="class-action-btn bulk-import-class-btn"
-                        onClick={() => {
-                          setBulkIoClassId(cls.id);
-                          handleTabChange('bulk_io');
-                        }}
-                        title="اس کلاس کے طلباء ایکسل، ورڈ یا پی ڈی ایف سے امپورٹ یا ایکسپورٹ کریں"
-                      >
-                        بلک امپورٹ / ایکسپورٹ
-                      </button>
+                      {canEditCurrentTab && (
+                        <button
+                          type="button"
+                          className="class-action-btn bulk-import-class-btn"
+                          onClick={() => {
+                            setBulkIoClassId(cls.id);
+                            handleTabChange('bulk_io');
+                          }}
+                          title="اس کلاس کے طلباء ایکسل، ورڈ یا پی ڈی ایف سے امپورٹ یا ایکسپورٹ کریں"
+                        >
+                          بلک امپورٹ / ایکسپورٹ
+                        </button>
+                      )}
 
-                      <button
-                        type="button"
-                        className="class-action-btn delete-class-btn"
-                        onClick={() => handleDeleteClass(cls.id, cls.name || cls.class_name)}
-                        title="کلاس کو حذف کریں"
-                      >
-                        حذف
-                      </button>
+                      {canEditCurrentTab && canDeleteCurrentTab && (
+                        <button
+                          type="button"
+                          className="class-action-btn delete-class-btn"
+                          onClick={() => handleDeleteClass(cls.id, cls.name || cls.class_name)}
+                          title="کلاس کو حذف کریں"
+                        >
+                          حذف
+                        </button>
+                      )}
                     </div>
 
                     {/* Accordion view of enrolled students */}
@@ -2175,24 +2202,28 @@ export default function Admissions() {
                             >
                               پرنٹ لسٹ
                             </button>
-                            <button
-                              type="button"
-                              className="drawer-bulk-btn"
-                              onClick={() => {
-                                setBulkIoClassId(cls.id);
-                                handleTabChange('bulk_io');
-                              }}
-                              title="اس کلاس کے طلباء ایکسل، ورڈ یا پی ڈی ایف سے امپورٹ یا ایکسپورٹ کریں"
-                            >
-                              بلک امپورٹ / ایکسپورٹ
-                            </button>
-                            <button
-                              type="button"
-                              className="drawer-add-student-btn"
-                              onClick={() => openAddStudentToClass(cls.id)}
-                            >
-                              + نیا طالب علم
-                            </button>
+                            {canEditCurrentTab && (
+                              <button
+                                type="button"
+                                className="drawer-bulk-btn"
+                                onClick={() => {
+                                  setBulkIoClassId(cls.id);
+                                  handleTabChange('bulk_io');
+                                }}
+                                title="اس کلاس کے طلباء ایکسل، ورڈ یا پی ڈی ایف سے امپورٹ یا ایکسپورٹ کریں"
+                              >
+                                بلک امپورٹ / ایکسپورٹ
+                              </button>
+                            )}
+                            {canEditCurrentTab && (
+                              <button
+                                type="button"
+                                className="drawer-add-student-btn"
+                                onClick={() => openAddStudentToClass(cls.id)}
+                              >
+                                + نیا طالب علم
+                              </button>
+                            )}
                           </div>
                         </div>
 
@@ -2222,14 +2253,16 @@ export default function Admissions() {
                                     <td>{std.fatherMobile || std.admPhone || '—'}</td>
                                     <td>{std.admDate || '—'}</td>
                                     <td className="std-actions-cell">
-                                      <button
-                                        type="button"
-                                        className="std-quick-edit-btn"
-                                        onClick={() => openEditStudentNameModal(std)}
-                                        title="طالب علم کا نام اور کوائف تبدیل کریں"
-                                      >
-                                        نام / کوائف
-                                      </button>
+                                      {canEditCurrentTab && (
+                                        <button
+                                          type="button"
+                                          className="std-quick-edit-btn"
+                                          onClick={() => openEditStudentNameModal(std)}
+                                          title="طالب علم کا نام اور کوائف تبدیل کریں"
+                                        >
+                                          نام / کوائف
+                                        </button>
+                                      )}
                                       <button
                                         type="button"
                                         className="std-quick-profile-btn"
@@ -2238,14 +2271,16 @@ export default function Admissions() {
                                       >
                                         پروفائل
                                       </button>
-                                      <button
-                                        type="button"
-                                        className="std-quick-delete-btn"
-                                        onClick={() => handleDeleteStudentFromClass(std.id, std.name)}
-                                        title="طالب علم کا ریکارڈ حذف کریں"
-                                      >
-                                        حذف
-                                      </button>
+                                      {canEditCurrentTab && canDeleteCurrentTab && (
+                                        <button
+                                          type="button"
+                                          className="std-quick-delete-btn"
+                                          onClick={() => handleDeleteStudentFromClass(std.id, std.name)}
+                                          title="طالب علم کا ریکارڈ حذف کریں"
+                                        >
+                                          حذف
+                                        </button>
+                                      )}
                                     </td>
                                   </tr>
                                 ))}
@@ -2322,9 +2357,11 @@ export default function Admissions() {
               </div>
               <div className="withdrawal-form-area">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '18px' }}><strong className="withdrawal-section-heading" style={{ fontSize: '1.05rem' }}>تفصیلاتِ اخراج</strong></div>
-                <div className="grid-row"><div><label>تاریخ اخراج</label><input type="date" value={withdrawDate} onChange={e => setWithdrawDate(e.target.value)} /></div></div>
-                <div style={{ marginTop: '12px' }}><label>وجہ اخراج</label><textarea rows="4" placeholder="اخراج کی مکمل تفصیل یا وجہ یہاں درج کریں..." value={withdrawReason} onChange={e => setWithdrawReason(e.target.value)}></textarea></div>
-                <div className="btn-container" style={{ marginTop: '20px' }}><button onClick={processWithdrawal} style={{ background: 'linear-gradient(135deg,#b71c1c,var(--danger))', padding: '13px 40px', borderRadius: '10px' }}>اخراج محفوظ کریں</button></div>
+                <div className="grid-row"><div><label>تاریخ اخراج</label><input type="date" value={withdrawDate} readOnly={!canEditCurrentTab} onChange={e => setWithdrawDate(e.target.value)} /></div></div>
+                <div style={{ marginTop: '12px' }}><label>وجہ اخراج</label><textarea rows="4" placeholder="اخراج کی مکمل تفصیل یا وجہ یہاں درج کریں..." value={withdrawReason} readOnly={!canEditCurrentTab} onChange={e => setWithdrawReason(e.target.value)}></textarea></div>
+                {canEditCurrentTab && (
+                  <div className="btn-container" style={{ marginTop: '20px' }}><button onClick={processWithdrawal} style={{ background: 'linear-gradient(135deg,#b71c1c,var(--danger))', padding: '13px 40px', borderRadius: '10px' }}>اخراج محفوظ کریں</button></div>
+                )}
               </div>
             </div>
           )}
@@ -2600,8 +2637,8 @@ export default function Admissions() {
                <h2 style={{ borderBottom: '1px solid var(--border)', paddingBottom: '15px', marginBottom: '20px', color: 'var(--text)' }}>طالب علم کی پروفائل (ترمیم)</h2>
                
                <div className="grid-row">
-                  <div><label>نام</label><input type="text" name="name" value={profileModal.name || ''} onChange={handleProfileChange} /></div>
-                  <div><label>والد کا نام</label><input type="text" name="admFatherName" value={profileModal.admFatherName || ''} onChange={handleProfileChange} /></div>
+                  <div><label>نام</label><input type="text" name="name" value={profileModal.name || ''} readOnly={!canEditCurrentTab} onChange={handleProfileChange} /></div>
+                  <div><label>والد کا نام</label><input type="text" name="admFatherName" value={profileModal.admFatherName || ''} readOnly={!canEditCurrentTab} onChange={handleProfileChange} /></div>
                </div>
                <div className="grid-row">
                   <div>
@@ -2610,6 +2647,7 @@ export default function Admissions() {
                       type="text"
                       name="nameEnglish"
                       value={profileModal.nameEnglish || profileModal.admNameEnglish || ''}
+                      readOnly={!canEditCurrentTab}
                       onChange={handleProfileChange}
                       placeholder="STUDENT NAME (CAPITAL)"
                       dir="ltr"
@@ -2622,6 +2660,7 @@ export default function Admissions() {
                       type="text"
                       name="fatherNameEnglish"
                       value={profileModal.fatherNameEnglish || profileModal.admFatherNameEnglish || ''}
+                      readOnly={!canEditCurrentTab}
                       onChange={handleProfileChange}
                       placeholder="FATHER'S NAME (CAPITAL)"
                       dir="ltr"
@@ -2632,7 +2671,7 @@ export default function Admissions() {
                <div className="grid-row">
                   <div>
                     <label>شعبہ</label>
-                    <select name="admDepartment" value={profileModal.admDepartment || ''} onChange={handleProfileChange}>
+                    <select name="admDepartment" value={profileModal.admDepartment || ''} disabled={!canEditCurrentTab} onChange={handleProfileChange}>
                         <option value="">شعبہ منتخب کریں...</option>
                         <option value="قاعدہ">قاعدہ</option>
                         <option value="ناظرہ">ناظرہ</option>
@@ -2641,68 +2680,70 @@ export default function Admissions() {
                   </div>
                   <div>
                     <label>کلاس</label>
-                    <select name="admClass" value={profileModal.admClass || ''} onChange={handleProfileChange}>
+                    <select name="admClass" value={profileModal.admClass || ''} disabled={!canEditCurrentTab} onChange={handleProfileChange}>
                         <option value="">کلاس چنیں...</option>
                         {classesList.map(c => <option key={c.id} value={c.id}>{c.name || c.className || c.id}</option>)}
                     </select>
                   </div>
                </div>
                <div className="grid-row">
-                  <div><label>تاریخ پیدائش (مکمل)</label><input type="text" name="admDobFull" value={profileModal.admDobFull || ''} onChange={handleProfileChange} /></div>
-                  <div><label>صنف</label><select name="admGender" value={profileModal.admGender || ''} onChange={handleProfileChange}><option value="لڑکا">لڑکا</option><option value="لڑکی">لڑکی</option></select></div>
+                  <div><label>تاریخ پیدائش (مکمل)</label><input type="text" name="admDobFull" value={profileModal.admDobFull || ''} readOnly={!canEditCurrentTab} onChange={handleProfileChange} /></div>
+                  <div><label>صنف</label><select name="admGender" value={profileModal.admGender || ''} disabled={!canEditCurrentTab} onChange={handleProfileChange}><option value="لڑکا">لڑکا</option><option value="لڑکی">لڑکی</option></select></div>
                </div>
                <div className="grid-row">
-                  <div><label>تاریخ داخلہ</label><input type="date" name="admDate" value={profileModal.admDate || ''} onChange={handleProfileChange} /></div>
-                  <div><label>ب فارم نمبر</label><input type="text" name="admBForm" value={profileModal.admBForm || ''} onChange={handleProfileChange} /></div>
+                  <div><label>تاریخ داخلہ</label><input type="date" name="admDate" value={profileModal.admDate || ''} readOnly={!canEditCurrentTab} onChange={handleProfileChange} /></div>
+                  <div><label>ب فارم نمبر</label><input type="text" name="admBForm" value={profileModal.admBForm || ''} readOnly={!canEditCurrentTab} onChange={handleProfileChange} /></div>
                </div>
                <div className="grid-row">
-                  <div><label>رہائشی پتہ</label><input type="text" name="admAddress" value={profileModal.admAddress || ''} onChange={handleProfileChange} /></div>
+                  <div><label>رہائشی پتہ</label><input type="text" name="admAddress" value={profileModal.admAddress || ''} readOnly={!canEditCurrentTab} onChange={handleProfileChange} /></div>
                </div>
                <div className="grid-row">
                   <div>
                     <label>سابقہ مدرسہ / ادارہ کا نام</label>
-                    <input type="text" name="admPrevMadrasa" value={profileModal.admPrevMadrasa || ''} onChange={handleProfileChange} />
+                    <input type="text" name="admPrevMadrasa" value={profileModal.admPrevMadrasa || ''} readOnly={!canEditCurrentTab} onChange={handleProfileChange} />
                   </div>
                   <div>
                     <label>سابقہ تعلیم اور دورانیہ</label>
-                    <input type="text" name="admPrevEducation" value={profileModal.admPrevEducation || ''} onChange={handleProfileChange} />
+                    <input type="text" name="admPrevEducation" value={profileModal.admPrevEducation || ''} readOnly={!canEditCurrentTab} onChange={handleProfileChange} />
                   </div>
                </div>
                <div className="grid-row">
                   <div>
                     <label>سابقہ ادارہ چھوڑنے کی وجہ</label>
-                    <input type="text" name="admPrevLeavingReason" value={profileModal.admPrevLeavingReason || ''} onChange={handleProfileChange} />
+                    <input type="text" name="admPrevLeavingReason" value={profileModal.admPrevLeavingReason || ''} readOnly={!canEditCurrentTab} onChange={handleProfileChange} />
                   </div>
                </div>
 
                <h3 style={{ marginTop: '20px', borderBottom: '1px solid var(--border)', paddingBottom: '10px' }}>مراحلِ ترقی و شعبہ جاتی تواریخ</h3>
                <div className="grid-row">
-                  <div><label>تاریخ آغاز قاعدہ</label><input type="date" name="qaidaStartDate" value={profileModal.qaidaStartDate || ''} onChange={handleProfileChange} /></div>
-                  <div><label>تاریخ تکمیل قاعدہ</label><input type="date" name="qaidaCompletionDate" value={profileModal.qaidaCompletionDate || ''} onChange={handleProfileChange} /></div>
+                  <div><label>تاریخ آغاز قاعدہ</label><input type="date" name="qaidaStartDate" value={profileModal.qaidaStartDate || ''} readOnly={!canEditCurrentTab} onChange={handleProfileChange} /></div>
+                  <div><label>تاریخ تکمیل قاعدہ</label><input type="date" name="qaidaCompletionDate" value={profileModal.qaidaCompletionDate || ''} readOnly={!canEditCurrentTab} onChange={handleProfileChange} /></div>
                </div>
                <div className="grid-row">
-                  <div><label>تاریخ آغاز ناظرہ</label><input type="date" name="naziraStartDate" value={profileModal.naziraStartDate || ''} onChange={handleProfileChange} /></div>
-                  <div><label>تاریخ تکمیل ناظرہ</label><input type="date" name="naziraCompletionDate" value={profileModal.naziraCompletionDate || ''} onChange={handleProfileChange} /></div>
+                  <div><label>تاریخ آغاز ناظرہ</label><input type="date" name="naziraStartDate" value={profileModal.naziraStartDate || ''} readOnly={!canEditCurrentTab} onChange={handleProfileChange} /></div>
+                  <div><label>تاریخ تکمیل ناظرہ</label><input type="date" name="naziraCompletionDate" value={profileModal.naziraCompletionDate || ''} readOnly={!canEditCurrentTab} onChange={handleProfileChange} /></div>
                </div>
                <div className="grid-row">
-                  <div><label>تاریخ آغاز حفظ</label><input type="date" name="hifzStartDate" value={profileModal.hifzStartDate || ''} onChange={handleProfileChange} /></div>
-                  <div><label>تاریخ تکمیل حفظ</label><input type="date" name="hifzCompletionDate" value={profileModal.hifzCompletionDate || ''} onChange={handleProfileChange} /></div>
+                  <div><label>تاریخ آغاز حفظ</label><input type="date" name="hifzStartDate" value={profileModal.hifzStartDate || ''} readOnly={!canEditCurrentTab} onChange={handleProfileChange} /></div>
+                  <div><label>تاریخ تکمیل حفظ</label><input type="date" name="hifzCompletionDate" value={profileModal.hifzCompletionDate || ''} readOnly={!canEditCurrentTab} onChange={handleProfileChange} /></div>
                </div>
 
 
                <h3 style={{ marginTop: '20px', borderBottom: '1px solid var(--border)', paddingBottom: '10px' }}>والد کی معلومات</h3>
                <div className="grid-row">
-                  <div><label>شناختی کارڈ</label><input type="text" name="fatherCnic" value={profileModal.fatherCnic || ''} onChange={handleProfileChange} /></div>
-                  <div><label>موبائل نمبر</label><input type="text" name="fatherMobile" value={profileModal.fatherMobile || ''} onChange={handleProfileChange} /></div>
+                  <div><label>شناختی کارڈ</label><input type="text" name="fatherCnic" value={profileModal.fatherCnic || ''} readOnly={!canEditCurrentTab} onChange={handleProfileChange} /></div>
+                  <div><label>موبائل نمبر</label><input type="text" name="fatherMobile" value={profileModal.fatherMobile || ''} readOnly={!canEditCurrentTab} onChange={handleProfileChange} /></div>
                </div>
                <div className="grid-row">
-                  <div><label>پیشہ</label><input type="text" name="fatherOcc" value={profileModal.fatherOcc || ''} onChange={handleProfileChange} /></div>
-                  <div><label>واٹس ایپ</label><input type="text" name="fatherWhatsapp" value={profileModal.fatherWhatsapp || ''} onChange={handleProfileChange} /></div>
+                  <div><label>پیشہ</label><input type="text" name="fatherOcc" value={profileModal.fatherOcc || ''} readOnly={!canEditCurrentTab} onChange={handleProfileChange} /></div>
+                  <div><label>واٹس ایپ</label><input type="text" name="fatherWhatsapp" value={profileModal.fatherWhatsapp || ''} readOnly={!canEditCurrentTab} onChange={handleProfileChange} /></div>
                </div>
 
                <div style={{ display: 'flex', gap: '15px', justifyContent: 'flex-end', marginTop: '30px' }}>
                   <button onClick={() => setProfileModal(null)} style={{ background: 'transparent', border: '1px solid var(--border)', padding: '10px 25px', borderRadius: '8px', color: 'var(--text)', cursor: 'pointer' }}>منسوخ کریں</button>
-                  <button onClick={saveStudentProfile} style={{ background: 'var(--accent)', color: '#fff', border: 'none', padding: '10px 30px', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold' }}>محفوظ کریں</button>
+                  {canEditCurrentTab && (
+                    <button onClick={saveStudentProfile} style={{ background: 'var(--accent)', color: '#fff', border: 'none', padding: '10px 30px', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold' }}>محفوظ کریں</button>
+                  )}
                </div>
             </div>
         </div>

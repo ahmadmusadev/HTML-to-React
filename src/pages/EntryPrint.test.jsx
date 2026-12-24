@@ -8,6 +8,10 @@ import * as MadrasaContextModule from '../context/MadrasaContext';
 import { A4_PRINT_TOKENS } from '../utils/a4PrintTokens';
 import { calculateClassGrading } from '../utils/classGrading';
 
+vi.mock('../context/AuthContext', () => ({
+  useAuth: () => ({ role: 'admin', loading: false })
+}));
+
 describe('EntryPrint - Class Monthly Report A4 Landscape PrintPortal Guards', () => {
   const CLASS_UUID = '22222222-2222-4222-8222-222222222222';
   const MADRASA_NAME = 'جامعہ حفظ القرآن الکریم';
@@ -85,6 +89,8 @@ describe('EntryPrint - Class Monthly Report A4 Landscape PrintPortal Guards', ()
 
     const ctx = {
       activeMadrasaId: 'm-1',
+      planName: 'standard_madrasa',
+      madrasaLoading: false,
       activeMadrasa: { id: 'm-1', name: MADRASA_NAME },
       classesList: [fixtureClass],
       setClassesList: vi.fn(),

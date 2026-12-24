@@ -4,6 +4,10 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import Admissions, { mapSupabaseToUi, mapUiToSupabase } from './Admissions';
 import * as MadrasaContextModule from '../context/MadrasaContext';
 
+vi.mock('../context/AuthContext', () => ({
+  useAuth: () => ({ role: 'admin', loading: false })
+}));
+
 describe('Admissions English Name and Parentage Inputs in Capital Letters', () => {
   const mockClasses = [
     {

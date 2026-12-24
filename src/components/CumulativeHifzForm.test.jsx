@@ -65,6 +65,27 @@ describe('CumulativeHifzForm (مجموعی حفظ کارکردگی فارم)', (
     vi.spyOn(MadrasaContext, 'useMadrasa').mockReturnValue(mockContextValue);
   });
 
+  it('hides save controls and disables inputs for view-only teacher access', async () => {
+    render(<CumulativeHifzForm initialStudentId="std-uuid-1" canEdit={false} canDelete={false} />);
+
+    await waitFor(() => {
+      expect(screen.getByDisplayValue('محمد ابراہیم شاہد')).toBeInTheDocument();
+    });
+
+    expect(screen.queryByRole('button', { name: 'محفوظ کریں' })).not.toBeInTheDocument();
+    expect(screen.getByText('پرنٹ پری ویو (A4)')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'پرنٹ / پی ڈی ایف ڈاؤن لوڈ' })).toBeInTheDocument();
+
+    const qualitySelect = screen.getByLabelText('مجموعی کیفیت');
+    expect(qualitySelect).toBeDisabled();
+
+    const computerIdInput = screen.getByPlaceholderText('آئی ڈی درج کریں');
+    expect(computerIdInput).toHaveAttribute('readonly');
+
+    const marksInput = screen.getAllByPlaceholderText('نمبرات')[0];
+    expect(marksInput).toHaveAttribute('readonly');
+  });
+
   it('renders initial empty state with student selection prompt', () => {
     render(<CumulativeHifzForm />);
     expect(screen.getByText('مجموعی حفظ کارکردگی فارم')).toBeInTheDocument();

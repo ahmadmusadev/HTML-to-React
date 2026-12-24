@@ -4,6 +4,10 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import Exams from './Exams';
 import * as MadrasaContextModule from '../context/MadrasaContext';
 
+vi.mock('../context/AuthContext', () => ({
+  useAuth: () => ({ role: 'admin', loading: false })
+}));
+
 const MADRASA_ID = '11111111-1111-1111-1111-111111111111';
 const CLASS_ID = 'class-uuid-1';
 
@@ -25,6 +29,8 @@ describe('Class Grading Integration in Exams and Entry', () => {
 
     vi.spyOn(MadrasaContextModule, 'useMadrasa').mockReturnValue({
       activeMadrasaId: MADRASA_ID,
+      planName: 'standard_madrasa',
+      madrasaLoading: false,
       loadMadrasaData: vi.fn().mockReturnValue({}),
       saveMadrasaData: vi.fn(),
       fetchStudentsFromSupabase: vi.fn().mockResolvedValue([...SAMPLE_STUDENTS]),
@@ -99,6 +105,8 @@ describe('Class Grading Integration in Exams and Entry', () => {
 
     vi.spyOn(MadrasaContextModule, 'useMadrasa').mockReturnValue({
       activeMadrasaId: MADRASA_ID,
+      planName: 'standard_madrasa',
+      madrasaLoading: false,
       loadMadrasaData: vi.fn((key) => {
         if (key === 'hf_monthly_exams_v1') return mockExams;
         return {};

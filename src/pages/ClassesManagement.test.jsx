@@ -4,6 +4,10 @@ import { render, screen, waitFor, fireEvent, act } from '@testing-library/react'
 import Admissions from './Admissions';
 import * as MadrasaContextModule from '../context/MadrasaContext';
 
+vi.mock('../context/AuthContext', () => ({
+  useAuth: () => ({ role: 'admin', loading: false })
+}));
+
 const MADRASA_ID = '11111111-1111-1111-1111-111111111111';
 
 const INITIAL_CLASSES = [

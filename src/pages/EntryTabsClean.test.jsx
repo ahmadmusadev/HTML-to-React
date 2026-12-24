@@ -4,6 +4,10 @@ import { render, screen } from '@testing-library/react';
 import Entry from './Entry';
 import * as MadrasaContextModule from '../context/MadrasaContext';
 
+vi.mock('../context/AuthContext', () => ({
+  useAuth: () => ({ role: 'admin', loading: false })
+}));
+
 describe('Entry.jsx (جائزہ جات) Tab Cleanliness', () => {
   beforeEach(() => {
     vi.clearAllMocks();

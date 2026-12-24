@@ -12,7 +12,7 @@ import {
 import { applyPrintPage } from '../utils/printPage';
 import './CumulativeHifzForm.css';
 
-export default function CumulativeHifzForm({ initialStudentId = null, onSelectStudent = null }) {
+export default function CumulativeHifzForm({ initialStudentId = null, onSelectStudent = null, canEdit = true, canDelete = true }) {
   const {
     activeMadrasaId,
     activeMadrasa,
@@ -225,6 +225,7 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
 
   // Handle form field changes
   const handleFieldChange = (field, value) => {
+    if (!canEdit) return;
     setFormData(prev => {
       const next = { ...prev, [field]: value };
 
@@ -286,6 +287,7 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
 
   // Save form
   const handleSave = async () => {
+    if (!canEdit) return;
     if (!selectedStudent || !selectedStudent.id) {
       alert('براہِ کرم پہلے کسی طالب علم کا انتخاب کریں۔');
       return;
@@ -476,6 +478,7 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
                 <input
                   type="text"
                   value={formData.computerId}
+                  readOnly={!canEdit}
                   onChange={(e) => handleFieldChange('computerId', e.target.value)}
                   placeholder="آئی ڈی درج کریں"
                 />
@@ -489,6 +492,7 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
                 <input
                   type="text"
                   value={formData.areaName}
+                  readOnly={!canEdit}
                   onChange={(e) => handleFieldChange('areaName', e.target.value)}
                   placeholder="شہر / علاقہ"
                 />
@@ -519,6 +523,7 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
                 <label>پہلا داخلہ کس شعبہ میں ہوا</label>
                 <select
                   value={formData.initialDepartment}
+                  disabled={!canEdit}
                   onChange={(e) => handleFieldChange('initialDepartment', e.target.value)}
                 >
                   <option value="قاعدہ">شعبہ قاعدہ</option>
@@ -531,6 +536,7 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
                 <input
                   type="date"
                   value={formData.admissionDate}
+                  readOnly={!canEdit}
                   onChange={(e) => handleFieldChange('admissionDate', e.target.value)}
                 />
               </div>
@@ -552,6 +558,7 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
                       <input
                         type="date"
                         value={formData.qaidaStartDate}
+                        readOnly={!canEdit}
                         onChange={(e) => handleFieldChange('qaidaStartDate', e.target.value)}
                       />
                     </td>
@@ -559,6 +566,7 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
                       <input
                         type="date"
                         value={formData.qaidaCompletionDate}
+                        readOnly={!canEdit}
                         onChange={(e) => handleFieldChange('qaidaCompletionDate', e.target.value)}
                       />
                     </td>
@@ -569,6 +577,7 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
                       <input
                         type="date"
                         value={formData.naziraStartDate}
+                        readOnly={!canEdit}
                         onChange={(e) => handleFieldChange('naziraStartDate', e.target.value)}
                       />
                     </td>
@@ -576,6 +585,7 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
                       <input
                         type="date"
                         value={formData.naziraCompletionDate}
+                        readOnly={!canEdit}
                         onChange={(e) => handleFieldChange('naziraCompletionDate', e.target.value)}
                       />
                     </td>
@@ -586,6 +596,7 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
                       <input
                         type="date"
                         value={formData.hifzStartDate}
+                        readOnly={!canEdit}
                         onChange={(e) => handleFieldChange('hifzStartDate', e.target.value)}
                       />
                     </td>
@@ -593,6 +604,7 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
                       <input
                         type="date"
                         value={formData.hifzCompletionDate}
+                        readOnly={!canEdit}
                         onChange={(e) => handleFieldChange('hifzCompletionDate', e.target.value)}
                       />
                     </td>
@@ -607,6 +619,7 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
                 <input
                   type="text"
                   value={formData.hifzCompletionHijri}
+                  readOnly={!canEdit}
                   onChange={(e) => handleFieldChange('hifzCompletionHijri', e.target.value)}
                   placeholder="مثلاً 1447-11-20"
                 />
@@ -616,6 +629,7 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
                 <input
                   type="text"
                   value={formData.hifzDurationText}
+                  readOnly={!canEdit}
                   onChange={(e) => handleFieldChange('hifzDurationText', e.target.value)}
                   placeholder="مثلاً 5 سال، 6 ماہ، 18 دن"
                 />
@@ -625,6 +639,7 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
                 <input
                   type="text"
                   value={formData.daurDurationText}
+                  readOnly={!canEdit}
                   onChange={(e) => handleFieldChange('daurDurationText', e.target.value)}
                   placeholder="مثلاً 0 سال، 1 ماہ، 19 دن"
                 />
@@ -637,6 +652,7 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
                 <input
                   type="text"
                   value={formData.branchName}
+                  readOnly={!canEdit}
                   onChange={(e) => handleFieldChange('branchName', e.target.value)}
                 />
               </div>
@@ -645,6 +661,7 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
                 <input
                   type="text"
                   value={formData.teacherName}
+                  readOnly={!canEdit}
                   onChange={(e) => handleFieldChange('teacherName', e.target.value)}
                 />
               </div>
@@ -653,6 +670,7 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
                 <select
                   id="cumOverallQuality"
                   value={formData.overallQuality}
+                  disabled={!canEdit}
                   onChange={(e) => handleFieldChange('overallQuality', e.target.value)}
                 >
                   <option value="بہترین">بہترین</option>
@@ -685,6 +703,7 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
                       <input
                         type="number"
                         value={formData.shishmahiTotalMarks}
+                        readOnly={!canEdit}
                         onChange={(e) => handleFieldChange('shishmahiTotalMarks', e.target.value)}
                         placeholder="کل نمبر"
                       />
@@ -693,6 +712,7 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
                       <input
                         type="number"
                         value={formData.shishmahiMarks}
+                        readOnly={!canEdit}
                         onChange={(e) => handleFieldChange('shishmahiMarks', e.target.value)}
                         placeholder="نمبرات"
                       />
@@ -701,6 +721,7 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
                       <input
                         type="text"
                         value={formData.shishmahiGrade}
+                        readOnly={!canEdit}
                         onChange={(e) => handleFieldChange('shishmahiGrade', e.target.value)}
                         placeholder="درجہ (مثلاً جید / ممتاز)"
                       />
@@ -712,6 +733,7 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
                       <input
                         type="number"
                         value={formData.salanaTotalMarks}
+                        readOnly={!canEdit}
                         onChange={(e) => handleFieldChange('salanaTotalMarks', e.target.value)}
                         placeholder="کل نمبر"
                       />
@@ -720,6 +742,7 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
                       <input
                         type="number"
                         value={formData.salanaMarks}
+                        readOnly={!canEdit}
                         onChange={(e) => handleFieldChange('salanaMarks', e.target.value)}
                         placeholder="نمبرات"
                       />
@@ -728,6 +751,7 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
                       <input
                         type="text"
                         value={formData.salanaGrade}
+                        readOnly={!canEdit}
                         onChange={(e) => handleFieldChange('salanaGrade', e.target.value)}
                         placeholder="درجہ"
                       />
@@ -739,6 +763,7 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
                       <input
                         type="number"
                         value={formData.wifaqTotalMarks}
+                        readOnly={!canEdit}
                         onChange={(e) => handleFieldChange('wifaqTotalMarks', e.target.value)}
                         placeholder="کل نمبر"
                       />
@@ -747,6 +772,7 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
                       <input
                         type="number"
                         value={formData.wifaqMarks}
+                        readOnly={!canEdit}
                         onChange={(e) => handleFieldChange('wifaqMarks', e.target.value)}
                         placeholder="نمبرات"
                       />
@@ -755,6 +781,7 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
                       <input
                         type="text"
                         value={formData.wifaqGrade}
+                        readOnly={!canEdit}
                         onChange={(e) => handleFieldChange('wifaqGrade', e.target.value)}
                         placeholder="درجہ"
                       />
@@ -773,6 +800,7 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
                 <label>حاضری کی نوعیت</label>
                 <select
                   value={formData.attendanceQuality}
+                  disabled={!canEdit}
                   onChange={(e) => handleFieldChange('attendanceQuality', e.target.value)}
                 >
                   <option value="بہترین">بہترین</option>
@@ -785,6 +813,7 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
                 <label>والدین کا رویہ</label>
                 <select
                   value={formData.parentsConduct}
+                  disabled={!canEdit}
                   onChange={(e) => handleFieldChange('parentsConduct', e.target.value)}
                 >
                   <option value="بہترین">بہترین</option>
@@ -801,6 +830,7 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
                 <input
                   type="number"
                   value={formData.monthlyFee}
+                  readOnly={!canEdit}
                   onChange={(e) => handleFieldChange('monthlyFee', e.target.value)}
                   placeholder="ماہانہ فیس"
                 />
@@ -810,6 +840,7 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
                 <input
                   type="number"
                   value={formData.feeConcession}
+                  readOnly={!canEdit}
                   onChange={(e) => handleFieldChange('feeConcession', e.target.value)}
                   placeholder="رعایت کی رقم"
                 />
@@ -819,6 +850,7 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
                 <input
                   type="text"
                   value={formData.concessionType}
+                  readOnly={!canEdit}
                   onChange={(e) => handleFieldChange('concessionType', e.target.value)}
                   placeholder="مثلاً یتیم / مستحق / کوئی نہیں"
                 />
@@ -830,6 +862,7 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
               <textarea
                 rows="2"
                 value={formData.specialNotes}
+                readOnly={!canEdit}
                 onChange={(e) => handleFieldChange('specialNotes', e.target.value)}
                 placeholder="اساتذہ یا ناظم کے خصوصی تاثرات و ریمارکس"
               ></textarea>
@@ -845,6 +878,7 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
                 <input
                   type="text"
                   value={formData.preparerName}
+                  readOnly={!canEdit}
                   onChange={(e) => handleFieldChange('preparerName', e.target.value)}
                 />
               </div>
@@ -853,6 +887,7 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
                 <input
                   type="date"
                   value={formData.formDate}
+                  readOnly={!canEdit}
                   onChange={(e) => handleFieldChange('formDate', e.target.value)}
                 />
               </div>
@@ -872,14 +907,16 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
             >
               پرنٹ پری ویو (A4)
             </button>
-            <button
-              type="button"
-              className="action-btn-save bottom-save-btn"
-              onClick={handleSave}
-              disabled={isSaving || !selectedStudent}
-            >
-              {isSaving ? 'محفوظ ہو رہا ہے...' : 'محفوظ کریں'}
-            </button>
+            {canEdit && (
+              <button
+                type="button"
+                className="action-btn-save bottom-save-btn"
+                onClick={handleSave}
+                disabled={isSaving || !selectedStudent}
+              >
+                {isSaving ? 'محفوظ ہو رہا ہے...' : 'محفوظ کریں'}
+              </button>
+            )}
             <button
               type="button"
               className="action-btn-print bottom-print-btn"
@@ -918,14 +955,16 @@ export default function CumulativeHifzForm({ initialStudentId = null, onSelectSt
             >
               اندراج فارم
             </button>
-            <button
-              type="button"
-              className="action-btn-save bottom-save-btn"
-              onClick={handleSave}
-              disabled={isSaving || !selectedStudent}
-            >
-              {isSaving ? 'محفوظ ہو رہا ہے...' : 'محفوظ کریں'}
-            </button>
+            {canEdit && (
+              <button
+                type="button"
+                className="action-btn-save bottom-save-btn"
+                onClick={handleSave}
+                disabled={isSaving || !selectedStudent}
+              >
+                {isSaving ? 'محفوظ ہو رہا ہے...' : 'محفوظ کریں'}
+              </button>
+            )}
             <button
               type="button"
               className="action-btn-print bottom-print-btn"

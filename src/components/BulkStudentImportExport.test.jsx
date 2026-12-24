@@ -4,6 +4,14 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import BulkStudentImportExport from './BulkStudentImportExport';
 import * as bulkUtils from '../utils/studentBulkImportExport';
 
+vi.mock('../context/AuthContext', () => ({
+  useAuth: () => ({ role: 'admin', loading: false })
+}));
+
+vi.mock('../context/MadrasaContext', () => ({
+  useMadrasa: () => ({ planName: 'standard_madrasa', madrasaLoading: false })
+}));
+
 describe('BulkStudentImportExport Component', () => {
   const mockClasses = [
     { id: 'c1', class_name: 'حفظ کلاس' },

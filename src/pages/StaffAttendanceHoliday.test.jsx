@@ -10,6 +10,10 @@ import {
   WEEKDAY_NAMES_URDU
 } from '../utils/StaffAttendanceMappers';
 
+vi.mock('../context/AuthContext', () => ({
+  useAuth: () => ({ role: 'admin', loading: false })
+}));
+
 describe('Staff Attendance Weekly Holiday & Official Holiday Validation', () => {
   const mockStaff = [
     {

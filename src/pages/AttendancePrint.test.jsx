@@ -7,6 +7,10 @@ import Attendance from './Attendance';
 import * as MadrasaContextModule from '../context/MadrasaContext';
 import { A4_PRINT_TOKENS } from '../utils/a4PrintTokens';
 
+vi.mock('../context/AuthContext', () => ({
+  useAuth: () => ({ role: 'admin', loading: false })
+}));
+
 vi.mock('../lib/payrollApi', () => ({
   fetchPayrollSettings: vi.fn().mockResolvedValue(null),
   fetchHolidays: vi.fn().mockResolvedValue([])

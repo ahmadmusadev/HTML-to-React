@@ -11,7 +11,7 @@ import {
 } from '../utils/paraRecordsConstants';
 import './StudentParaRecords.css';
 
-export default function StudentParaRecords() {
+export default function StudentParaRecords({ canEdit = true }) {
   const {
     activeMadrasa,
     activeMadrasaId,
@@ -243,6 +243,7 @@ export default function StudentParaRecords() {
 
   // 3. Handle Para Field Changes
   const handleParaChange = (serialNo, field, value) => {
+    if (!canEdit) return;
     isDirtyRef.current = true;
     setAutoSaveStatus('saving');
 
@@ -269,6 +270,7 @@ export default function StudentParaRecords() {
 
   // 4. Handle Review Field Changes
   const handleReviewChange = (slot, field, value) => {
+    if (!canEdit) return;
     isDirtyRef.current = true;
     setAutoSaveStatus('saving');
 
@@ -282,6 +284,7 @@ export default function StudentParaRecords() {
 
   // 5. Auto-mark prior paras if student joined mid-hifz
   const handleAutoMarkPriorParas = () => {
+    if (!canEdit) return;
     if (!isMidHifz) {
       alert('پہلے منتقلی کی تفصیلات منتخب کریں۔');
       return;
@@ -349,6 +352,7 @@ export default function StudentParaRecords() {
 
   // 7. Auto-Save Effect (Debounced background sync & instant local cache)
   useEffect(() => {
+    if (!canEdit) return;
     if (!selectedStudentId || !isLoadedRef.current || !isDirtyRef.current) {
       return;
     }
@@ -414,11 +418,11 @@ export default function StudentParaRecords() {
         clearTimeout(debounceTimerRef.current);
       }
     };
-  }, [paras, reviews, isMidHifz, startingPara, priorMadrasaName, priorParasCount, priorParasNote, completionStatus, completionDate, selectedStudentId, activeMadrasaId, stats.isFullyCompleted]);
+  }, [paras, reviews, isMidHifz, startingPara, priorMadrasaName, priorParasCount, priorParasNote, completionStatus, completionDate, selectedStudentId, activeMadrasaId, stats.isFullyCompleted, canEdit]);
 
   // Immediate Save on Blur or Field Completion
   const handleFlushSave = async () => {
-    if (!selectedStudentId || !isDirtyRef.current) return;
+    if (!canEdit || !selectedStudentId || !isDirtyRef.current) return;
     if (debounceTimerRef.current) {
       clearTimeout(debounceTimerRef.current);
     }
@@ -452,6 +456,7 @@ export default function StudentParaRecords() {
 
   // 8. Manual Save Handler
   const handleSave = async () => {
+    if (!canEdit) return;
     if (!selectedStudentId) {
       setAlertMsg({ type: 'error', text: 'برائے مہربانی پہلے طالب علم منتخب کریں۔' });
       return;
@@ -606,6 +611,7 @@ export default function StudentParaRecords() {
 
   // 10. Reset with confirmation
   const handleResetConfirm = () => {
+    if (!canEdit) return;
     if (window.confirm('کیا آپ تمام درج شدہ معلومات صاف کرنا چاہتے ہیں؟')) {
       resetForm();
       setAlertMsg({ type: 'info', text: 'تمام فیلڈز صاف کر دی گئی ہیں۔' });
@@ -764,6 +770,7 @@ export default function StudentParaRecords() {
           <div
             className="para-records-checkbox-row"
             onClick={() => {
+              if (!canEdit) return;
               const nextVal = !isMidHifz;
               setIsMidHifz(nextVal);
               isDirtyRef.current = true;
@@ -774,7 +781,9 @@ export default function StudentParaRecords() {
               type="checkbox"
               id="isMidHifzCheckbox"
               checked={isMidHifz}
+              disabled={!canEdit}
               onChange={e => {
+                if (!canEdit) return;
                 setIsMidHifz(e.target.checked);
                 isDirtyRef.current = true;
                 setAutoSaveStatus('saving');
@@ -796,7 +805,9 @@ export default function StudentParaRecords() {
                     id="priorMadrasaNameInput"
                     placeholder="مثلاً: جامعہ دارالعلوم..."
                     value={priorMadrasaName}
+                    readOnly={!canEdit}
                     onChange={e => {
+                      if (!canEdit) return;
                       setPriorMadrasaName(e.target.value);
                       isDirtyRef.current = true;
                       setAutoSaveStatus('saving');
@@ -814,7 +825,9 @@ export default function StudentParaRecords() {
                     max="29"
                     placeholder="تعداد پارے"
                     value={priorParasCount || ''}
+                    readOnly={!canEdit}
                     onChange={e => {
+                      if (!canEdit) return;
                       setPriorParasCount(e.target.value);
                       isDirtyRef.current = true;
                       setAutoSaveStatus('saving');
@@ -828,7 +841,9 @@ export default function StudentParaRecords() {
                   <select
                     id="startingParaSelect"
                     value={startingPara}
+                    disabled={!canEdit}
                     onChange={e => {
+                      if (!canEdit) return;
                       setStartingPara(Number(e.target.value));
                       isDirtyRef.current = true;
                       setAutoSaveStatus('saving');
@@ -851,7 +866,9 @@ export default function StudentParaRecords() {
                   id="priorParasNoteInput"
                   placeholder="سابقہ مدرسے سے منتقلی کی تفصیلات یا تصدیق..."
                   value={priorParasNote}
+                  readOnly={!canEdit}
                   onChange={e => {
+                    if (!canEdit) return;
                     setPriorParasNote(e.target.value);
                     isDirtyRef.current = true;
                     setAutoSaveStatus('saving');
@@ -860,15 +877,17 @@ export default function StudentParaRecords() {
                 />
               </div>
 
-              <div style={{ marginTop: '12px', display: 'flex', gap: '10px' }}>
-                <button
-                  type="button"
-                  className="para-btn para-btn-secondary"
-                  onClick={handleAutoMarkPriorParas}
-                >
-                  سابقہ پارے خودکار نشان زد کریں
-                </button>
-              </div>
+              {canEdit && (
+                <div style={{ marginTop: '12px', display: 'flex', gap: '10px' }}>
+                  <button
+                    type="button"
+                    className="para-btn para-btn-secondary"
+                    onClick={handleAutoMarkPriorParas}
+                  >
+                    سابقہ پارے خودکار نشان زد کریں
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -916,7 +935,7 @@ export default function StudentParaRecords() {
       )}
 
       {/* Auto-Save Status Ambient Bar */}
-      {selectedStudent && (
+      {selectedStudent && canEdit && (
         <div className="para-records-autosave-bar no-print">
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span style={{ fontWeight: '600', color: 'var(--text)' }}>خودکار سیو:</span>
@@ -1003,6 +1022,7 @@ export default function StudentParaRecords() {
                           type="date"
                           className="para-table-date-input"
                           value={p.startDate || ''}
+                          disabled={!canEdit}
                           onChange={e => handleParaChange(p.serialNo, 'startDate', e.target.value)}
                           onBlur={handleFlushSave}
                         />
@@ -1012,6 +1032,7 @@ export default function StudentParaRecords() {
                           type="date"
                           className="para-table-date-input"
                           value={p.endDate || ''}
+                          disabled={!canEdit}
                           onChange={e => handleParaChange(p.serialNo, 'endDate', e.target.value)}
                           onBlur={handleFlushSave}
                         />
@@ -1022,6 +1043,7 @@ export default function StudentParaRecords() {
                           min="0"
                           className="para-table-num-input"
                           value={p.daysTaken || ''}
+                          disabled={!canEdit}
                           onChange={e => handleParaChange(p.serialNo, 'daysTaken', e.target.value)}
                           onBlur={handleFlushSave}
                         />
@@ -1031,6 +1053,7 @@ export default function StudentParaRecords() {
                           type="date"
                           className="para-table-date-input"
                           value={p.examDate || ''}
+                          disabled={!canEdit}
                           onChange={e => handleParaChange(p.serialNo, 'examDate', e.target.value)}
                           onBlur={handleFlushSave}
                         />
@@ -1042,6 +1065,7 @@ export default function StudentParaRecords() {
                           style={{ fontSize: '0.84rem', padding: '4px 6px' }}
                           placeholder="نام ممتحن..."
                           value={p.examinerName || ''}
+                          readOnly={!canEdit}
                           onChange={e => handleParaChange(p.serialNo, 'examinerName', e.target.value)}
                           onBlur={handleFlushSave}
                         />
@@ -1053,6 +1077,7 @@ export default function StudentParaRecords() {
                           className="para-table-report-input"
                           placeholder="مثلاً: یادداشت بہتر ہے، تجوید میں بہتری ضروری ہے..."
                           value={p.shortReport || ''}
+                          readOnly={!canEdit}
                           onChange={e => handleParaChange(p.serialNo, 'shortReport', e.target.value)}
                           onBlur={handleFlushSave}
                         />
@@ -1072,6 +1097,7 @@ export default function StudentParaRecords() {
                                   <input
                                     type="date"
                                     value={reviewData?.reviewDate || ''}
+                                    disabled={!canEdit}
                                     onChange={e => handleReviewChange(reviewSlot.slot, 'reviewDate', e.target.value)}
                                     onBlur={handleFlushSave}
                                   />
@@ -1082,6 +1108,7 @@ export default function StudentParaRecords() {
                                     type="text"
                                     placeholder="نام ممتحن..."
                                     value={reviewData?.examinerName || ''}
+                                    readOnly={!canEdit}
                                     onChange={e => handleReviewChange(reviewSlot.slot, 'examinerName', e.target.value)}
                                     onBlur={handleFlushSave}
                                   />
@@ -1100,6 +1127,7 @@ export default function StudentParaRecords() {
                                 rows="2"
                                 placeholder="طالب علم کی تجوید، لہجہ، یادداشت اور تفصیلی کیفیت یہاں دو سطور میں تحریر کریں..."
                                 value={reviewData?.detailedNotes || ''}
+                                readOnly={!canEdit}
                                 onChange={e => handleReviewChange(reviewSlot.slot, 'detailedNotes', e.target.value)}
                                 onBlur={handleFlushSave}
                               />
@@ -1141,14 +1169,16 @@ export default function StudentParaRecords() {
       {/* Action Buttons (Screen View Only) */}
       {selectedStudent && (
         <div className="para-records-actions no-print">
-          <button
-            type="button"
-            className="para-btn para-btn-primary"
-            onClick={handleSave}
-            disabled={saving}
-          >
-            {saving ? 'محفوظ ہو رہا ہے...' : 'محفوظ کریں'}
-          </button>
+          {canEdit && (
+            <button
+              type="button"
+              className="para-btn para-btn-primary"
+              onClick={handleSave}
+              disabled={saving}
+            >
+              {saving ? 'محفوظ ہو رہا ہے...' : 'محفوظ کریں'}
+            </button>
+          )}
 
           <button
             type="button"
@@ -1158,13 +1188,15 @@ export default function StudentParaRecords() {
             پرنٹ / پی ڈی ایف
           </button>
 
-          <button
-            type="button"
-            className="para-btn para-btn-secondary"
-            onClick={handleResetConfirm}
-          >
-            صاف کریں
-          </button>
+          {canEdit && (
+            <button
+              type="button"
+              className="para-btn para-btn-secondary"
+              onClick={handleResetConfirm}
+            >
+              صاف کریں
+            </button>
+          )}
         </div>
       )}
 

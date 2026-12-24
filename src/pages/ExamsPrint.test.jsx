@@ -8,6 +8,10 @@ import * as MadrasaContextModule from '../context/MadrasaContext';
 import { A4_PRINT_TOKENS } from '../utils/a4PrintTokens';
 import { calculateClassGrading } from '../utils/classGrading';
 
+vi.mock('../context/AuthContext', () => ({
+  useAuth: () => ({ role: 'admin', loading: false })
+}));
+
 describe('ExamsPrint - A4 PrintPortal Guards & Behavior', () => {
   const currentYear = new Date().getFullYear();
   const fixtureClass = {
@@ -52,6 +56,8 @@ describe('ExamsPrint - A4 PrintPortal Guards & Behavior', () => {
 
     vi.spyOn(MadrasaContextModule, 'useMadrasa').mockReturnValue({
       activeMadrasaId: 'm-1',
+      planName: 'standard_madrasa',
+      madrasaLoading: false,
       activeMadrasa: { id: 'm-1', name: 'جامعہ حفظ القرآن الکریم' },
       classesList: [fixtureClass],
       setClassesList: vi.fn(),
@@ -180,6 +186,8 @@ describe('ExamsPrint - A4 PrintPortal Guards & Behavior', () => {
   it('shows clear Urdu notice and does not call window.print when data is missing or empty', async () => {
     MadrasaContextModule.useMadrasa.mockReturnValue({
       activeMadrasaId: 'm-1',
+      planName: 'standard_madrasa',
+      madrasaLoading: false,
       activeMadrasa: { id: 'm-1', name: 'جامعہ حفظ القرآن الکریم' },
       classesList: [fixtureClass],
       setClassesList: vi.fn(),
@@ -219,6 +227,8 @@ describe('ExamsPrint - A4 PrintPortal Guards & Behavior', () => {
 
     MadrasaContextModule.useMadrasa.mockReturnValue({
       activeMadrasaId: 'm-1',
+      planName: 'standard_madrasa',
+      madrasaLoading: false,
       activeMadrasa: { id: 'm-1', name: 'جامعہ حفظ القرآن الکریم' },
       classesList: [fixtureClass],
       setClassesList: vi.fn(),

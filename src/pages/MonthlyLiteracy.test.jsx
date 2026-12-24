@@ -8,6 +8,10 @@ import Entry, {
 import { getCurrentAcademicYearStart } from '../utils/academicYear';
 import * as MadrasaContextModule from '../context/MadrasaContext';
 
+vi.mock('../context/AuthContext', () => ({
+  useAuth: () => ({ role: 'admin', loading: false })
+}));
+
 const MADRASA_ID = '11111111-1111-1111-1111-111111111111';
 const CLASS_ID = 'class-uuid-101';
 const CUR_YEAR = getCurrentAcademicYearStart();

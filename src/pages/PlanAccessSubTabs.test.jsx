@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import Admissions from './Admissions';
 import Fees from './Fees';
 import Entry from './Entry';
@@ -79,15 +79,39 @@ vi.mock('../lib/payrollApi', () => ({
 }));
 
 vi.mock('../components/StudentParaRecords', () => ({
-  default: () => <div data-testid="mock-para-records">پارہ بہ پارہ ریکارڈز اسکرین</div>,
+  default: ({ canEdit, canDelete }) => (
+    <div
+      data-testid="mock-para-records"
+      data-can-edit={String(canEdit)}
+      data-can-delete={String(canDelete)}
+    >
+      پارہ بہ پارہ ریکارڈز اسکرین
+    </div>
+  ),
 }));
 
 vi.mock('../components/CumulativeHifzForm', () => ({
-  default: () => <div data-testid="mock-cumulative-form">مجموعی حفظ کارکردگی فارم اسکرین</div>,
+  default: ({ canEdit, canDelete }) => (
+    <div
+      data-testid="mock-cumulative-form"
+      data-can-edit={String(canEdit)}
+      data-can-delete={String(canDelete)}
+    >
+      مجموعی حفظ کارکردگی فارم اسکرین
+    </div>
+  ),
 }));
 
 vi.mock('../components/DailyAcademicPerformance', () => ({
-  default: ({ initialView }) => <div data-testid="mock-daily-perf">روزانی کارکردگی اسکرین ({initialView})</div>,
+  default: ({ initialView, canEdit, canDelete }) => (
+    <div
+      data-testid="mock-daily-perf"
+      data-can-edit={String(canEdit)}
+      data-can-delete={String(canDelete)}
+    >
+      روزانی کارکردگی اسکرین ({initialView})
+    </div>
+  ),
 }));
 
 function setSession({ role = 'admin', planName = 'free_maktab', loading = false, madrasaLoading = false }) {
@@ -178,6 +202,65 @@ describe('Plan and role access on sub-tabs and direct entry points', () => {
       expect(screen.queryByText(LOCKED_MESSAGE)).not.toBeInTheDocument();
       expect(document.getElementById('newAdmissionFormContainer')).toBeNull();
     });
+
+    it('teacher profile modal is read-only with no save button while search and print stay available', async () => {
+      setSession({ role: 'teacher', planName: 'standard_madrasa' });
+      mockMadrasaState.fetchClassesFromSupabase.mockResolvedValueOnce([
+        { id: 'c1', name: 'حفظ اول', teacher: 'استاد احمد' }
+      ]);
+      mockMadrasaState.fetchStudentsFromSupabase.mockResolvedValueOnce([
+        {
+          id: 's1',
+          name: 'محمد ابراہیم',
+          roll_number: '101',
+          class_id: 'c1',
+          status: 'active',
+          father_name: 'محمد شاہد',
+          admission_date: '2024-04-10'
+        }
+      ]);
+
+      const { container } = render(<Admissions />);
+
+      expect(screen.getByRole('button', { name: 'طالب علم تلاش' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'پرنٹیبل داخلہ فارم' })).toBeInTheDocument();
+      fireEvent.click(await screen.findByRole('button', { name: 'پروفائل' }));
+
+      expect(screen.getByText('طالب علم کی پروفائل (ترمیم)')).toBeInTheDocument();
+      expect(container.querySelector('input[name="name"]')).toHaveAttribute('readonly');
+      expect(container.querySelector('input[name="admFatherName"]')).toHaveAttribute('readonly');
+      expect(container.querySelector('select[name="admClass"]')).toBeDisabled();
+      expect(screen.queryByRole('button', { name: 'محفوظ کریں' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'منسوخ کریں' })).toBeInTheDocument();
+    });
+
+    it('admin profile modal stays editable with save button visible', async () => {
+      setSession({ role: 'admin', planName: 'standard_madrasa' });
+      mockMadrasaState.fetchClassesFromSupabase.mockResolvedValueOnce([
+        { id: 'c1', name: 'حفظ اول', teacher: 'استاد احمد' }
+      ]);
+      mockMadrasaState.fetchStudentsFromSupabase.mockResolvedValueOnce([
+        {
+          id: 's1',
+          name: 'محمد ابراہیم',
+          roll_number: '101',
+          class_id: 'c1',
+          status: 'active',
+          father_name: 'محمد شاہد',
+          admission_date: '2024-04-10'
+        }
+      ]);
+
+      const { container } = render(<Admissions />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'طالب علم تلاش' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'پروفائل' }));
+
+      expect(screen.getByText('طالب علم کی پروفائل (ترمیم)')).toBeInTheDocument();
+      expect(container.querySelector('input[name="name"]')).not.toHaveAttribute('readonly');
+      expect(container.querySelector('select[name="admClass"]')).not.toBeDisabled();
+      expect(screen.getByRole('button', { name: 'محفوظ کریں' })).toBeInTheDocument();
+    });
   });
 
   describe('Fees', () => {
@@ -262,6 +345,85 @@ describe('Plan and role access on sub-tabs and direct entry points', () => {
       expect(screen.getByText('براہ کرم انتظار فرمائیں...')).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'اندراج ماہانہ جائزہ' })).not.toBeInTheDocument();
       expect(screen.queryByText(LOCKED_MESSAGE)).not.toBeInTheDocument();
+    });
+
+    const monthlyExamFixture = {
+      id: 'exam-1',
+      classId: 'c1',
+      className: 'حفظ اول',
+      month: 'اپریل',
+      year: '2026',
+      students: [
+        {
+          student_id: 's1',
+          regNo: '101',
+          name: 'محمد ابراہیم',
+          total: 95,
+          pct: 95,
+          grade: 'A+'
+        }
+      ],
+      savedAt: '2026-04-10T12:00:00.000Z'
+    };
+
+    const literacyFixture = {
+      id: 'lit-1',
+      classId: 'c1',
+      className: 'حفظ اول',
+      month: 'اپریل',
+      year: '2026',
+      students: [{ student_id: 's1', regNo: '101', name: 'محمد ابراہیم', pages: 5 }],
+      savedAt: '2026-04-10T12:00:00.000Z'
+    };
+
+    it('teacher can view monthly and literacy history but delete buttons stay hidden', async () => {
+      setSession({ role: 'teacher', planName: 'standard_madrasa' });
+      mockMadrasaState.fetchMonthlyEvaluationsFromSupabase.mockResolvedValueOnce([monthlyExamFixture]);
+      mockMadrasaState.fetchMonthlyLiteracyFromSupabase.mockResolvedValueOnce([literacyFixture]);
+
+      render(<Entry />);
+
+      await waitFor(() => {
+        const historyArea = document.getElementById('meHistoryArea');
+        expect(historyArea).toBeTruthy();
+        expect(within(historyArea).getByText('حفظ اول')).toBeInTheDocument();
+      });
+      const monthlyHistory = document.getElementById('meHistoryArea');
+      expect(within(monthlyHistory).queryByRole('button', { name: 'حذف' })).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'اندراج ماہانہ خواندگی' }));
+
+      await waitFor(() => {
+        const literacyHistory = document.getElementById('mlHistoryArea');
+        expect(literacyHistory).toBeTruthy();
+        expect(within(literacyHistory).getByText(/کل صفحات/)).toBeInTheDocument();
+      });
+      const literacyHistory = document.getElementById('mlHistoryArea');
+      expect(within(literacyHistory).queryByRole('button', { name: 'حذف کریں' })).not.toBeInTheDocument();
+    });
+
+    it('admin keeps monthly and literacy delete buttons visible', async () => {
+      setSession({ role: 'admin', planName: 'standard_madrasa' });
+      mockMadrasaState.fetchMonthlyEvaluationsFromSupabase.mockResolvedValueOnce([monthlyExamFixture]);
+      mockMadrasaState.fetchMonthlyLiteracyFromSupabase.mockResolvedValueOnce([literacyFixture]);
+
+      render(<Entry />);
+
+      await waitFor(() => {
+        const historyArea = document.getElementById('meHistoryArea');
+        expect(historyArea).toBeTruthy();
+        expect(within(historyArea).getByText('حفظ اول')).toBeInTheDocument();
+      });
+      expect(within(document.getElementById('meHistoryArea')).getByRole('button', { name: 'حذف' })).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'اندراج ماہانہ خواندگی' }));
+
+      await waitFor(() => {
+        const literacyHistory = document.getElementById('mlHistoryArea');
+        expect(literacyHistory).toBeTruthy();
+        expect(within(literacyHistory).getByText(/کل صفحات/)).toBeInTheDocument();
+      });
+      expect(within(document.getElementById('mlHistoryArea')).getByRole('button', { name: 'حذف کریں' })).toBeInTheDocument();
     });
   });
 
@@ -408,6 +570,92 @@ describe('Plan and role access on sub-tabs and direct entry points', () => {
       fireEvent.click(screen.getByRole('button', { name: /ششماہی تعلیمی ریکارڈز و خلاصہ/ }));
       expect(screen.getByText(LOCKED_MESSAGE)).toBeInTheDocument();
       expect(mockMadrasaState.fetchHifzHalfYearRecordsFromSupabase).not.toHaveBeenCalled();
+    });
+
+    it('teacher receives view-only record tab access while daily performance remains editable', () => {
+      setSession({ role: 'teacher', planName: 'standard_madrasa' });
+      render(<Records initialSubTab="paraRecords" />);
+
+      const paraScreen = screen.getByTestId('mock-para-records');
+      expect(paraScreen).toHaveAttribute('data-can-edit', 'false');
+      expect(paraScreen).toHaveAttribute('data-can-delete', 'false');
+
+      fireEvent.click(screen.getByRole('button', { name: /مجموعی حفظ کارکردگی فارم/ }));
+      const cumulativeScreen = screen.getByTestId('mock-cumulative-form');
+      expect(cumulativeScreen).toHaveAttribute('data-can-edit', 'false');
+      expect(cumulativeScreen).toHaveAttribute('data-can-delete', 'false');
+
+      fireEvent.click(screen.getByRole('button', { name: /روزانہ و میعادی تعلیمی کارکردگی/ }));
+      const dailyScreen = screen.getByTestId('mock-daily-perf');
+      expect(dailyScreen).toHaveAttribute('data-can-edit', 'true');
+      expect(dailyScreen).toHaveAttribute('data-can-delete', 'false');
+    });
+
+    it('admin receives edit and delete access on record tabs', () => {
+      setSession({ role: 'admin', planName: 'standard_madrasa' });
+      render(<Records initialSubTab="paraRecords" />);
+
+      const paraScreen = screen.getByTestId('mock-para-records');
+      expect(paraScreen).toHaveAttribute('data-can-edit', 'true');
+      expect(paraScreen).toHaveAttribute('data-can-delete', 'true');
+
+      fireEvent.click(screen.getByRole('button', { name: /مجموعی حفظ کارکردگی فارم/ }));
+      const cumulativeScreen = screen.getByTestId('mock-cumulative-form');
+      expect(cumulativeScreen).toHaveAttribute('data-can-edit', 'true');
+      expect(cumulativeScreen).toHaveAttribute('data-can-delete', 'true');
+
+      fireEvent.click(screen.getByRole('button', { name: /روزانہ و میعادی تعلیمی کارکردگی/ }));
+      const dailyScreen = screen.getByTestId('mock-daily-perf');
+      expect(dailyScreen).toHaveAttribute('data-can-edit', 'true');
+      expect(dailyScreen).toHaveAttribute('data-can-delete', 'true');
+    });
+
+    const academicStudentFixture = {
+      id: 's1',
+      name: 'محمد ابراہیم',
+      roll_number: '101',
+      status: 'active'
+    };
+
+    const halfYearRecordFixture = {
+      id: 'h1',
+      student_id: 's1',
+      hifz_year: 1,
+      half_year: 1,
+      total_pages: 5,
+      pao: 1,
+      juz: 0,
+      pct: 80,
+      score: 80,
+      total_working: 20,
+      total_present: 18,
+      total_absent: 2,
+      total_leave: 0,
+      attendance_pct: 90,
+      updated_at: '2026-01-01T00:00:00.000Z'
+    };
+
+    it('teacher academic records tab loads records without delete button', async () => {
+      setSession({ role: 'teacher', planName: 'standard_madrasa' });
+      mockMadrasaState.fetchStudentsFromSupabase.mockResolvedValueOnce([academicStudentFixture]);
+      mockMadrasaState.fetchHifzHalfYearRecordsFromSupabase.mockResolvedValueOnce([halfYearRecordFixture]);
+
+      render(<Records initialSubTab="academicRecords" />);
+
+      await waitFor(() => {
+        expect(document.querySelectorAll('#recordsArea tbody tr').length).toBeGreaterThan(0);
+      });
+      expect(screen.queryByRole('button', { name: 'حذف' })).not.toBeInTheDocument();
+    });
+
+    it('admin academic records tab keeps delete button visible', async () => {
+      setSession({ role: 'admin', planName: 'standard_madrasa' });
+      mockMadrasaState.fetchStudentsFromSupabase.mockResolvedValueOnce([academicStudentFixture]);
+      mockMadrasaState.fetchHifzHalfYearRecordsFromSupabase.mockResolvedValueOnce([halfYearRecordFixture]);
+
+      render(<Records initialSubTab="academicRecords" />);
+
+      expect(await screen.findByRole('button', { name: 'حذف' })).toBeInTheDocument();
     });
   });
 });

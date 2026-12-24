@@ -221,7 +221,9 @@ describe('A4PrintLifecycle - Urdu-Only Static Labels Guard (Rule 13)', () => {
       fetchStaffAttendanceFromSupabase: vi.fn().mockResolvedValue([]),
       fetchStaffAttendancePendingDate: vi.fn().mockResolvedValue(null),
       classesList: [fixtureClass],
-      setClassesList: vi.fn()
+      setClassesList: vi.fn(),
+      planName: 'standard_madrasa',
+      madrasaLoading: false
     });
   });
 
@@ -447,7 +449,9 @@ describe('A4PrintLifecycle - Real Component Print Lifecycle Tests', () => {
       fetchStaffAttendanceFromSupabase: vi.fn().mockResolvedValue([]),
       fetchStaffAttendancePendingDate: vi.fn().mockResolvedValue(null),
       classesList: [fixtureClass],
-      setClassesList: vi.fn()
+      setClassesList: vi.fn(),
+      planName: 'standard_madrasa',
+      madrasaLoading: false
     });
   });
 

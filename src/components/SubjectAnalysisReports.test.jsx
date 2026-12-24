@@ -5,6 +5,10 @@ import Entry from '../pages/Entry';
 import SubjectAnalysisModal from './SubjectAnalysisModal';
 import * as MadrasaContextModule from '../context/MadrasaContext';
 
+vi.mock('../context/AuthContext', () => ({
+  useAuth: () => ({ role: 'admin', loading: false })
+}));
+
 const MADRASA_ID = '11111111-1111-1111-1111-111111111111';
 const CLASS_ID = '251aecd8-1990-4907-a02a-4651bb35a6d4';
 

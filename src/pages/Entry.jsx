@@ -829,6 +829,7 @@ export default function Entry({ initialTab = null }) {
   };
 
   const meDeleteExam = async (targetExam) => {
+    if (currentTabAccess.canDelete === false) return;
     if (!window.confirm('کیا آپ یہ ریکارڈ حذف کرنا چاہتے ہیں؟')) return;
     const examToDelete = (typeof targetExam === 'number') ? monthlyExams[targetExam] : targetExam;
     if (!examToDelete) return;
@@ -990,6 +991,7 @@ export default function Entry({ initialTab = null }) {
   };
 
   const mlDeleteLiteracy = async (targetRecord) => {
+    if (currentTabAccess.canDelete === false) return;
     if (!window.confirm('کیا آپ یہ ماہانہ خواندگی ریکارڈ حذف کرنا چاہتے ہیں؟')) return;
     try {
       if (deleteMonthlyLiteracyFromSupabase) {
@@ -1909,7 +1911,9 @@ export default function Entry({ initialTab = null }) {
                                   <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
                                     <span className="me-chip me-chip-green">اوسط: {avg.toFixed(1)}% {gd.g}</span>
                                     <span className="me-chip me-chip-blue">طلباء: {exam.students.length}</span>
-                                    <button className="me-del-btn" onClick={() => meDeleteExam(exam)}>حذف</button>
+                                    {currentTabAccess.canDelete !== false && (
+                                      <button className="me-del-btn" onClick={() => meDeleteExam(exam)}>حذف</button>
+                                    )}
                                   </div>
                                 </div>
                                 <div className="me-table-wrap" style={{ marginBottom: "0" }}>
@@ -2171,11 +2175,13 @@ export default function Entry({ initialTab = null }) {
                             <span className="me-chip me-chip-green" style={{ marginRight: "10px" }}>طلباء: {r.students?.length || 0}</span>
                             <span className="me-chip me-chip-blue">کل صفحات: {totalPages} ({formatMiqdarJuzPages(totalPages)})</span>
                           </div>
-                          <div>
-                            <button className="btn-secondary" style={{ padding: "4px 10px", fontSize: "0.8rem", color: "#dc2626", border: "1px solid #dc2626", borderRadius: "4px", cursor: "pointer" }} onClick={() => mlDeleteLiteracy(r)}>
-                              حذف کریں
-                            </button>
-                          </div>
+                          {currentTabAccess.canDelete !== false && (
+                            <div>
+                              <button className="btn-secondary" style={{ padding: "4px 10px", fontSize: "0.8rem", color: "#dc2626", border: "1px solid #dc2626", borderRadius: "4px", cursor: "pointer" }} onClick={() => mlDeleteLiteracy(r)}>
+                                حذف کریں
+                              </button>
+                            </div>
+                          )}
                         </div>
                       </div>
                     );

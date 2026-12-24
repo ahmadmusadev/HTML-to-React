@@ -28,8 +28,14 @@ const mockMadrasaContext = {
   fetchHifzHalfYearRecordsFromSupabase: async () => [],
   deleteHifzHalfYearRecordFromSupabase: async () => {},
   fetchStudentParaRecordFromSupabase: async () => null,
-  saveStudentParaRecordToSupabase: async () => ({ success: true })
+  saveStudentParaRecordToSupabase: async () => ({ success: true }),
+  planName: 'standard_madrasa',
+  madrasaLoading: false
 };
+
+vi.mock('../context/AuthContext', () => ({
+  useAuth: () => ({ role: 'admin', loading: false })
+}));
 
 vi.mock('../context/MadrasaContext', () => ({
   useMadrasa: () => mockMadrasaContext
@@ -220,6 +226,34 @@ describe('StudentParaRecords Component UI Integration Tests', () => {
 
     // Auto-save ambient bar is present
     expect(screen.getByText(/تمام تبدیلیاں/)).toBeInTheDocument();
+  });
+
+  it('view-only teacher access hides save, reset, and auto-save controls and disables inputs', async () => {
+    render(<StudentParaRecords canEdit={false} />);
+
+    await screen.findByText('محمد عبد اللہ (101)');
+
+    fireEvent.change(screen.getByLabelText('نام سے طالب علم منتخب کریں'), { target: { value: 's-1' } });
+
+    await screen.findByText('نمبر شمار');
+
+    expect(screen.queryByRole('button', { name: 'محفوظ کریں' })).not.toBeInTheDocument();
+    expect(document.querySelectorAll('.para-records-actions .para-btn')).toHaveLength(1);
+    expect(screen.queryByText('خودکار سیو:')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'سابقہ پارے خودکار نشان زد کریں' })).not.toBeInTheDocument();
+
+    const midHifzCheckbox = screen.getByLabelText('طالب علم کا داخلہ درمیانِ حفظ میں ہوا ہے (سابقہ مدرسے سے منتقلی)');
+    expect(midHifzCheckbox).toBeDisabled();
+
+    const dateInputs = document.querySelectorAll('.para-table-date-input');
+    expect(dateInputs.length).toBeGreaterThan(0);
+    dateInputs.forEach((input) => expect(input).toBeDisabled());
+
+    const reportInputs = document.querySelectorAll('.para-table-report-input');
+    expect(reportInputs.length).toBeGreaterThan(0);
+    reportInputs.forEach((input) => expect(input).toHaveAttribute('readonly'));
+
+    expect(screen.getByRole('button', { name: 'پرنٹ / پی ڈی ایف' })).toBeInTheDocument();
   });
 
   it('handles manual registration search via Enter key, syncs with name dropdown, shows error for invalid roll, and clears selection', async () => {
