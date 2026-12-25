@@ -841,3 +841,36 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
   }
 }
 
+/* Logo upload instructions popup actions (keep colors stable over theme button rules) */
+#logoGuideSelectBtn {
+  background: #2563eb !important;
+  border-color: #2563eb !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+#logoGuideSelectBtn:hover,
+#logoGuideSelectBtn:focus-visible {
+  background: #1d4ed8 !important;
+  border-color: #1d4ed8 !important;
+  color: #ffffff !important;
+}
+
+#logoGuideCancelBtn {
+  background: var(--bg, #f1f5f9) !important;
+  border-color: var(--border-strong, #cbd5e1) !important;
+  color: var(--text, #0f172a) !important;
+  box-shadow: none !important;
+}
+
+#logoGuideCancelBtn:hover,
+#logoGuideCancelBtn:focus-visible {
+  border-color: #2563eb !important;
+}
+
+#logoGuideSelectBtn:focus-visible,
+#logoGuideCancelBtn:focus-visible {
+  outline: 2px solid #2563eb !important;
+  outline-offset: 2px !important;
+}
+
