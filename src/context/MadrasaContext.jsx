@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 import { supabase, isValidUUID } from '../lib/supabaseClient';
 import { DEFAULT_CLASSES, MADRASA_PLANS, getPlanDetails } from '../constants/defaults';
 import { useAuth } from './AuthContext';
@@ -17,6 +17,13 @@ import {
 
 const MadrasaContext = createContext();
 
+const LOGO_STORAGE_KEY = 'hf_madrasa_logos_v1';
+const MAX_LOGO_SIZE_BYTES = 500 * 1024;
+const LOGO_TYPE_ERROR_URDU = 'برائے مہربانی درست تصویر کی فائل منتخب کریں۔';
+const LOGO_SIZE_ERROR_URDU = 'لوگو فائل 500KB سے بڑی ہے۔ برائے مہربانی 500KB یا اس سے کم سائز کی تصویر منتخب کریں۔';
+const LOGO_READ_ERROR_URDU = 'لوگو فائل پڑھنے میں مسئلہ پیش آیا۔ دوبارہ کوشش کریں۔';
+const LOGO_SAVE_ERROR_URDU = 'لوگو محفوظ نہیں ہو سکا — براؤزر اسٹوریج بھر چکا ہے یا دستیاب نہیں ہے۔';
+
 export function MadrasaProvider({ children }) {
   const { profile, user, role, loading: authLoading } = useAuth();
 
@@ -27,12 +34,14 @@ export function MadrasaProvider({ children }) {
 
   const [logos, setLogos] = useState(() => {
     try {
-      const stored = localStorage.getItem('hf_madrasa_logos_v1');
+      const stored = localStorage.getItem(LOGO_STORAGE_KEY);
       return stored ? JSON.parse(stored) : {};
     } catch (e) {
       return {};
     }
   });
+  const logosRef = useRef(logos);
+  logosRef.current = logos;
 
   const [pendingSyncCount, setPendingSyncCount] = useState(() => getQueue().length);
   const [activeStudentsCount, setActiveStudentsCount] = useState(0);
@@ -278,52 +287,54 @@ export function MadrasaProvider({ children }) {
     }
   };
 
-  // Save logos to local storage
-  useEffect(() => {
-    try {
-      localStorage.setItem('hf_madrasa_logos_v1', JSON.stringify(logos));
-    } catch (e) {}
-  }, [logos]);
-
   const activeLogo = activeMadrasaId ? (logos[activeMadrasaId] || null) : null;
 
   const uploadLogo = (file, madrasaId = activeMadrasaId) => {
     return new Promise((resolve, reject) => {
       if (!file) {
-        reject(new Error('No file provided'));
+        reject(new Error('لوگو فائل منتخب نہیں کی گئی۔'));
         return;
       }
-      if (!file.type.startsWith('image/')) {
-        reject(new Error('Please select a valid image file'));
+      if (!file.type || !file.type.startsWith('image/')) {
+        reject(new Error(LOGO_TYPE_ERROR_URDU));
+        return;
+      }
+      if (file.size > MAX_LOGO_SIZE_BYTES) {
+        reject(new Error(LOGO_SIZE_ERROR_URDU));
         return;
       }
 
       const reader = new FileReader();
       reader.onload = (e) => {
         const base64Url = e.target.result;
-        setLogos(prev => {
-          const next = { ...prev, [madrasaId || 'default']: base64Url };
-          try {
-            localStorage.setItem('hf_madrasa_logos_v1', JSON.stringify(next));
-          } catch (err) {}
-          return next;
-        });
+        const next = { ...logosRef.current, [madrasaId || 'default']: base64Url };
+        try {
+          localStorage.setItem(LOGO_STORAGE_KEY, JSON.stringify(next));
+        } catch {
+          reject(new Error(LOGO_SAVE_ERROR_URDU));
+          return;
+        }
+        logosRef.current = next;
+        setLogos(next);
         resolve(base64Url);
       };
-      reader.onerror = (err) => reject(err);
+      reader.onerror = () => {
+        reject(new Error(LOGO_READ_ERROR_URDU));
+      };
       reader.readAsDataURL(file);
     });
   };
 
   const removeLogo = (madrasaId = activeMadrasaId) => {
-    setLogos(prev => {
-      const next = { ...prev };
-      delete next[madrasaId || 'default'];
-      try {
-        localStorage.setItem('hf_madrasa_logos_v1', JSON.stringify(next));
-      } catch (err) {}
-      return next;
-    });
+    const next = { ...logosRef.current };
+    delete next[madrasaId || 'default'];
+    try {
+      localStorage.setItem(LOGO_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      throw new Error(LOGO_SAVE_ERROR_URDU);
+    }
+    logosRef.current = next;
+    setLogos(next);
   };
 
   const madrasas = activeMadrasa ? [activeMadrasa] : [];

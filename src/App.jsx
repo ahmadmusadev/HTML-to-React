@@ -1,4 +1,5 @@
 import { BrowserRouter as Router, Routes, Route, NavLink, useLocation, Navigate } from 'react-router-dom';
+import { createPortal } from 'react-dom';
 import { useState, useEffect, useRef } from 'react';
 import { MadrasaProvider, useMadrasa } from './context/MadrasaContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -28,6 +29,10 @@ import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import ProfileModal from './components/ProfileModal';
 
+const MAX_LOGO_SIZE_BYTES = 500 * 1024;
+const LOGO_SIZE_ERROR_URDU = 'لوگو فائل 500KB سے بڑی ہے۔ برائے مہربانی 500KB یا اس سے کم سائز کی تصویر منتخب کریں۔';
+const LOGO_TYPE_ERROR_URDU = 'برائے مہربانی درست تصویر کی فائل منتخب کریں۔';
+
 export function MainHeader({
   theme,
   toggleTheme,
@@ -48,6 +53,7 @@ export function MainHeader({
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [profileModalSection, setProfileModalSection] = useState('password');
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [logoGuideAction, setLogoGuideAction] = useState(null);
   const settingsDropdownRef = useRef(null);
   const logoUploadInputRef = useRef(null);
   const logoUpdateInputRef = useRef(null);
@@ -79,13 +85,51 @@ export function MainHeader({
     };
   }, [isSettingsOpen]);
 
+  useEffect(() => {
+    if (!logoGuideAction) return undefined;
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setLogoGuideAction(null);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [logoGuideAction]);
+
+  const openLogoGuide = (action) => {
+    setIsSettingsOpen(false);
+    setLogoGuideAction(action);
+  };
+
+  const closeLogoGuide = () => {
+    setLogoGuideAction(null);
+  };
+
+  const handleLogoGuideSelect = () => {
+    const action = logoGuideAction;
+    setLogoGuideAction(null);
+    if (action === 'update') {
+      logoUpdateInputRef.current?.click();
+    } else {
+      logoUploadInputRef.current?.click();
+    }
+  };
+
   const handleLogoUpload = async (e) => {
     const file = e.target.files?.[0];
     if (file) {
-      try {
-        await uploadLogo(file);
-      } catch (err) {
-        alert(err.message || 'لوگو آپ لوڈ کرنے میں مسئلہ پیش آیا');
+      if (!file.type || !file.type.startsWith('image/')) {
+        alert(LOGO_TYPE_ERROR_URDU);
+      } else if (file.size > MAX_LOGO_SIZE_BYTES) {
+        alert(LOGO_SIZE_ERROR_URDU);
+      } else {
+        try {
+          await uploadLogo(file);
+        } catch (err) {
+          alert(err?.message || 'لوگو اپ لوڈ کرنے میں مسئلہ پیش آیا۔ دوبارہ کوشش کریں۔');
+        }
       }
     }
     // Clear input value so same file can be chosen again if needed
@@ -269,7 +313,7 @@ export function MainHeader({
 
                 {/* Settings Dropdown Menu */}
                 {isSettingsOpen && (
-                  <div className="settings-dropdown-menu" role="menu" aria-orientation="vertical" style={{ position: 'absolute', zIndex: 99999 }}>
+                  <div className="settings-dropdown-menu" role="menu" aria-orientation="vertical" style={{ position: 'absolute', zIndex: 99999, maxHeight: 'calc(100vh - 200px)', overflowY: 'auto', overscrollBehavior: 'contain' }}>
                     <div className="settings-dropdown-header">
                       <div className="settings-user-preview">
                         <div className="settings-mini-avatar">
@@ -362,10 +406,7 @@ export function MainHeader({
                             className="settings-dropdown-item"
                             id="menuItemUploadLogo"
                             role="menuitem"
-                            onClick={() => {
-                              setIsSettingsOpen(false);
-                              logoUploadInputRef.current?.click();
-                            }}
+                            onClick={() => openLogoGuide('upload')}
                           >
                             <span className="settings-item-icon">
                               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -383,10 +424,7 @@ export function MainHeader({
                             className="settings-dropdown-item"
                             id="menuItemUpdateLogo"
                             role="menuitem"
-                            onClick={() => {
-                              setIsSettingsOpen(false);
-                              logoUpdateInputRef.current?.click();
-                            }}
+                            onClick={() => openLogoGuide('update')}
                           >
                             <span className="settings-item-icon">
                               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -407,7 +445,11 @@ export function MainHeader({
                               role="menuitem"
                               onClick={() => {
                                 setIsSettingsOpen(false);
-                                removeLogo();
+                                try {
+                                  removeLogo();
+                                } catch (err) {
+                                  alert(err?.message || 'لوگو حذف کرنے میں مسئلہ پیش آیا۔ دوبارہ کوشش کریں۔');
+                                }
                               }}
                             >
                               <span className="settings-item-icon">
@@ -483,6 +525,140 @@ export function MainHeader({
             initialSection={profileModalSection}
             planSummary={planSummaryPayload}
           />
+        )}
+
+        {logoGuideAction && typeof document !== 'undefined' && createPortal(
+          <div
+            className="logo-guide-overlay"
+            dir="rtl"
+            onMouseDown={(e) => {
+              if (e.target === e.currentTarget) {
+                closeLogoGuide();
+              }
+            }}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 100000,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '16px',
+              boxSizing: 'border-box',
+              background: 'rgba(2, 6, 23, 0.58)'
+            }}
+          >
+            <div
+              className="logo-guide-card"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="logoGuideTitle"
+              style={{
+                width: '100%',
+                maxWidth: '430px',
+                maxHeight: 'calc(100vh - 32px)',
+                overflowY: 'auto',
+                background: 'var(--card, #ffffff)',
+                color: 'var(--text, #0f172a)',
+                border: '1px solid var(--border, #e2e8f0)',
+                borderRadius: '16px',
+                boxShadow: 'var(--shadow-lg, 0 22px 55px rgba(0, 0, 0, 0.28))',
+                padding: '22px 22px 18px',
+                boxSizing: 'border-box',
+                direction: 'rtl',
+                textAlign: 'right'
+              }}
+            >
+              <div
+                id="logoGuideTitle"
+                role="heading"
+                aria-level="2"
+                style={{
+                  margin: '0 0 14px',
+                  fontSize: '1.15rem',
+                  fontWeight: 800,
+                  lineHeight: 1.6,
+                  color: 'var(--text, #0f172a)',
+                  background: 'transparent',
+                  textAlign: 'right'
+                }}
+              >
+                لوگو اپ لوڈ کرنے کی ہدایات
+              </div>
+
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '8px',
+                  marginBottom: '18px',
+                  fontSize: '0.92rem',
+                  fontWeight: 500,
+                  lineHeight: 1.8,
+                  color: 'var(--text, #0f172a)'
+                }}
+              >
+                <p style={{ margin: 0 }}>مربع شکل (1:1)</p>
+                <p style={{ margin: 0 }}>تقریباً 500×500 پکسل</p>
+                <p style={{ margin: 0 }}>PNG، شفاف پس منظر کے ساتھ</p>
+                <p style={{ margin: 0 }}>سائز 500KB سے کم۔</p>
+              </div>
+
+              <div
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  gap: '10px',
+                  justifyContent: 'flex-start'
+                }}
+              >
+                <button
+                  type="button"
+                  id="logoGuideSelectBtn"
+                  className="logo-guide-select-btn"
+                  onClick={handleLogoGuideSelect}
+                  autoFocus
+                  style={{
+                    flex: '1 1 160px',
+                    minHeight: '42px',
+                    padding: '10px 20px',
+                    borderRadius: '10px',
+                    border: '1px solid #2563eb',
+                    background: '#2563eb',
+                    color: '#ffffff',
+                    fontFamily: 'inherit',
+                    fontSize: '0.92rem',
+                    fontWeight: 700,
+                    cursor: 'pointer'
+                  }}
+                >
+                  تصویر منتخب کریں
+                </button>
+                <button
+                  type="button"
+                  id="logoGuideCancelBtn"
+                  className="logo-guide-cancel-btn"
+                  onClick={closeLogoGuide}
+                  style={{
+                    flex: '1 1 120px',
+                    minHeight: '42px',
+                    padding: '10px 20px',
+                    borderRadius: '10px',
+                    border: '1px solid var(--border-strong, #cbd5e1)',
+                    background: 'var(--bg, #f1f5f9)',
+                    color: 'var(--text, #0f172a)',
+                    fontFamily: 'inherit',
+                    fontSize: '0.92rem',
+                    fontWeight: 700,
+                    cursor: 'pointer'
+                  }}
+                >
+                  منسوخ کریں
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
         )}
 
       </div>

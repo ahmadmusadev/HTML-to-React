@@ -104,7 +104,7 @@ describe('AdmissionFormPrint - A4 Portrait Standard & Lifecycle', () => {
     const selectEl = document.querySelector('.adm-student-select');
     fireEvent.change(selectEl, { target: { value: '101' } });
     await waitFor(() => {
-      expect(document.querySelectorAll('#printableAdmissionFormArea table tbody tr').length).toBe(18);
+      expect(document.querySelectorAll('#printableAdmissionFormArea table tbody tr').length).toBe(14);
     });
 
     expect(document.body.classList.contains('printing-admission-form')).toBe(false);
@@ -125,13 +125,23 @@ describe('AdmissionFormPrint - A4 Portrait Standard & Lifecycle', () => {
 
     const portalSheet = document.querySelector('#print-portal-root .admission-print-portal-sheet');
     expect(portalSheet).not.toBeNull();
-    expect(portalSheet.querySelectorAll('.a4-table tbody tr').length).toBe(18);
+    expect(portalSheet.querySelectorAll('.a4-table tbody tr').length).toBe(14);
     expect(portalSheet.textContent).toContain('داخلہ فارم');
     expect(portalSheet.textContent).toContain('شناختی کارڈ نمبر');
-    expect(portalSheet.textContent).toContain('والد کی معلومات');
-    expect(portalSheet.textContent).toContain('والدہ کی معلومات');
+    expect(portalSheet.textContent).toContain('والدین کی معلومات');
+    expect([...portalSheet.querySelectorAll('.a4-parents-table .a4-col-head')].map((el) => el.textContent)).toEqual(['والد', 'والدہ']);
     expect(portalSheet.textContent).toContain('دستخط سرپرست');
-    expect(portalSheet.textContent).toContain('دستخط ادارہ');
+    expect(portalSheet.textContent).not.toContain('دستخط ادارہ');
+    expect(portalSheet.textContent).toContain('سابقہ ادارہ');
+    expect(portalSheet.textContent).toContain('سابقہ تعلیم و دورانیہ');
+    expect(portalSheet.textContent).toContain('چھوڑنے کی وجہ');
+    expect(portalSheet.textContent).toContain('جامعہ دارالعلوم حقانیہ');
+    expect(portalSheet.textContent).toContain('ناظرہ مکمل');
+    expect(portalSheet.textContent).toContain('رہائش منتقلی');
+
+    const officeLabels = [...portalSheet.querySelectorAll('.a4-office-label')].map((el) => el.textContent);
+    expect(officeLabels).toContain('فیصلہ (منظور / نامنظور)');
+    expect(officeLabels).not.toContain('سابقہ ادارہ و تعلیم');
 
     // Pass 1 cleanup via afterprint
     await act(async () => {
@@ -191,6 +201,63 @@ describe('AdmissionFormPrint - A4 Portrait Standard & Lifecycle', () => {
     });
     view.unmount();
   }, 20000);
+
+  it('always renders previous-education rows empty on blank print form and fixes office decision label', async () => {
+    const view = render(<Admissions />);
+    fireEvent.click(screen.getByRole('button', { name: 'پرنٹیبل داخلہ فارم' }));
+    await screen.findByRole('button', { name: 'فارم پرنٹ کریں' });
+    fireEvent.click(screen.getByRole('button', { name: 'فارم پرنٹ کریں' }));
+    await act(async () => {
+      await new Promise((r) => requestAnimationFrame(r));
+    });
+
+    const portalSheet = document.querySelector('#print-portal-root .admission-print-portal-sheet');
+    expect(portalSheet).not.toBeNull();
+    expect(portalSheet.querySelectorAll('.a4-table tbody tr').length).toBe(14);
+
+    const studentRows = [...portalSheet.querySelectorAll('.a4-table')[0].querySelectorAll('tbody tr')];
+    const prevRow = studentRows.find((tr) => tr.querySelector('td')?.textContent === 'سابقہ ادارہ');
+    expect(prevRow).toBeDefined();
+    expect([...prevRow.querySelectorAll('td')].map((td) => td.textContent)).toEqual([
+      'سابقہ ادارہ',
+      '',
+      'سابقہ تعلیم و دورانیہ',
+      ''
+    ]);
+
+    const leavingRow = studentRows.find((tr) => tr.querySelector('td')?.textContent === 'چھوڑنے کی وجہ');
+    expect(leavingRow).toBeDefined();
+    expect([...leavingRow.querySelectorAll('td')].map((td) => td.textContent)).toEqual([
+      'چھوڑنے کی وجہ',
+      ''
+    ]);
+
+    const officeLabels = [...portalSheet.querySelectorAll('.a4-office-label')].map((el) => el.textContent);
+    expect(officeLabels).toContain('فیصلہ (منظور / نامنظور)');
+    expect(officeLabels).not.toContain('سابقہ ادارہ و تعلیم');
+    expect(portalSheet.textContent).not.toContain('—');
+
+    await act(async () => {
+      window.dispatchEvent(new Event('afterprint'));
+    });
+    view.unmount();
+  }, 20000);
+
+  it('static CSS guard: admission print sheet fills one A4 page with flex-distributed tables, declaration, and office-use rows', () => {
+    const admCss = fs.readFileSync(path.resolve(__dirname, './Admissions.css'), 'utf8');
+    const printStart = admCss.indexOf('/* Admission form print overrides (A4 portrait single page) */');
+    const printEnd = admCss.indexOf('/* Admission form print rules are scoped under body.printing-admission-form in AdmissionFormPrint.css */');
+    expect(printStart).toBeGreaterThan(-1);
+    expect(printEnd).toBeGreaterThan(printStart);
+    const printBlock = admCss.slice(printStart, printEnd);
+
+    expect(printBlock).toMatch(/\.admission-print-portal-sheet\.print-a4-sheet \{\s*display: flex !important;[\s\S]*?height: 272\.8mm !important;[\s\S]*?overflow: hidden !important;/);
+    expect(printBlock).toMatch(/\.a4-table-container \{\s*display: flex !important;[\s\S]*?flex: 1 1 auto !important;/);
+    expect(printBlock).toMatch(/\.a4-table-container \.a4-table \{\s*flex: 1 1 auto !important;[\s\S]*?height: 100% !important;/);
+    expect(printBlock).toMatch(/\.a4-declaration \{\s*display: flex !important;[\s\S]*?flex: 1 1 auto !important;/);
+    expect(printBlock).toMatch(/\.a4-office-box \{\s*display: flex !important;[\s\S]*?flex: 1 1 auto !important;/);
+    expect(printBlock).toMatch(/\.a4-office-grid \{\s*display: grid !important;[\s\S]*?grid-auto-rows: 1fr !important;/);
+  });
 
   it('static CSS/JSX guard: AdmissionFormPrint.css has >=10pt fonts, plain white backgrounds, no gradients, no @page, and a4-print.css resets body::before/after', () => {
     const a4Css = fs.readFileSync(path.resolve(__dirname, '../styles/a4-print.css'), 'utf8');
