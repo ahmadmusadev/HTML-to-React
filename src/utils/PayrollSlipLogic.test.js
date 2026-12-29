@@ -88,6 +88,25 @@ describe('PayrollSlipLogic Pure Utility', () => {
       expect(slip.is_paid).toBe(false);
     });
 
+    it('resolves Urdu month label for a DATE month value (YYYY-MM-01)', () => {
+      const row = {
+        id: 'item-month',
+        staff_id: 'staff-1',
+        base_salary: 30000,
+        working_days_in_month: 30,
+        payable_working_days: 30,
+        net_salary: 30000,
+        payment_status: 'unpaid'
+      };
+      const staff = { id: 'staff-1', name: 'محمد احمد', staff_code: '1' };
+      const dateRun = { id: 'run-2', month: '2026-11-01', status: 'finalized' };
+      const slip = buildSlipData(row, staff, dateRun, madrasaName);
+      expect(slip.month_label).toBe('نومبر 2026');
+
+      const isoRun = { id: 'run-3', month: '2026-11', status: 'finalized' };
+      expect(buildSlipData(row, staff, isoRun, madrasaName).month_label).toBe('نومبر 2026');
+    });
+
     // (b) Absence only
     it('(b) builds slip data for teacher with absence only', () => {
       const row = {
@@ -530,6 +549,15 @@ describe('PayrollSlipLogic Pure Utility', () => {
       const report = buildReportData(rowsWithClamped, staffListWithClamped, runFixture);
       expect(report.consistent).toBe(true);
       expect(report.inconsistent_staff_names).toEqual([]);
+    });
+
+    it('builds Urdu month label for monthly report when run.month is a DATE value', () => {
+      const dateRun = { id: 'run-1', month: '2026-11-01', status: 'finalized' };
+      const report = buildReportData(rowsFixture, staffListFixture, dateRun);
+      expect(report.month_label).toBe('نومبر 2026');
+
+      const isoRun = { id: 'run-1', month: '2026-11', status: 'finalized' };
+      expect(buildReportData(rowsFixture, staffListFixture, isoRun).month_label).toBe('نومبر 2026');
     });
   });
 

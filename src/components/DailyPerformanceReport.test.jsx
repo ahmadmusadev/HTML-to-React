@@ -218,7 +218,10 @@ describe('DailyPerformanceReport (میعادی تعلیمی رپورٹ)', () => 
       const printBtn = screen.getByText('پرنٹ نکالیں (A4)');
       fireEvent.click(printBtn);
 
-      expect(printSpy).toHaveBeenCalledTimes(1);
+      await waitFor(() => {
+        expect(printSpy).toHaveBeenCalledTimes(1);
+      });
+      expect(document.body.classList.contains('printing-daily-report')).toBe(true);
       printSpy.mockRestore();
     });
   });

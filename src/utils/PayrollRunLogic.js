@@ -29,15 +29,29 @@ export function runDateToIsoMonth(runDate) {
 
 /**
  * Returns Urdu month and year label, e.g. 'نومبر 2026'.
+ * Accepts both 'YYYY-MM' and 'YYYY-MM-DD' (payroll_runs.month is a DATE column).
  *
- * @param {string} month 'YYYY-MM'
+ * @param {string} month 'YYYY-MM' or 'YYYY-MM-DD'
  * @returns {string}
  */
 export function monthLabelUrdu(month) {
-  if (typeof month !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+  if (typeof month !== 'string') {
     return '';
   }
-  const [yearStr, monthStr] = month.split('-');
+  const match = month.match(/^(\d{4})-(0[1-9]|1[0-2])(?:-(\d{2}))?$/);
+  if (!match) {
+    return '';
+  }
+  const [, yearStr, monthStr, dayStr] = match;
+  if (dayStr !== undefined) {
+    const year = parseInt(yearStr, 10);
+    const monthIdxForDays = parseInt(monthStr, 10);
+    const day = parseInt(dayStr, 10);
+    const daysInMonth = new Date(Date.UTC(year, monthIdxForDays, 0)).getUTCDate();
+    if (day < 1 || day > daysInMonth) {
+      return '';
+    }
+  }
   const monthIdx = parseInt(monthStr, 10);
   const name = MONTH_NAMES_URDU[monthIdx] || '';
   return `${name} ${yearStr}`.trim();

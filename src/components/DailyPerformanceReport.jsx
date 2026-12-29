@@ -2,7 +2,11 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useMadrasa } from '../context/MadrasaContext';
 import { DEFAULT_CLASSES } from '../constants/defaults';
 import * as XLSX from 'xlsx';
+import PrintPortal from './PrintPortal';
+import useA4PrintPortal from '../utils/useA4PrintPortal';
+import '../styles/a4-print.css';
 import './DailyPerformanceReport.css';
+import './DailyPerformanceReportPrint.css';
 
 const URDU_MONTHS = [
   'جنوری', 'فروری', 'مارچ', 'اپریل', 'مئی', 'جون',
@@ -12,6 +16,14 @@ const URDU_MONTHS = [
 const URDU_DAYS = [
   'اتوار', 'پیر', 'منگل', 'بدھ', 'جمعرات', 'جمعہ', 'ہفتہ'
 ];
+
+const PRINT_TAIL_ROW_COUNT = 3;
+
+const splitPrintTail = (rows) => {
+  const list = Array.isArray(rows) ? rows : [];
+  const cut = Math.max(0, list.length - PRINT_TAIL_ROW_COUNT);
+  return { head: list.slice(0, cut), tail: list.slice(cut) };
+};
 
 export const formatDateUrdu = (dateStr) => {
   if (!dateStr) return '—';
@@ -163,6 +175,13 @@ export default function DailyPerformanceReport() {
   // Loaded records
   const [dailyRecords, setDailyRecords] = useState([]);
   const [loading, setLoading] = useState(false);
+
+  // Dedicated A4 portrait print lifecycle
+  const {
+    isPrinting,
+    startPrint,
+    stopPrint
+  } = useA4PrintPortal('printing-daily-report', 'portrait');
 
   // 1. Load classes
   useEffect(() => {
@@ -465,9 +484,10 @@ export default function DailyPerformanceReport() {
     };
   }, [selectedStudentId, dailyRecords, distinctDates]);
 
-  // Print Handling (A4, Black & White)
+  // Print Handling (A4 Portrait, Black & White via PrintPortal)
   const handlePrint = () => {
-    window.print();
+    if (loading || distinctDates.length === 0) return;
+    startPrint();
   };
 
   // Excel Export Handler (Strict RTL Workbook)
@@ -591,6 +611,101 @@ export default function DailyPerformanceReport() {
       XLSX.writeFile(wb, `Student_Academic_Report_${s?.name || 'Student'}_${startDate}_to_${endDate}.xlsx`);
     }
   };
+
+  const renderPrintSignatures = () => (
+    <div className="daily-report-print-signatures print-a4-signatures">
+      <div className="daily-report-print-sig-box">
+        <div className="daily-report-print-sig-line" />
+        <div className="daily-report-print-sig-title">دستخط استادِ محترم</div>
+        <div className="daily-report-print-sig-sub">
+          {currentClassObj?.teacher ? `محترم ${currentClassObj.teacher}` : 'نام و دستخط'}
+        </div>
+      </div>
+      <div className="daily-report-print-sig-box">
+        <div className="daily-report-print-sig-line" />
+        <div className="daily-report-print-sig-title">دستخط ناظم تعلیمات / مہتمم</div>
+        <div className="daily-report-print-sig-sub">جامعہ / ادارہ ہذا</div>
+      </div>
+      {reportMode === 'student_individual' && (
+        <div className="daily-report-print-sig-box">
+          <div className="daily-report-print-sig-line" />
+          <div className="daily-report-print-sig-title">دستخط سرپرست / والدین</div>
+          <div className="daily-report-print-sig-sub">برائے اطلاع و ملاحظہ</div>
+        </div>
+      )}
+    </div>
+  );
+
+  const renderClassPrintRow = (item, idx) => {
+    const s = item.student;
+    const studentName = s.name || s.admName || 'طالب علم';
+    const fatherName = s.father_name || s.admFatherName || '';
+    const rollNo = s.roll_number || s.admRegNo || '';
+    return (
+      <tr key={s.id || idx}>
+        <td className="daily-report-print-center print-a4-num">{idx + 1}</td>
+        <td>
+          <div className="daily-report-print-name">
+            {studentName} {fatherName ? `ولد ${fatherName}` : ''}
+          </div>
+          {rollNo && (
+            <div className="daily-report-print-sub print-a4-num">رول نمبر: {rollNo}</div>
+          )}
+        </td>
+        <td className="daily-report-print-center print-a4-num">{item.workingDays}</td>
+        <td>
+          <div>سنایا: <span className="print-a4-num">{item.sabaqPresent} دن ({item.sabaqPct}%)</span></div>
+          {item.sabaqMissed > 0 && (
+            <div className="daily-report-print-missed">ناغہ: <span className="print-a4-num">{item.sabaqMissed} دن</span></div>
+          )}
+        </td>
+        <td>
+          <div>سنائی: <span className="print-a4-num">{item.sabqiPresent} دن ({item.sabqiPct}%)</span></div>
+          {item.sabqiMissed > 0 && (
+            <div className="daily-report-print-missed">ناغہ: <span className="print-a4-num">{item.sabqiMissed} دن</span></div>
+          )}
+        </td>
+        <td>
+          <div className="daily-report-print-strong">{formatTotalManzilJuz(item.totalManzilJuz)}</div>
+          <div className="daily-report-print-sub">
+            سنائی: <span className="print-a4-num">{item.manzilPresent}</span> دن / ناغہ: <span className="print-a4-num">{item.manzilMissed}</span> دن
+          </div>
+        </td>
+        <td>
+          <span className="print-a4-num">{item.mutalaahPresent} دن ({item.mutalaahPct}%)</span>
+        </td>
+        <td>{item.mostCommonKaifiyat}</td>
+        <td className="daily-report-print-center">{item.grade}</td>
+      </tr>
+    );
+  };
+
+  const renderDiaryPrintRow = (item, idx) => (
+    <tr key={item.date || idx}>
+      <td className="daily-report-print-center print-a4-num">{idx + 1}</td>
+      <td>{formatDateUrdu(item.date)}</td>
+      <td className="daily-report-print-center">{item.sabaq ? 'سنایا' : 'ناغہ'}</td>
+      <td className="daily-report-print-center">{item.sabqi ? 'سنائی' : 'ناغہ'}</td>
+      <td>
+        {item.manzil ? (
+          <span>
+            سنائی{' '}
+            {item.manzil_para ? `پارہ ${item.manzil_para}` : ''}
+            {item.manzil_para && item.manzil_amount ? ' ' : ''}
+            {item.manzil_amount ? `(${item.manzil_amount})` : ''}
+          </span>
+        ) : (
+          'ناغہ'
+        )}
+      </td>
+      <td>{item.sami_name || '—'}</td>
+      <td>{item.kaifiyat_text || '—'}</td>
+      <td className="daily-report-print-center">{item.mutalaah ? 'کیا' : 'نہیں'}</td>
+    </tr>
+  );
+
+  const printClassParts = splitPrintTail(classSummaryStats);
+  const printDiaryParts = splitPrintTail(studentTimelineData.list);
 
   return (
     <div className="daily-report-wrapper" dir="rtl">
@@ -1009,6 +1124,187 @@ export default function DailyPerformanceReport() {
             )}
           </div>
         </div>
+      )}
+
+      {/* 5. Print Toast and Dedicated A4 Portrait PrintPortal Sheet */}
+      {isPrinting && (
+        <div className="daily-report-print-toast" aria-live="polite">
+          <span>پرنٹ تیار ہو رہا ہے...</span>
+          <button
+            type="button"
+            className="daily-report-toast-btn"
+            onClick={stopPrint}
+          >
+            بند کریں
+          </button>
+        </div>
+      )}
+
+      {isPrinting && !loading && distinctDates.length > 0 && (
+        <PrintPortal>
+          <div className="print-a4-sheet print-a4-sheet--portrait daily-report-print-sheet" dir="rtl">
+            <div className="daily-report-print-head">
+              <div className="print-a4-title">{activeMadrasa?.name || 'جامعہ / مدرسہ'}</div>
+              <div className="print-a4-heading">
+                {reportMode === 'class_summary'
+                  ? 'مجموعی میعادی تعلیمی رپورٹ'
+                  : 'انفرادی تعلیمی کارکردگی روزنامچہ'}
+              </div>
+              <div className="daily-report-print-meta print-a4-meta">
+                <span><strong>کلاس:</strong> {currentClassObj?.name || currentClassObj?.class_name || '—'}</span>
+                <span><strong>استادِ محترم:</strong> {currentClassObj?.teacher || currentClassObj?.teacher_name || '—'}</span>
+                {reportMode === 'student_individual' && currentStudentObj && (
+                  <span>
+                    <strong>طالب علم:</strong> {currentStudentObj.name || currentStudentObj.admName}{' '}
+                    {currentStudentObj.father_name || currentStudentObj.admFatherName ? `ولد ${currentStudentObj.father_name || currentStudentObj.admFatherName}` : ''}{' '}
+                    (رول: <span className="print-a4-num">{currentStudentObj.roll_number || currentStudentObj.admRegNo || '—'}</span>)
+                  </span>
+                )}
+                <span>
+                  <strong>مدت:</strong> <span className="print-a4-num">{startDate}</span> تا <span className="print-a4-num">{endDate}</span>
+                  {' '}(<span className="print-a4-num">{distinctDates.length}</span> دن)
+                </span>
+              </div>
+            </div>
+
+            {reportMode === 'class_summary' ? (
+              <table className="print-a4-table print-a4-table--dense daily-report-print-table" dir="rtl">
+                <colgroup>
+                  <col style={{ width: '5%' }} />
+                  <col style={{ width: '15%' }} />
+                  <col style={{ width: '5%' }} />
+                  <col style={{ width: '15%' }} />
+                  <col style={{ width: '15%' }} />
+                  <col style={{ width: '16%' }} />
+                  <col style={{ width: '9%' }} />
+                  <col style={{ width: '11%' }} />
+                  <col style={{ width: '9%' }} />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th>نمبر شمار</th>
+                    <th>نام مع ولدیت</th>
+                    <th>کل دن</th>
+                    <th>سبق کارکردگی</th>
+                    <th>سبقی کارکردگی</th>
+                    <th>منزل خلاصہ و کل پارے</th>
+                    <th>مطالعہ</th>
+                    <th>عمومی کیفیت</th>
+                    <th>درجہ بندی</th>
+                  </tr>
+                </thead>
+                {printClassParts.head.length > 0 && (
+                  <tbody>
+                    {printClassParts.head.map(renderClassPrintRow)}
+                  </tbody>
+                )}
+                <tbody className="daily-report-print-tail">
+                  {printClassParts.tail.map((item, i) =>
+                    renderClassPrintRow(item, printClassParts.head.length + i)
+                  )}
+                  <tr className="daily-report-print-sig-row">
+                    <td colSpan={9} className="daily-report-print-sig-cell">
+                      {renderPrintSignatures()}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            ) : (
+              <>
+                {studentTimelineData.summary && (
+                  <div className="daily-report-print-summary">
+                    <div className="daily-report-print-summary-title">خلاصہ کارکردگی</div>
+                    <div className="daily-report-print-kpi-grid">
+                      <div className="daily-report-print-kpi">
+                        <div className="daily-report-print-kpi-label">کل تعلیمی دن</div>
+                        <div className="daily-report-print-kpi-val print-a4-num">
+                          {studentTimelineData.summary.workingDays} دن
+                        </div>
+                      </div>
+                      <div className="daily-report-print-kpi">
+                        <div className="daily-report-print-kpi-label">سبق کی شرح</div>
+                        <div className="daily-report-print-kpi-val print-a4-num">
+                          {studentTimelineData.summary.sabaqCount}/{studentTimelineData.summary.workingDays} ({studentTimelineData.summary.sabaqPct}%)
+                        </div>
+                        {studentTimelineData.summary.sabaqMissed > 0 && (
+                          <div className="daily-report-print-kpi-sub print-a4-num">
+                            {studentTimelineData.summary.sabaqMissed} ناغہ
+                          </div>
+                        )}
+                      </div>
+                      <div className="daily-report-print-kpi">
+                        <div className="daily-report-print-kpi-label">سبقی کی شرح</div>
+                        <div className="daily-report-print-kpi-val print-a4-num">
+                          {studentTimelineData.summary.sabqiCount}/{studentTimelineData.summary.workingDays}
+                        </div>
+                        {studentTimelineData.summary.sabqiMissed > 0 && (
+                          <div className="daily-report-print-kpi-sub print-a4-num">
+                            {studentTimelineData.summary.sabqiMissed} ناغہ
+                          </div>
+                        )}
+                      </div>
+                      <div className="daily-report-print-kpi">
+                        <div className="daily-report-print-kpi-label">کل دہرائے گئے پارے (منزل)</div>
+                        <div className="daily-report-print-kpi-val">
+                          {formatTotalManzilJuz(studentTimelineData.summary.totalManzilJuz)}
+                        </div>
+                        <div className="daily-report-print-kpi-sub print-a4-num">
+                          {studentTimelineData.summary.manzilCount} دن سنائی
+                        </div>
+                      </div>
+                      <div className="daily-report-print-kpi">
+                        <div className="daily-report-print-kpi-label">مطالعہ کی پابندی</div>
+                        <div className="daily-report-print-kpi-val print-a4-num">
+                          {studentTimelineData.summary.mutalaahCount}/{studentTimelineData.summary.workingDays} ({studentTimelineData.summary.mutalaahPct}%)
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <table className="print-a4-table print-a4-table--dense daily-report-print-table" dir="rtl">
+                  <colgroup>
+                    <col style={{ width: '5%' }} />
+                    <col style={{ width: '18%' }} />
+                    <col style={{ width: '8%' }} />
+                    <col style={{ width: '8%' }} />
+                    <col style={{ width: '20%' }} />
+                    <col style={{ width: '12%' }} />
+                    <col style={{ width: '19%' }} />
+                    <col style={{ width: '10%' }} />
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      <th>نمبر</th>
+                      <th>تاریخ و دن</th>
+                      <th>سبق</th>
+                      <th>سبقی</th>
+                      <th>منزل (پارہ و مقدار)</th>
+                      <th>سامع</th>
+                      <th>کیفیت</th>
+                      <th>مطالعہ</th>
+                    </tr>
+                  </thead>
+                  {printDiaryParts.head.length > 0 && (
+                    <tbody>
+                      {printDiaryParts.head.map(renderDiaryPrintRow)}
+                    </tbody>
+                  )}
+                  <tbody className="daily-report-print-tail">
+                    {printDiaryParts.tail.map((item, i) =>
+                      renderDiaryPrintRow(item, printDiaryParts.head.length + i)
+                    )}
+                    <tr className="daily-report-print-sig-row">
+                      <td colSpan={8} className="daily-report-print-sig-cell">
+                        {renderPrintSignatures()}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </>
+            )}
+          </div>
+        </PrintPortal>
       )}
     </div>
   );
