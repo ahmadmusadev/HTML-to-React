@@ -753,13 +753,8 @@
   -webkit-text-fill-color: #1e293b !important;
 }
 
-/* Scoped Print Overrides: Top-Aligned Receipt Fit */
+/* Scoped Print Overrides: Top-Aligned Receipt Fit (one A5 landscape page) */
 @media print {
-  @page {
-    size: A5 landscape;
-    margin: 3mm 8mm 0 8mm;
-  }
-
   html, body {
     width: 100% !important;
     height: auto !important;
@@ -806,8 +801,11 @@
     margin: 0 auto !important;
     margin-top: 0 !important;
     margin-bottom: 0 !important;
+    padding: 8px 14px !important;
+    gap: 4px !important;
     border: 1px solid #cbd5e1 !important;
     box-shadow: none !important;
+    overflow: visible !important;
     page-break-inside: avoid !important;
     break-inside: avoid !important;
     page-break-after: avoid !important;
@@ -816,6 +814,97 @@
     break-before: avoid !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
+  }
+
+  body.printing-fee-receipt .receipt-header-banner {
+    padding: 4px 12px !important;
+  }
+
+  body.printing-fee-receipt .receipt-org-title {
+    font-size: 1.35rem !important;
+    line-height: 1.15 !important;
+  }
+
+  body.printing-fee-receipt .receipt-section-banner {
+    padding: 3px 12px !important;
+  }
+
+  body.printing-fee-receipt .receipt-section-banner h2 {
+    font-size: 1rem !important;
+    line-height: 1.15 !important;
+  }
+
+  body.printing-fee-receipt .receipt-paper table,
+  body.printing-fee-receipt .receipt-wrap table {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  body.printing-fee-receipt .receipt-paper tr,
+  body.printing-fee-receipt .receipt-wrap tr {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  body.printing-fee-receipt .receipt-details-table col:nth-child(1),
+  body.printing-fee-receipt .receipt-details-table col:nth-child(3) {
+    width: 18% !important;
+  }
+
+  body.printing-fee-receipt .receipt-details-table col:nth-child(2),
+  body.printing-fee-receipt .receipt-details-table col:nth-child(4) {
+    width: 32% !important;
+  }
+
+  body.printing-fee-receipt .receipt-cell-label,
+  body.printing-fee-receipt .receipt-cell-value,
+  body.printing-fee-receipt .receipt-th-cell,
+  body.printing-fee-receipt .receipt-td-desc {
+    padding: 3px 8px !important;
+    font-size: 0.8rem !important;
+    line-height: 1.2 !important;
+  }
+
+  body.printing-fee-receipt .receipt-td-amount {
+    padding: 3px 8px !important;
+    font-size: 0.82rem !important;
+    line-height: 1.2 !important;
+  }
+
+  body.printing-fee-receipt .receipt-total-row td,
+  body.printing-fee-receipt .receipt-total-desc,
+  body.printing-fee-receipt .receipt-total-val {
+    padding: 3px 8px !important;
+    font-size: 0.86rem !important;
+    line-height: 1.2 !important;
+  }
+
+  body.printing-fee-receipt .receipt-breakdown-table tfoot {
+    display: table-row-group !important;
+  }
+
+  body.printing-fee-receipt .receipt-signatures-container {
+    margin-top: 2px !important;
+    padding: 0 4px !important;
+    gap: 24px !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  body.printing-fee-receipt .receipt-sig-line {
+    margin-top: 10px !important;
+    margin-bottom: 3px !important;
+  }
+
+  body.printing-fee-receipt .receipt-sig-title {
+    font-size: 0.78rem !important;
+    line-height: 1.2 !important;
+  }
+
+  body.printing-fee-receipt .receipt-footer-note {
+    margin-top: 0 !important;
+    font-size: 0.75rem !important;
+    line-height: 1.2 !important;
   }
 }
 
