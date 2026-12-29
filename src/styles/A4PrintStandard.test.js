@@ -263,6 +263,7 @@ describe('A4PrintStandard - Batch 1 Migrated Prints Guard Tests', () => {
       { name: 'SubjectAnalysisModal.css', content: subjectCss },
       { name: 'StudentParaRecords.css', content: paraCss },
       { name: 'PayrollPrint.css', content: fs.readFileSync(path.resolve(__dirname, '../pages/PayrollPrint.css'), 'utf8') },
+      { name: 'DailyPerformanceReportPrint.css', content: fs.readFileSync(path.resolve(__dirname, '../components/DailyPerformanceReportPrint.css'), 'utf8') },
       { name: 'a4-print.css', content: a4PrintCss }
     ];
 
@@ -276,6 +277,47 @@ describe('A4PrintStandard - Batch 1 Migrated Prints Guard Tests', () => {
         ).toBe(true);
       }
     }
+  });
+
+  it('asserts DailyPerformanceReportPrint.css follows the A4 print standard', () => {
+    const dailyReportPrintCss = fs.readFileSync(
+      path.resolve(__dirname, '../components/DailyPerformanceReportPrint.css'),
+      'utf8'
+    );
+    const dailyReportJsx = fs.readFileSync(
+      path.resolve(__dirname, '../components/DailyPerformanceReport.jsx'),
+      'utf8'
+    );
+    const printBlockMatch = dailyReportPrintCss.match(/@media\s+print\s*\{([\s\S]*)\}/);
+    expect(printBlockMatch).not.toBeNull();
+    const printBlock = printBlockMatch[1];
+
+    expect(dailyReportPrintCss).not.toContain('@page');
+    expect(dailyReportPrintCss).not.toMatch(/print-color-adjust/i);
+    expect(dailyReportPrintCss).not.toContain('ellipsis');
+
+    const fontSizes = printBlock.matchAll(/font-size\s*:\s*([\d.]+)pt/gi);
+    for (const m of fontSizes) {
+      expect(parseFloat(m[1]), `Daily report print font-size ${m[1]}pt must be >= 10pt`).toBeGreaterThanOrEqual(10);
+    }
+
+    const bgMatches = printBlock.matchAll(/(?:background|background-color)\s*:\s*([^;!]+)/gi);
+    for (const m of bgMatches) {
+      const val = m[1].trim().toLowerCase();
+      const allowed =
+        val.includes('#ffffff') ||
+        val.includes('#fff') ||
+        val.includes('white') ||
+        val.includes('transparent') ||
+        val.includes('none');
+      expect(allowed, `Background "${val}" must be white/transparent/none in print styles`).toBe(true);
+    }
+
+    expect(printBlock).not.toMatch(/\.daily-report-print-sheet[^{]*\{[^}]*margin:\s*0/i);
+    expect(dailyReportJsx).toContain("useA4PrintPortal('printing-daily-report', 'portrait')");
+    expect(dailyReportJsx).toContain('<PrintPortal>');
+    expect(dailyReportJsx).toContain('print-a4-sheet print-a4-sheet--portrait daily-report-print-sheet');
+    expect(dailyReportJsx).not.toMatch(/handlePrint\s*=\s*\(\)\s*=>\s*\{\s*window\.print\(\)/);
   });
 
   it('asserts StudentParaRecords splits into two 15-para sections with one forced page break between them and no inputs in PrintPortal', () => {
@@ -384,6 +426,12 @@ describe('A4PrintStandard - Urdu-Only Static Labels Guard (Rule 13 - Source Scan
       {
         name: 'StudentParaRecords.jsx (<PrintPortal>)',
         file: '../components/StudentParaRecords.jsx',
+        startMarker: '<PrintPortal>',
+        endMarker: '</PrintPortal>'
+      },
+      {
+        name: 'DailyPerformanceReport.jsx (<PrintPortal>)',
+        file: '../components/DailyPerformanceReport.jsx',
         startMarker: '<PrintPortal>',
         endMarker: '</PrintPortal>'
       }

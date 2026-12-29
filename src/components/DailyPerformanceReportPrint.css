@@ -1,0 +1,305 @@
+/* ==========================================================================
+   DailyPerformanceReportPrint.css
+   Scoped A4 Portrait Black & White Print Styles for Periodic Academic Report
+   Screen appearance is untouched; every print rule is inside @media print.
+   Explicitly neutralizes Light & Dark mode backgrounds and app chrome.
+   ========================================================================== */
+
+/* --- On-Screen Print Toast (Light & Dark Mode) --- */
+.daily-report-print-toast {
+  position: fixed;
+  bottom: 24px;
+  left: 24px;
+  z-index: 99998;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border-radius: 6px;
+  background-color: #0f172a;
+  color: #f8fafc;
+  font-size: 14px;
+  direction: rtl;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+body.dark .daily-report-print-toast,
+[data-theme="dark"] .daily-report-print-toast {
+  background-color: #1e293b;
+  color: #f8fafc;
+  border: 1px solid #334155;
+}
+
+.daily-report-toast-btn {
+  background: #334155;
+  color: #f8fafc;
+  border: 1px solid #475569;
+  border-radius: 4px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.daily-report-toast-btn:hover {
+  background: #475569;
+  color: #ffffff;
+}
+
+body.dark .daily-report-toast-btn,
+[data-theme="dark"] .daily-report-toast-btn {
+  background: #27272a;
+  color: #f4f4f5;
+  border-color: #3f3f46;
+}
+
+body.dark .daily-report-toast-btn:hover,
+[data-theme="dark"] .daily-report-toast-btn:hover {
+  background: #3f3f46;
+  color: #ffffff;
+}
+
+@media print {
+  body.printing-daily-report,
+  html[data-theme="dark"] body.printing-daily-report,
+  body.dark.printing-daily-report {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.printing-daily-report #root,
+  body.printing-daily-report .wrap,
+  body.printing-daily-report .tab-content,
+  body.printing-daily-report .card {
+    display: none !important;
+    visibility: hidden !important;
+    height: 0 !important;
+    max-height: 0 !important;
+    overflow: hidden !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+  }
+
+  body.printing-daily-report #print-portal-root,
+  html[data-theme="dark"] body.printing-daily-report #print-portal-root,
+  body.dark.printing-daily-report #print-portal-root {
+    display: block !important;
+    visibility: visible !important;
+    position: static !important;
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+  }
+
+  body.printing-daily-report::before,
+  body.printing-daily-report::after,
+  body.printing-daily-report #print-portal-root::before,
+  body.printing-daily-report #print-portal-root::after {
+    display: none !important;
+    content: none !important;
+    background: transparent !important;
+    background-image: none !important;
+  }
+
+  #print-portal-root .daily-report-print-sheet,
+  #print-portal-root .daily-report-print-sheet *,
+  html[data-theme="dark"] #print-portal-root .daily-report-print-sheet,
+  html[data-theme="dark"] #print-portal-root .daily-report-print-sheet *,
+  body.dark #print-portal-root .daily-report-print-sheet,
+  body.dark #print-portal-root .daily-report-print-sheet * {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    color: #000000 !important;
+    -webkit-text-fill-color: #000000 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    filter: none !important;
+    opacity: 1 !important;
+  }
+
+  #print-portal-root .daily-report-print-sheet,
+  html[data-theme="dark"] #print-portal-root .daily-report-print-sheet,
+  body.dark #print-portal-root .daily-report-print-sheet {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    direction: rtl !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+    font-family: 'Alvi Nastaleeq', 'Jameel Noori Nastaleeq', 'Noto Nastaleeq Urdu', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+    line-height: 1.35 !important;
+  }
+
+  #print-portal-root .daily-report-print-head {
+    text-align: center !important;
+    border-bottom: 1px solid #bdbdbd !important;
+    padding-bottom: 2px !important;
+    margin-bottom: 4px !important;
+  }
+
+  #print-portal-root .daily-report-print-meta {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 2px 10px !important;
+    margin-top: 2px !important;
+    font-size: var(--a4-meta) !important;
+    line-height: var(--a4-line) !important;
+    text-align: right !important;
+  }
+
+  #print-portal-root .daily-report-print-table {
+    margin-bottom: 6px !important;
+    table-layout: auto !important;
+    border-collapse: collapse !important;
+    border: none !important;
+    direction: rtl !important;
+    width: 100% !important;
+  }
+
+  #print-portal-root .daily-report-print-table thead {
+    display: table-header-group !important;
+  }
+
+  #print-portal-root .daily-report-print-table tr {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  #print-portal-root .daily-report-print-table tbody.daily-report-print-tail {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  #print-portal-root .daily-report-print-table tr.daily-report-print-sig-row {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  #print-portal-root .daily-report-print-table td.daily-report-print-sig-cell {
+    border: none !important;
+    padding: 0 !important;
+    background: transparent !important;
+    text-align: initial !important;
+    vertical-align: top !important;
+  }
+
+  #print-portal-root .daily-report-print-table th,
+  #print-portal-root .daily-report-print-table td {
+    border: 1px solid #bdbdbd !important;
+    vertical-align: middle !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+
+  #print-portal-root .daily-report-print-center {
+    text-align: center !important;
+  }
+
+  #print-portal-root .daily-report-print-name {
+    font-weight: 700 !important;
+    line-height: 1.3 !important;
+  }
+
+  #print-portal-root .daily-report-print-strong {
+    font-weight: 700 !important;
+    line-height: 1.3 !important;
+  }
+
+  #print-portal-root .daily-report-print-sub,
+  #print-portal-root .daily-report-print-missed {
+    font-size: 10.5pt !important;
+    line-height: 1.3 !important;
+  }
+
+  #print-portal-root .daily-report-print-summary {
+    border: 1px solid #bdbdbd !important;
+    padding: 3px 6px !important;
+    margin-bottom: 5px !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  #print-portal-root .daily-report-print-summary-title {
+    font-size: var(--a4-meta) !important;
+    font-weight: 700 !important;
+    margin-bottom: 2px !important;
+  }
+
+  #print-portal-root .daily-report-print-kpi-grid {
+    display: grid !important;
+    grid-template-columns: repeat(5, 1fr) !important;
+    gap: 3px !important;
+  }
+
+  #print-portal-root .daily-report-print-kpi {
+    border: 1px solid #bdbdbd !important;
+    padding: 2px 4px !important;
+    text-align: center !important;
+  }
+
+  #print-portal-root .daily-report-print-kpi-label {
+    font-size: 11pt !important;
+    font-weight: 700 !important;
+    line-height: 1.3 !important;
+  }
+
+  #print-portal-root .daily-report-print-kpi-val {
+    font-size: var(--a4-meta) !important;
+    font-weight: 700 !important;
+    line-height: 1.3 !important;
+  }
+
+  #print-portal-root .daily-report-print-kpi-sub {
+    font-size: 10.5pt !important;
+    line-height: 1.3 !important;
+  }
+
+  #print-portal-root .daily-report-print-signatures {
+    display: flex !important;
+    justify-content: space-between !important;
+    gap: 16px !important;
+    margin-top: 14px !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  #print-portal-root .daily-report-print-sig-box {
+    flex: 1 1 0% !important;
+    text-align: center !important;
+  }
+
+  #print-portal-root .daily-report-print-sig-line {
+    border-bottom: 1px solid #000000 !important;
+    height: 24px !important;
+    margin-bottom: 3px !important;
+  }
+
+  #print-portal-root .daily-report-print-sig-title {
+    font-size: var(--a4-meta) !important;
+    font-weight: 700 !important;
+    line-height: 1.35 !important;
+  }
+
+  #print-portal-root .daily-report-print-sig-sub {
+    font-size: var(--a4-meta) !important;
+    line-height: 1.35 !important;
+  }
+}

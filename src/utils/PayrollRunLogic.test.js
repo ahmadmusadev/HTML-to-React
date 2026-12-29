@@ -40,6 +40,22 @@ describe('PayrollRunLogic - Pure Helpers & Business Logic', () => {
       expect(monthLabelUrdu('invalid')).toBe('');
     });
 
+    it('accepts DATE month values in YYYY-MM-DD format and rejects invalid dates', () => {
+      expect(monthLabelUrdu('2026-11-01')).toBe('نومبر 2026');
+      expect(monthLabelUrdu('2026-04-01')).toBe('اپریل 2026');
+      expect(monthLabelUrdu('2027-01-31')).toBe('جنوری 2027');
+      expect(monthLabelUrdu('2026-11-00')).toBe('');
+      expect(monthLabelUrdu('2026-11-32')).toBe('');
+      expect(monthLabelUrdu('2026-02-30')).toBe('');
+      expect(monthLabelUrdu('2026-13-01')).toBe('');
+      expect(monthLabelUrdu('2026-11-1')).toBe('');
+      expect(monthLabelUrdu('2026-11-01T00:00:00')).toBe('');
+      expect(monthLabelUrdu('')).toBe('');
+      expect(monthLabelUrdu(null)).toBe('');
+      expect(monthLabelUrdu(undefined)).toBe('');
+      expect(monthLabelUrdu('2026-11-01 ')).toBe('');
+    });
+
     it('generates Urdu date label correctly', () => {
       expect(dateLabelUrdu('2026-11-05')).toBe('5 نومبر 2026');
       expect(dateLabelUrdu('2026-01-15')).toBe('15 جنوری 2026');
