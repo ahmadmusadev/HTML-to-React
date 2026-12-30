@@ -443,10 +443,10 @@ export function MainHeader({
                               className="settings-dropdown-item warning"
                               id="menuItemRemoveLogo"
                               role="menuitem"
-                              onClick={() => {
+                              onClick={async () => {
                                 setIsSettingsOpen(false);
                                 try {
-                                  removeLogo();
+                                  await removeLogo();
                                 } catch (err) {
                                   alert(err?.message || 'لوگو حذف کرنے میں مسئلہ پیش آیا۔ دوبارہ کوشش کریں۔');
                                 }
