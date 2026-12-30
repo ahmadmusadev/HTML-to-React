@@ -1266,55 +1266,53 @@ export const printStudentsList = ({
   });
 
   if (typeof window !== 'undefined') {
+    const popupBlockedMessage = 'پرنٹ ونڈو نہیں کھل سکی۔ براؤزر میں اس ویب سائٹ کے لیے پاپ اپ کی اجازت دیں اور دوبارہ کوشش کریں۔';
+    let printWindow;
     try {
-      const printWindow = window.open?.('', '_blank', 'width=1000,height=750');
-      if (printWindow && printWindow.document) {
-        printWindow.document.open();
-        printWindow.document.write(html);
-        printWindow.document.close();
+      printWindow = window.open?.('', '_blank', 'width=1000,height=750');
+    } catch {
+      throw new Error(popupBlockedMessage);
+    }
+    if (!printWindow || !printWindow.document) {
+      throw new Error(popupBlockedMessage);
+    }
+    printWindow.document.open();
+    printWindow.document.write(html);
+    printWindow.document.close();
 
-        const triggerPopupPrint = () => {
-          try {
-            printWindow.focus?.();
-            printWindow.print?.();
-          } catch {
-            // Ignore popup print errors
-          }
-        };
-
-        const popupFonts = printWindow.document?.fonts;
-        if (popupFonts && typeof popupFonts.load === 'function') {
-          let settled = false;
-          const finish = () => {
-            if (settled) return;
-            settled = true;
-            triggerPopupPrint();
-          };
-          const fallbackTimer = setTimeout(finish, POPUP_FONT_READY_TIMEOUT_MS);
-          Promise.all([
-            popupFonts.load("10.5pt 'Alvi Nastaleeq'"),
-            popupFonts.ready || Promise.resolve()
-          ])
-            .then(() => {
-              clearTimeout(fallbackTimer);
-              finish();
-            })
-            .catch(() => {
-              clearTimeout(fallbackTimer);
-              finish();
-            });
-        } else {
-          setTimeout(triggerPopupPrint, 350);
-        }
-        return;
+    const triggerPopupPrint = () => {
+      try {
+        printWindow.focus?.();
+        printWindow.print?.();
+      } catch {
+        // Ignore popup print errors
       }
-    } catch {
-      // Fall through to current-window print fallback
+    };
+
+    const popupFonts = printWindow.document?.fonts;
+    if (popupFonts && typeof popupFonts.load === 'function') {
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        triggerPopupPrint();
+      };
+      const fallbackTimer = setTimeout(finish, POPUP_FONT_READY_TIMEOUT_MS);
+      Promise.all([
+        popupFonts.load("10.5pt 'Alvi Nastaleeq'"),
+        popupFonts.ready || Promise.resolve()
+      ])
+        .then(() => {
+          clearTimeout(fallbackTimer);
+          finish();
+        })
+        .catch(() => {
+          clearTimeout(fallbackTimer);
+          finish();
+        });
+    } else {
+      setTimeout(triggerPopupPrint, 350);
     }
-    try {
-      window.print?.();
-    } catch {
-      // Ignore print errors
-    }
+    return;
   }
 };

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import * as XLSX from 'xlsx';
 import {
   autoDetectColumnMapping,
@@ -328,6 +328,24 @@ describe('studentBulkImportExport Utility', () => {
   });
 
   describe('printStudentsList', () => {
+    const createFakePrintWindow = () => ({
+      document: {
+        open: vi.fn(),
+        write: vi.fn(),
+        close: vi.fn(),
+        fonts: {
+          load: vi.fn().mockResolvedValue([]),
+          ready: Promise.resolve()
+        }
+      },
+      focus: vi.fn(),
+      print: vi.fn()
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
     it('executes safely in test environment without crashing', () => {
       const students = [
         { name: 'عثمان غنی', father_name: 'عفان', roll_number: '10', class_id: 'cls-1' }
@@ -335,6 +353,7 @@ describe('studentBulkImportExport Utility', () => {
       const classes = [
         { id: 'cls-1', class_name: 'حفظ اول' }
       ];
+      vi.spyOn(window, 'open').mockReturnValue(createFakePrintWindow());
 
       expect(() => {
         printStudentsList({
@@ -344,6 +363,23 @@ describe('studentBulkImportExport Utility', () => {
           madrasaName: 'دارالعلوم'
         });
       }).not.toThrow();
+    });
+
+    it('throws Urdu message and never calls window.print when window.open returns null', () => {
+      const printSpy = vi.spyOn(window, 'print').mockImplementation(() => {});
+      vi.spyOn(window, 'open').mockReturnValue(null);
+
+      expect(() => {
+        printStudentsList({
+          students: [
+            { name: 'عثمان غنی', father_name: 'عفان', roll_number: '10', class_id: 'cls-1' }
+          ],
+          classes: [{ id: 'cls-1', class_name: 'حفظ اول' }],
+          className: 'حفظ اول',
+          madrasaName: 'دارالعلوم'
+        });
+      }).toThrow('پرنٹ ونڈو نہیں کھل سکی۔ براؤزر میں اس ویب سائٹ کے لیے پاپ اپ کی اجازت دیں اور دوبارہ کوشش کریں۔');
+      expect(printSpy).not.toHaveBeenCalled();
     });
 
     it('generates A4 landscape dense HTML with shared tokens, @page, @font-face, thead repeat, row break rules, and Urdu-only labels', () => {
@@ -456,6 +492,7 @@ describe('studentBulkImportExport Utility', () => {
     });
 
     it('handles zero-student list without crashing and renders clear Urdu empty message', () => {
+      vi.spyOn(window, 'open').mockReturnValue(createFakePrintWindow());
       expect(() => {
         printStudentsList({
           students: [],
