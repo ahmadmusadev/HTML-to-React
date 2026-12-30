@@ -401,5 +401,78 @@ describe('BulkStudentImportExport Component', () => {
     expect(allBtn).toHaveClass('active');
     expect(clearBtn).not.toHaveClass('active');
   });
+
+  it('shows Urdu error and no success message when print popup is blocked', async () => {
+    vi.restoreAllMocks();
+    const blockedMessage = 'پرنٹ ونڈو نہیں کھل سکی۔ براؤزر میں اس ویب سائٹ کے لیے پاپ اپ کی اجازت دیں اور دوبارہ کوشش کریں۔';
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue(null);
+    const printSpy = vi.spyOn(window, 'print').mockImplementation(() => {});
+
+    render(
+      <BulkStudentImportExport
+        classesList={mockClasses}
+        records={mockRecords}
+        activeMadrasa={mockMadrasa}
+      />
+    );
+
+    fireEvent.click(screen.getByText('طلباء ایکسپورٹ کریں (لسٹ ڈاؤن لوڈ)'));
+    fireEvent.click(screen.getByText('پرنٹ یا پی ڈی ایف محفوظ کریں'));
+
+    await waitFor(() => {
+      expect(screen.getByText(blockedMessage)).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/کامیابی سے تیار ہو گئی ہے/)).not.toBeInTheDocument();
+    expect(printSpy).not.toHaveBeenCalled();
+
+    openSpy.mockRestore();
+    printSpy.mockRestore();
+  });
+
+  it('scrolls the error alert into view when the print popup is blocked and on retry', async () => {
+    vi.restoreAllMocks();
+    const blockedMessage = 'پرنٹ ونڈو نہیں کھل سکی۔ براؤزر میں اس ویب سائٹ کے لیے پاپ اپ کی اجازت دیں اور دوبارہ کوشش کریں۔';
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue(null);
+    const printSpy = vi.spyOn(window, 'print').mockImplementation(() => {});
+    const originalScrollIntoView = HTMLElement.prototype.scrollIntoView;
+    const scrollIntoView = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scrollIntoView;
+
+    try {
+      render(
+        <BulkStudentImportExport
+          classesList={mockClasses}
+          records={mockRecords}
+          activeMadrasa={mockMadrasa}
+        />
+      );
+
+      fireEvent.click(screen.getByText('طلباء ایکسپورٹ کریں (لسٹ ڈاؤن لوڈ)'));
+      const printButton = screen.getByText('پرنٹ یا پی ڈی ایف محفوظ کریں');
+      fireEvent.click(printButton);
+
+      await waitFor(() => {
+        expect(screen.getByText(blockedMessage)).toBeInTheDocument();
+        expect(scrollIntoView).toHaveBeenCalledTimes(1);
+      });
+      expect(scrollIntoView).toHaveBeenLastCalledWith({ behavior: 'smooth', block: 'center' });
+      expect(printButton).not.toBeDisabled();
+
+      fireEvent.click(printButton);
+      await waitFor(() => {
+        expect(scrollIntoView).toHaveBeenCalledTimes(2);
+      });
+      expect(screen.queryByText(/کامیابی سے تیار ہو گئی ہے/)).not.toBeInTheDocument();
+      expect(printSpy).not.toHaveBeenCalled();
+    } finally {
+      if (originalScrollIntoView === undefined) {
+        delete HTMLElement.prototype.scrollIntoView;
+      } else {
+        HTMLElement.prototype.scrollIntoView = originalScrollIntoView;
+      }
+      openSpy.mockRestore();
+      printSpy.mockRestore();
+    }
+  });
 });
 

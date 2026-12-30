@@ -1,4 +1,4 @@
-import React, { useState, useId, useMemo, useEffect } from 'react';
+import React, { useState, useId, useMemo, useEffect, useRef } from 'react';
 import {
   SYSTEM_FIELD_DEFS,
   autoDetectColumnMapping,
@@ -79,6 +79,13 @@ export default function BulkStudentImportExport({
   const [masterExportFormat, setMasterExportFormat] = useState('excel');
   const [exportLoading, setExportLoading] = useState(false);
   const [exportFeedback, setExportFeedback] = useState(null);
+  const exportFeedbackRef = useRef(null);
+
+  useEffect(() => {
+    if (exportFeedback && (exportFeedback.type === 'error' || exportFeedback.type === 'warning')) {
+      exportFeedbackRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    }
+  }, [exportFeedback]);
 
   useEffect(() => {
     if (preSelectedClassId) {
@@ -565,7 +572,7 @@ export default function BulkStudentImportExport({
           </div>
 
           {exportFeedback && (
-            <div className={`bulk-io-alert ${exportFeedback.type}`}>
+            <div ref={exportFeedbackRef} className={`bulk-io-alert ${exportFeedback.type}`}>
               <span>{exportFeedback.message}</span>
               <button
                 type="button"
