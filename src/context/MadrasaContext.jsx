@@ -14,6 +14,7 @@ import {
   subscribeSyncQueue,
   SYNC_QUEUE_STORAGE_KEY
 } from '../utils/syncQueue';
+import { fetchRemoteLogo, saveRemoteLogo } from '../utils/logoStore';
 
 const MadrasaContext = createContext();
 
@@ -23,6 +24,7 @@ const LOGO_TYPE_ERROR_URDU = 'برائے مہربانی درست تصویر کی
 const LOGO_SIZE_ERROR_URDU = 'لوگو فائل 500KB سے بڑی ہے۔ برائے مہربانی 500KB یا اس سے کم سائز کی تصویر منتخب کریں۔';
 const LOGO_READ_ERROR_URDU = 'لوگو فائل پڑھنے میں مسئلہ پیش آیا۔ دوبارہ کوشش کریں۔';
 const LOGO_SAVE_ERROR_URDU = 'لوگو محفوظ نہیں ہو سکا — براؤزر اسٹوریج بھر چکا ہے یا دستیاب نہیں ہے۔';
+const LOGO_REMOTE_ERROR_URDU = 'لوگو سرور پر محفوظ نہیں ہو سکا۔ انٹرنیٹ کنکشن چیک کر کے دوبارہ کوشش کریں۔';
 
 export function MadrasaProvider({ children }) {
   const { profile, user, role, loading: authLoading } = useAuth();
@@ -289,6 +291,52 @@ export function MadrasaProvider({ children }) {
 
   const activeLogo = activeMadrasaId ? (logos[activeMadrasaId] || null) : null;
 
+  // Bumped on every upload/remove so that an older fetch cannot undo a newer choice
+  const logoVersionRef = useRef(0);
+  const isCloudLogo = (madrasaId) => Boolean(supabase) && isValidUUID(madrasaId);
+
+  // localStorage is only a cache of the server value
+  const cacheLogo = (madrasaId, logoData) => {
+    const next = { ...logosRef.current };
+    if (logoData) next[madrasaId] = logoData;
+    else delete next[madrasaId];
+    try {
+      localStorage.setItem(LOGO_STORAGE_KEY, JSON.stringify(next));
+    } catch (e) {
+      console.warn('[MadrasaContext] Logo cache could not be written:', e);
+    }
+    logosRef.current = next;
+    setLogos(next);
+  };
+
+  useEffect(() => {
+    if (authLoading || !user || !isCloudLogo(activeMadrasaId)) return undefined;
+    let cancelled = false;
+    const version = logoVersionRef.current;
+    const isStale = () => cancelled || version !== logoVersionRef.current;
+
+    (async () => {
+      const { ok, row } = await fetchRemoteLogo(activeMadrasaId);
+      if (!ok || isStale()) return;
+      if (row) {
+        cacheLogo(activeMadrasaId, row.logo_data);
+        return;
+      }
+      // First run after this feature: move an existing browser-only logo to the server once
+      const cached = logosRef.current[activeMadrasaId];
+      if (!cached || role !== 'admin') return;
+      try {
+        await saveRemoteLogo(activeMadrasaId, cached, { onlyIfMissing: true });
+      } catch (e) {
+        console.warn('[MadrasaContext] Logo migration failed:', e);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user, activeMadrasaId, role, authLoading]);
+
   const uploadLogo = (file, madrasaId = activeMadrasaId) => {
     return new Promise((resolve, reject) => {
       if (!file) {
@@ -305,8 +353,20 @@ export function MadrasaProvider({ children }) {
       }
 
       const reader = new FileReader();
-      reader.onload = (e) => {
+      reader.onload = async (e) => {
         const base64Url = e.target.result;
+        if (isCloudLogo(madrasaId)) {
+          try {
+            await saveRemoteLogo(madrasaId, base64Url);
+          } catch {
+            reject(new Error(LOGO_REMOTE_ERROR_URDU));
+            return;
+          }
+          logoVersionRef.current += 1;
+          cacheLogo(madrasaId, base64Url);
+          resolve(base64Url);
+          return;
+        }
         const next = { ...logosRef.current, [madrasaId || 'default']: base64Url };
         try {
           localStorage.setItem(LOGO_STORAGE_KEY, JSON.stringify(next));
@@ -326,6 +386,17 @@ export function MadrasaProvider({ children }) {
   };
 
   const removeLogo = (madrasaId = activeMadrasaId) => {
+    if (isCloudLogo(madrasaId)) {
+      return saveRemoteLogo(madrasaId, null).then(
+        () => {
+          logoVersionRef.current += 1;
+          cacheLogo(madrasaId, null);
+        },
+        () => {
+          throw new Error(LOGO_REMOTE_ERROR_URDU);
+        }
+      );
+    }
     const next = { ...logosRef.current };
     delete next[madrasaId || 'default'];
     try {
@@ -335,6 +406,7 @@ export function MadrasaProvider({ children }) {
     }
     logosRef.current = next;
     setLogos(next);
+    return undefined;
   };
 
   const madrasas = activeMadrasa ? [activeMadrasa] : [];
