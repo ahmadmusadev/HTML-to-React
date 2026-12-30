@@ -1,0 +1,46 @@
+.teacher-accounts {
+  margin: 12px 0;
+  padding: 12px 16px;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 10px;
+  background: var(--card, #ffffff);
+  color: var(--text, #1e293b);
+}
+.teacher-accounts summary {
+  cursor: pointer;
+  font-weight: 700;
+  line-height: 2;
+}
+.teacher-accounts ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: 10px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.teacher-accounts li {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 8px;
+}
+.teacher-accounts dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 12px;
+  margin: 6px 0 0;
+}
+.teacher-accounts dt,
+.teacher-accounts-note {
+  color: var(--muted, #64748b);
+}
+.teacher-accounts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+@media print {
+  .teacher-accounts {
+    display: none;
+  }
+}

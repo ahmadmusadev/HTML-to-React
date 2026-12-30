@@ -3,6 +3,7 @@ import { useMadrasa } from '../context/MadrasaContext';
 import { useAuth } from '../context/AuthContext';
 import { supabase, isValidUUID } from '../lib/supabaseClient';
 import { mapSupabaseToUi, mapUiToSupabase } from '../utils/StaffMappers';
+import TeacherAccountsList from '../components/TeacherAccountsList';
 import { validateInvitePayload, extractEdgeFunctionError } from '../utils/accountInviteValidation';
 import { fetchStaffSalaries, upsertStaffSalaries, fetchPayrollSettings, fetchLeaveOpening, upsertLeaveOpening } from '../lib/payrollApi';
 import { validateBaseSalary, validateLeaveOpeningUsedDays, getFiscalYearStart, toUrduPayrollError } from '../utils/PayrollMappers';
@@ -530,6 +531,10 @@ export default function Staff() {
           </button>
         )}
       </div>
+
+      {isAuthorizedToInvite && (
+        <TeacherAccountsList madrasaId={activeMadrasaId} refreshKey={createdTeacherAccount?.email} />
+      )}
 
       {/* Teacher Creation Modal */}
       {isInviteModalOpen && (
