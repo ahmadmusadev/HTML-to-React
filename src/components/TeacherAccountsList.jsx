@@ -13,10 +13,13 @@ export default function TeacherAccountsList({ madrasaId, refreshKey }) {
   const [status, setStatus] = useState('loading');
   // One account at a time: { id, step: 'confirm' | 'busy' | 'done' | 'error', password, message, copied }
   const [reset, setReset] = useState(null);
+  // Closing or reopening: { id, step: 'confirm' | 'busy' | 'error', message }
+  const [access, setAccess] = useState(null);
 
   useEffect(() => {
     let active = true;
     setReset(null);
+    setAccess(null);
     setStatus('loading');
     setAccounts([]);
     const load = async () => {
@@ -104,6 +107,56 @@ export default function TeacherAccountsList({ madrasaId, refreshKey }) {
     );
   };
 
+  const changeAccess = async (id, disabled) => {
+    setAccess({ id, step: 'busy' });
+    try {
+      const { data, error } = await supabase.functions.invoke('set-teacher-access', {
+        body: { teacherId: id, disabled }
+      });
+      if (error) throw new Error(await extractEdgeFunctionError(error));
+      if (!data?.success) throw new Error(data?.error || '');
+      setAccounts((prev) => prev.map((a) => (a.id === id ? { ...a, is_disabled: disabled } : a)));
+      setAccess(null);
+    } catch (err) {
+      console.error('[Staff] Error changing teacher access:', err);
+      const message = /[\u0600-\u06FF]/.test(err.message)
+        ? err.message
+        : 'محفوظ نہیں ہو سکا۔ دوبارہ کوشش کریں۔';
+      setAccess({ id, step: 'error', message });
+    }
+  };
+
+  const renderAccess = (account) => {
+    const current = access?.id === account.id ? access : null;
+    const close = !account.is_disabled;
+    return (
+      <div className="teacher-accounts-reset">
+        {current?.step === 'confirm' ? (
+          <>
+            <p>
+              {close
+                ? 'استاد لاگ ان نہیں کر سکے گا۔ پرانا ریکارڈ محفوظ رہے گا۔ کیا اکاؤنٹ بند کریں؟'
+                : 'استاد دوبارہ لاگ ان کر سکے گا۔ کیا اکاؤنٹ کھولیں؟'}
+            </p>
+            <button type="button" className="primary" onClick={() => changeAccess(account.id, close)}>
+              {close ? 'ہاں، بند کریں' : 'ہاں، کھولیں'}
+            </button>
+            <button type="button" onClick={() => setAccess(null)}>منسوخ</button>
+          </>
+        ) : (
+          <button
+            type="button"
+            disabled={access?.step === 'busy'}
+            onClick={() => setAccess({ id: account.id, step: 'confirm' })}
+          >
+            {current?.step === 'busy' ? 'محفوظ ہو رہا ہے...' : close ? 'اکاؤنٹ بند کریں' : 'دوبارہ کھولیں'}
+          </button>
+        )}
+        {current?.step === 'error' && <p role="alert">{current.message}</p>}
+      </div>
+    );
+  };
+
   return (
     <details className="teacher-accounts" dir="rtl">
       <summary>
@@ -123,6 +176,7 @@ export default function TeacherAccountsList({ madrasaId, refreshKey }) {
           {accounts.map((account) => (
             <li key={account.id}>
               <strong>{account.full_name}</strong>
+              {account.is_disabled && <span className="teacher-accounts-closed">اکاؤنٹ بند ہے</span>}
               <dl>
                 <dt>ای میل</dt>
                 <dd><bdi dir="ltr">{account.email}</bdi></dd>
@@ -131,7 +185,8 @@ export default function TeacherAccountsList({ madrasaId, refreshKey }) {
                 <dt>بننے کی تاریخ</dt>
                 <dd><bdi dir="ltr">{formatDate(account.created_at)}</bdi></dd>
               </dl>
-              {renderReset(account)}
+              {!account.is_disabled && renderReset(account)}
+              {renderAccess(account)}
             </li>
           ))}
         </ul>
