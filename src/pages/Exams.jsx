@@ -7,6 +7,7 @@ import { mapSupabaseToUi as mapStudentToUi } from './Admissions';
 import { DEFAULT_CLASSES } from '../constants/defaults';
 import { isValidUUID } from '../lib/supabaseClient';
 import PrintPortal from '../components/PrintPortal';
+import ExamBlankForm from '../components/ExamBlankForm';
 import useA4PrintPortal from '../utils/useA4PrintPortal';
 import {
   calculateTargetPages,
@@ -30,7 +31,8 @@ const EXAM_TABS = [
   { id: 'miqdar-individual', label: 'اندراج انفرادی طالب علم', featureKey: 'exams.entry' },
   { id: 'result-entry', label: 'اندراج کلاس رزلٹ', featureKey: 'exams.entry' },
   { id: 'class-result', label: 'کلاس کا رزلٹ', featureKey: 'exams.classResult' },
-  { id: 'individual-result', label: 'انفرادی رزلٹ', featureKey: 'exams.individualResult' }
+  { id: 'individual-result', label: 'انفرادی رزلٹ', featureKey: 'exams.individualResult' },
+  { id: 'blank-form', label: 'خالی امتحانی فارم', featureKey: 'exams.entry' }
 ];
 
 export default function Exams() {
@@ -1410,6 +1412,15 @@ export default function Exams() {
             </PrintPortal>
           )}
         </div>
+      )}
+      {/* 6: خالی امتحانی فارم (ششماہی و سالانہ — مشترکہ A4 لینڈ اسکیپ ٹیمپلیٹ) */}
+      {currentTab === 'blank-form' && currentTabAccess.status === 'open' && (
+        <ExamBlankForm
+          activeMadrasa={activeMadrasa}
+          classesList={classesList}
+          records={records}
+          defaultYear={defaultExamYear}
+        />
       )}
     </div>
   );

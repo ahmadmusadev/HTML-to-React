@@ -1,0 +1,642 @@
+/* ==========================================================================
+   ExamBlankFormPrint.css
+   Screen styles (Light & Dark mode safe) + strictly scoped A4 Landscape
+   Black & White RTL Print styles for the shared Shashmahi/Salana Exam Form.
+   No emojis or decorative icons.
+   ========================================================================== */
+
+.exam-blank-notice {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+html[data-theme="dark"] .exam-blank-notice {
+  background: #451a1a;
+  border-color: #7f1d1d;
+  color: #fca5a5;
+}
+
+.exam-blank-hint {
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 0.86rem;
+  line-height: 1.65;
+  border: 1px solid #bbf7d0;
+  background: #f0fdf4;
+  color: #166534;
+}
+
+html[data-theme="dark"] .exam-blank-hint {
+  background: #064e3b;
+  border-color: #047857;
+  color: #86efac;
+}
+
+.exam-blank-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+@media (max-width: 900px) {
+  .exam-blank-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .exam-blank-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* On-screen preview container (responsive horizontal scroll on small screens) */
+.exam-blank-preview-scroll {
+  overflow-x: auto;
+  margin-top: 14px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--card);
+}
+
+.exam-blank-preview-label {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+/* Shared sheet styles (white paper look on screen & print) */
+.ebf-sheet {
+  direction: rtl;
+  background: #ffffff;
+  color: #000000;
+  font-family: "Jameel Noori Nastaleeq", "Alvi Nastaleeq", "Noto Nastaleeq Urdu", "Urdu Typesetting", serif;
+  width: 281mm;
+  margin: 0 auto 14px auto;
+  padding: 3.5mm 4mm;
+  border: 1px solid #d1d5db;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  page-break-after: always;
+  break-after: page;
+}
+
+.ebf-sheet:last-child {
+  margin-bottom: 0;
+  page-break-after: auto;
+  break-after: auto;
+}
+
+.ebf-header {
+  text-align: center;
+  margin-bottom: 3mm;
+  flex-shrink: 0;
+}
+
+.ebf-madrasa-name {
+  font-size: 17.5pt;
+  font-weight: 700;
+  line-height: 1.45;
+  color: #000000;
+  margin-bottom: 0.8mm;
+}
+
+.ebf-title {
+  font-size: 12pt;
+  font-weight: 700;
+  line-height: 1.45;
+  display: inline-block;
+  border-bottom: 1.2px solid #000000;
+  padding: 0 14px 1.5px;
+  margin-bottom: 2.5mm;
+  color: #000000;
+}
+
+.ebf-meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 10.2pt;
+  line-height: 1.5;
+  border-bottom: 0.75px solid #9ca3af;
+  padding-bottom: 1.5mm;
+  color: #000000;
+}
+
+.ebf-meta-item {
+  white-space: nowrap;
+}
+
+.ebf-meta-value {
+  display: inline-block;
+  border-bottom: 1px solid #000000;
+  min-width: 30mm;
+  padding: 0 4px;
+  text-align: center;
+}
+
+.ebf-meta-value--long {
+  min-width: 44mm;
+}
+
+.ebf-table-wrap {
+  flex: 0 0 auto;
+  margin-top: 0;
+}
+
+table.ebf-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  direction: rtl;
+  background: #ffffff;
+  border: 1px solid #000000;
+  box-sizing: border-box;
+}
+
+table.ebf-table th,
+table.ebf-table td {
+  border: 1px solid #4b5563;
+  text-align: center;
+  vertical-align: middle;
+  color: #000000;
+  word-wrap: break-word;
+  overflow: hidden;
+  background: #ffffff;
+  box-sizing: border-box;
+}
+
+table.ebf-table thead th {
+  font-size: 8.6pt;
+  font-weight: 700;
+  line-height: 1.28;
+  padding: 0.7mm 0.35mm;
+  border-color: #111827;
+  background: #ffffff;
+}
+
+table.ebf-table thead tr.ebf-sub-head th {
+  font-size: 8pt;
+  padding: 0.5mm 0.25mm;
+}
+
+table.ebf-table tbody td {
+  font-size: 8.9pt;
+  line-height: 1.2;
+  padding: 0.2mm 0.8mm;
+  height: 6.8mm;
+}
+
+.ebf-rows-15 table.ebf-table tbody td {
+  height: 6.8mm;
+}
+
+.ebf-rows-16 table.ebf-table tbody td {
+  height: 6.3mm;
+}
+
+.ebf-rows-18 table.ebf-table tbody td {
+  height: 5.9mm;
+}
+
+.ebf-rows-20 table.ebf-table tbody td {
+  height: 7.4mm;
+}
+
+.ebf-sheet--full-first table.ebf-table tbody td {
+  height: 7.6mm;
+}
+
+.ebf-sheet--full-next table.ebf-table tbody td {
+  height: 8.3mm;
+}
+
+.ebf-sheet--partial table.ebf-table tbody td {
+  height: 7.4mm;
+}
+
+table.ebf-table tbody td.ebf-name-cell {
+  text-align: right;
+  padding-right: 1.5mm;
+  white-space: nowrap;
+}
+
+/* Footer (last page only) */
+.ebf-footer {
+  margin-top: 3mm;
+  flex-shrink: 0;
+}
+
+table.ebf-summary-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  direction: rtl;
+  margin-bottom: 2.2mm;
+  background: #ffffff;
+  border: 1px solid #000000;
+  box-sizing: border-box;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+table.ebf-summary-table th,
+table.ebf-summary-table td {
+  border: 1px solid #111827;
+  text-align: center;
+  vertical-align: middle;
+  color: #000000;
+  background: #ffffff;
+  line-height: 1.25;
+  box-sizing: border-box;
+}
+
+table.ebf-summary-table thead th {
+  font-size: 8.8pt;
+  font-weight: 700;
+  height: 6mm;
+  padding: 0.4mm 1mm;
+}
+
+table.ebf-summary-table tbody td {
+  font-size: 8.8pt;
+  height: 5.8mm;
+  padding: 0.3mm 1mm;
+}
+
+table.ebf-summary-table tbody td.ebf-row-label {
+  font-weight: 700;
+}
+
+table.ebf-summary-table tbody td.ebf-tall-cell {
+  height: 11.6mm;
+  font-size: 9.5pt;
+  font-weight: 600;
+}
+
+table.ebf-summary-table tbody td.ebf-slash-cell {
+  padding: 0;
+  vertical-align: top;
+}
+
+.ebf-slash-box {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 11.6mm;
+}
+
+.ebf-slash-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.ebf-slash-top {
+  position: absolute;
+  top: 0.8mm;
+  left: 3.5mm;
+  font-size: 9pt;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.ebf-slash-bottom {
+  position: absolute;
+  bottom: 0.8mm;
+  right: 3.5mm;
+  font-size: 9pt;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.ebf-report-lines {
+  font-size: 9.4pt;
+  margin-bottom: 1.8mm;
+}
+
+.ebf-report-line-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 5.8mm;
+}
+
+.ebf-report-label {
+  font-weight: 700;
+  white-space: nowrap;
+  line-height: 1.3;
+  color: #000000;
+}
+
+.ebf-report-rule {
+  flex: 1;
+  border-bottom: 0.85pt solid #000000;
+  height: 1px;
+  margin-bottom: 1.5px;
+}
+
+.ebf-sign-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 24mm;
+  margin-top: 1.8mm;
+  font-size: 9.5pt;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.ebf-sign-item {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.ebf-sign-label {
+  font-weight: 700;
+  white-space: nowrap;
+  line-height: 1.3;
+  color: #000000;
+}
+
+.ebf-sign-line {
+  flex: 1;
+  border-bottom: 0.85pt solid #000000;
+  height: 1px;
+  margin-bottom: 1.5px;
+}
+
+/* ==========================================================================
+   Scoped @media print — Strict A4 Landscape, Black & White, RTL
+   ========================================================================== */
+@media print {
+  body.printing-exam-blank-form,
+  html[data-theme="dark"] body.printing-exam-blank-form {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.printing-exam-blank-form #root,
+  body.printing-exam-blank-form .wrap,
+  body.printing-exam-blank-form .tab-content,
+  body.printing-exam-blank-form .card,
+  html[data-theme="dark"] body.printing-exam-blank-form #root,
+  html[data-theme="dark"] body.printing-exam-blank-form .wrap,
+  html[data-theme="dark"] body.printing-exam-blank-form .tab-content,
+  html[data-theme="dark"] body.printing-exam-blank-form .card {
+    display: none !important;
+    visibility: hidden !important;
+    height: 0 !important;
+    max-height: 0 !important;
+    overflow: hidden !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+  }
+
+  body.printing-exam-blank-form #print-portal-root,
+  html[data-theme="dark"] body.printing-exam-blank-form #print-portal-root {
+    display: block !important;
+    visibility: visible !important;
+    position: static !important;
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+  }
+
+  #print-portal-root .ebf-print-root,
+  #print-portal-root .ebf-print-root *,
+  html[data-theme="dark"] #print-portal-root .ebf-print-root,
+  html[data-theme="dark"] #print-portal-root .ebf-print-root * {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  #print-portal-root .ebf-print-root {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+    direction: rtl !important;
+  }
+
+  #print-portal-root .ebf-sheet,
+  html[data-theme="dark"] #print-portal-root .ebf-sheet {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    border: none !important;
+    box-sizing: border-box !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    page-break-after: always !important;
+    break-after: page !important;
+  }
+
+  #print-portal-root .ebf-sheet:last-child,
+  html[data-theme="dark"] #print-portal-root .ebf-sheet:last-child {
+    page-break-after: auto !important;
+    break-after: auto !important;
+  }
+
+  #print-portal-root table.ebf-table,
+  #print-portal-root table.ebf-summary-table,
+  html[data-theme="dark"] #print-portal-root table.ebf-table,
+  html[data-theme="dark"] #print-portal-root table.ebf-summary-table {
+    width: calc(100% - 1px) !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    border: 1px solid #000000 !important;
+    box-sizing: border-box !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+  }
+
+  #print-portal-root table.ebf-table th,
+  #print-portal-root table.ebf-table td,
+  #print-portal-root table.ebf-summary-table th,
+  #print-portal-root table.ebf-summary-table td,
+  html[data-theme="dark"] #print-portal-root table.ebf-table th,
+  html[data-theme="dark"] #print-portal-root table.ebf-table td,
+  html[data-theme="dark"] #print-portal-root table.ebf-summary-table th,
+  html[data-theme="dark"] #print-portal-root table.ebf-summary-table td {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    border: 1px solid #374151 !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Guarantee crisp outer left & right closing borders on both tables in Chromium PDF */
+  #print-portal-root table.ebf-table thead tr:first-child > th:last-child,
+  #print-portal-root table.ebf-table tbody tr > td:last-child,
+  #print-portal-root table.ebf-summary-table thead tr > th:last-child,
+  #print-portal-root table.ebf-summary-table tbody tr:first-child > td:last-child {
+    border-left: 1px solid #000000 !important;
+  }
+
+  #print-portal-root table.ebf-table thead tr:first-child > th:first-child,
+  #print-portal-root table.ebf-table tbody tr > td:first-child,
+  #print-portal-root table.ebf-summary-table thead tr > th:first-child,
+  #print-portal-root table.ebf-summary-table tbody tr > td:first-child {
+    border-right: 1px solid #000000 !important;
+  }
+
+  /* Balanced A4 Landscape rhythm with 6mm 6mm print margin — vertically scaled by --ebf-scale (0.90 to 1.00)
+     so left/right margins stay strictly equal and Chrome Custom Scale is never needed. */
+  #print-portal-root .ebf-header {
+    margin-bottom: calc(2.2mm * var(--ebf-scale, 1)) !important;
+  }
+
+  #print-portal-root .ebf-madrasa-name {
+    font-size: calc(16.5pt * var(--ebf-scale, 1)) !important;
+    line-height: 1.35 !important;
+  }
+
+  #print-portal-root .ebf-title {
+    font-size: calc(11.5pt * var(--ebf-scale, 1)) !important;
+    line-height: 1.35 !important;
+    margin-bottom: calc(2mm * var(--ebf-scale, 1)) !important;
+  }
+
+  #print-portal-root .ebf-meta-row {
+    font-size: calc(9.8pt * var(--ebf-scale, 1)) !important;
+    line-height: 1.4 !important;
+    padding-bottom: calc(1.2mm * var(--ebf-scale, 1)) !important;
+    width: calc(100% - 1px) !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+
+  #print-portal-root table.ebf-table thead th {
+    font-size: calc(8.4pt * var(--ebf-scale, 1)) !important;
+    line-height: 1.22 !important;
+    padding: calc(0.6mm * var(--ebf-scale, 1)) 0.3mm !important;
+  }
+
+  #print-portal-root table.ebf-table thead tr.ebf-sub-head th {
+    font-size: calc(7.8pt * var(--ebf-scale, 1)) !important;
+    padding: calc(0.45mm * var(--ebf-scale, 1)) 0.25mm !important;
+  }
+
+  #print-portal-root table.ebf-table tbody td {
+    font-size: calc(8.9pt * var(--ebf-scale, 1)) !important;
+  }
+
+  #print-portal-root .ebf-rows-15 table.ebf-table tbody td {
+    height: calc(6.9mm * var(--ebf-scale, 1)) !important;
+  }
+
+  #print-portal-root .ebf-rows-16 table.ebf-table tbody td {
+    height: calc(6.5mm * var(--ebf-scale, 1)) !important;
+  }
+
+  #print-portal-root .ebf-rows-18 table.ebf-table tbody td {
+    height: calc(5.9mm * var(--ebf-scale, 1)) !important;
+  }
+
+  #print-portal-root .ebf-rows-20 table.ebf-table tbody td {
+    height: calc(7.4mm * var(--ebf-scale, 1)) !important;
+  }
+
+  /* Balanced full-page heights (capped so rows never stretch awkwardly) */
+  #print-portal-root .ebf-rows-20 .ebf-sheet--full-first table.ebf-table tbody td {
+    height: calc(7.6mm * var(--ebf-scale, 1)) !important;
+  }
+
+  #print-portal-root .ebf-rows-20 .ebf-sheet--full-next table.ebf-table tbody td {
+    height: calc(8.0mm * var(--ebf-scale, 1)) !important;
+  }
+
+  #print-portal-root .ebf-sheet--partial table.ebf-table tbody td {
+    height: calc(6.8mm * var(--ebf-scale, 1)) !important;
+  }
+
+  #print-portal-root .ebf-footer {
+    margin-top: calc(2.5mm * var(--ebf-scale, 1)) !important;
+    width: calc(100% - 1px) !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+
+  #print-portal-root table.ebf-summary-table {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  #print-portal-root .ebf-report-lines {
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+
+  #print-portal-root .ebf-sign-row {
+    margin-top: calc(2mm * var(--ebf-scale, 1)) !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  #print-portal-root table.ebf-summary-table thead th {
+    height: calc(5.8mm * var(--ebf-scale, 1)) !important;
+    font-size: calc(8.5pt * var(--ebf-scale, 1)) !important;
+  }
+
+  #print-portal-root table.ebf-summary-table tbody td {
+    height: calc(5.6mm * var(--ebf-scale, 1)) !important;
+    font-size: calc(8.5pt * var(--ebf-scale, 1)) !important;
+  }
+
+  #print-portal-root table.ebf-summary-table tbody td.ebf-tall-cell {
+    height: calc(11.2mm * var(--ebf-scale, 1)) !important;
+  }
+
+  #print-portal-root .ebf-slash-box {
+    min-height: calc(11.2mm * var(--ebf-scale, 1)) !important;
+    height: 100% !important;
+  }
+
+  #print-portal-root .ebf-report-line-row {
+    height: calc(6.0mm * var(--ebf-scale, 1)) !important;
+  }
+
+  #print-portal-root .ebf-sign-row {
+    margin-top: 2mm !important;
+  }
+}
