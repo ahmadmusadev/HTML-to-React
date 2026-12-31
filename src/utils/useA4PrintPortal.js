@@ -10,7 +10,7 @@ import { applyPrintPage } from './printPage';
 export default function useA4PrintPortal(
   bodyClass,
   orientation = 'portrait',
-  { fallbackMs = 3000 } = {}
+  { fallbackMs = 3000, pageMargin } = {}
 ) {
   const [isPrinting, setIsPrinting] = useState(false);
   const pageCleanupRef = useRef(null);
@@ -71,7 +71,7 @@ export default function useA4PrintPortal(
       printedRef.current = true;
 
       cleanupPageStyle();
-      pageCleanupRef.current = applyPrintPage(orientation);
+      pageCleanupRef.current = applyPrintPage(orientation, pageMargin);
       if (typeof document !== 'undefined' && bodyClass) {
         document.body.classList.add(bodyClass);
       }
@@ -86,7 +86,7 @@ export default function useA4PrintPortal(
       window.removeEventListener('keydown', handleEscape);
       window.removeEventListener('afterprint', cleanup);
     };
-  }, [isPrinting, bodyClass, orientation, fallbackMs, cleanupDomState, cleanupPageStyle, clearFallbackTimer]);
+  }, [isPrinting, bodyClass, orientation, pageMargin, fallbackMs, cleanupDomState, cleanupPageStyle, clearFallbackTimer]);
 
   const startPrint = useCallback(() => {
     printedRef.current = false;

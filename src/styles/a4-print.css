@@ -231,6 +231,8 @@
   body.printing-exam-class-result::after,
   body.printing-exam-individual-result::before,
   body.printing-exam-individual-result::after,
+  body.printing-exam-blank-form::before,
+  body.printing-exam-blank-form::after,
   body.printing-attendance-student::before,
   body.printing-attendance-student::after,
   body.printing-attendance-class::before,
