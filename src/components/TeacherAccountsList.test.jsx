@@ -62,4 +62,20 @@ describe('TeacherAccountsList', () => {
     fireEvent.click(screen.getByText('ہاں، بنائیں'));
     expect(await screen.findByText('پاس ورڈ تبدیل نہیں ہو سکا۔ دوبارہ کوشش کریں۔')).toBeInTheDocument();
   });
+
+  it('closes an account after confirmation and can offer to reopen it', async () => {
+    supabase.rpc.mockResolvedValue({
+      data: [{ id: 'a1', full_name: 'قاری احمد', email: 't@example.com', phone: null, created_at: null, is_disabled: false }],
+      error: null
+    });
+    supabase.functions.invoke.mockResolvedValue({ data: { success: true }, error: null });
+    render(<TeacherAccountsList madrasaId="m1" />);
+    fireEvent.click(await screen.findByText('اکاؤنٹ بند کریں'));
+    expect(supabase.functions.invoke).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('ہاں، بند کریں'));
+    expect(await screen.findByText('دوبارہ کھولیں')).toBeInTheDocument();
+    expect(screen.getByText('اکاؤنٹ بند ہے')).toBeInTheDocument();
+    expect(screen.queryByText('نیا پاس ورڈ بنائیں')).not.toBeInTheDocument();
+    expect(supabase.functions.invoke).toHaveBeenCalledWith('set-teacher-access', { body: { teacherId: 'a1', disabled: true } });
+  });
 });

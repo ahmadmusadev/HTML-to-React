@@ -63,7 +63,11 @@ export default function Login() {
         code === 'over_request_rate_limit' ||
         msg.includes('rate limit');
 
-      if (isServerError) {
+      const isAccountClosed = code === 'user_banned' || msg.includes('banned');
+
+      if (isAccountClosed) {
+        setErrorMsg('آپ کا اکاؤنٹ بند کر دیا گیا ہے۔ اپنے مدرسے کے منتظم سے رابطہ کریں۔');
+      } else if (isServerError) {
         setErrorMsg('سرور یا ڈیٹا بیس سے رابطہ نہیں ہو سکا۔ برائے مہربانی اپنا انٹرنیٹ چیک کریں اور دوبارہ کوشش کریں۔');
       } else if (isEmailNotConfirmed) {
         setErrorMsg('ای میل کی تصدیق نہیں ہوئی! براہ کرم اپنی ای میل میں تصدیقی لنک چیک کریں یا ایڈمن سے رابطہ کریں۔');
