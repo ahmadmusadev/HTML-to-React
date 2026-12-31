@@ -39,6 +39,44 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
+.teacher-accounts-reset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.teacher-accounts-reset p {
+  flex-basis: 100%;
+  margin: 0;
+}
+.teacher-accounts-reset code {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+  font-family: monospace;
+  font-size: 1.15rem;
+  text-align: center;
+  user-select: all;
+}
+.teacher-accounts-reset button {
+  min-height: 40px;
+  padding: 4px 14px;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 8px;
+  background: var(--card, #ffffff);
+  color: var(--text, #1e293b);
+  font-family: inherit;
+  line-height: 1.9;
+  cursor: pointer;
+}
+.teacher-accounts-reset button.primary {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+.teacher-accounts-reset button:disabled {
+  opacity: 0.5;
+}
 @media print {
   .teacher-accounts {
     display: none;

@@ -121,7 +121,7 @@ export default function ResetPassword() {
         {hasRecoverySession && !successMsg && (
           <form onSubmit={handleSubmit} className="login-form">
             <div className="login-field-group">
-              <label className="login-label" htmlFor="resetNewPassword">نیا پاس ورڈ (New Password):</label>
+              <label className="login-label" htmlFor="resetNewPassword">نیا پاس ورڈ:</label>
               <div className="login-password-wrapper">
                 <input
                   id="resetNewPassword"
@@ -156,7 +156,7 @@ export default function ResetPassword() {
             </div>
 
             <div className="login-field-group">
-              <label className="login-label" htmlFor="resetConfirmPassword">پاس ورڈ کی تصدیق کریں (Confirm Password):</label>
+              <label className="login-label" htmlFor="resetConfirmPassword">پاس ورڈ کی تصدیق کریں:</label>
               <input
                 id="resetConfirmPassword"
                 type={showPassword ? 'text' : 'password'}

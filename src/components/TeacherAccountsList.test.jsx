@@ -1,14 +1,15 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import TeacherAccountsList from './TeacherAccountsList';
 import { supabase } from '../lib/supabaseClient';
 
-vi.mock('../lib/supabaseClient', () => ({ supabase: { rpc: vi.fn() } }));
+vi.mock('../lib/supabaseClient', () => ({ supabase: { rpc: vi.fn(), functions: { invoke: vi.fn() } } }));
 
 describe('TeacherAccountsList', () => {
   beforeEach(() => {
     supabase.rpc.mockReset();
+    supabase.functions.invoke.mockReset();
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
@@ -33,5 +34,32 @@ describe('TeacherAccountsList', () => {
     supabase.rpc.mockResolvedValue({ data: null, error: { message: 'missing function' } });
     render(<TeacherAccountsList madrasaId="m1" />);
     expect(await screen.findByRole('alert')).toHaveTextContent('فہرست حاصل نہیں ہو سکی');
+  });
+
+  const openConfirm = async () => {
+    supabase.rpc.mockResolvedValue({
+      data: [{ id: 'a1', full_name: 'قاری احمد', email: 't@example.com', phone: null, created_at: null }],
+      error: null
+    });
+    render(<TeacherAccountsList madrasaId="m1" />);
+    fireEvent.click(await screen.findByText('نیا پاس ورڈ بنائیں'));
+  };
+
+  it('asks for confirmation, then shows the new password once', async () => {
+    supabase.functions.invoke.mockResolvedValue({ data: { password: 'Abc#2345xyz9' }, error: null });
+    await openConfirm();
+    expect(supabase.functions.invoke).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('ہاں، بنائیں'));
+    expect(await screen.findByText('Abc#2345xyz9')).toBeInTheDocument();
+    expect(supabase.functions.invoke).toHaveBeenCalledWith('reset-teacher-password', { body: { teacherId: 'a1' } });
+    fireEvent.click(screen.getByText('بند کریں'));
+    expect(screen.queryByText('Abc#2345xyz9')).not.toBeInTheDocument();
+  });
+
+  it('shows an Urdu message when the server function cannot be reached', async () => {
+    supabase.functions.invoke.mockResolvedValue({ data: null, error: new Error('Failed to send a request') });
+    await openConfirm();
+    fireEvent.click(screen.getByText('ہاں، بنائیں'));
+    expect(await screen.findByText('پاس ورڈ تبدیل نہیں ہو سکا۔ دوبارہ کوشش کریں۔')).toBeInTheDocument();
   });
 });
