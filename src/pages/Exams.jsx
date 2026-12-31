@@ -8,6 +8,7 @@ import { DEFAULT_CLASSES } from '../constants/defaults';
 import { isValidUUID } from '../lib/supabaseClient';
 import PrintPortal from '../components/PrintPortal';
 import ExamBlankForm from '../components/ExamBlankForm';
+import ExamSheetEntry from '../components/ExamSheetEntry';
 import useA4PrintPortal from '../utils/useA4PrintPortal';
 import {
   calculateTargetPages,
@@ -32,7 +33,8 @@ const EXAM_TABS = [
   { id: 'result-entry', label: 'اندراج کلاس رزلٹ', featureKey: 'exams.entry' },
   { id: 'class-result', label: 'کلاس کا رزلٹ', featureKey: 'exams.classResult' },
   { id: 'individual-result', label: 'انفرادی رزلٹ', featureKey: 'exams.individualResult' },
-  { id: 'blank-form', label: 'خالی امتحانی فارم', featureKey: 'exams.entry' }
+  { id: 'blank-form', label: 'خالی امتحانی فارم', featureKey: 'exams.entry' },
+  { id: 'sheet-entry', label: 'اندراج امتحانی شیٹ', featureKey: 'exams.entry', roles: ['admin', 'super_admin'] }
 ];
 
 export default function Exams() {
@@ -53,10 +55,13 @@ export default function Exams() {
     setClassesList: setContextClassesList
   } = useMadrasa();
 
-  const { loading: accessLoading, accessFor } = usePlanFeatureAccess();
+  const { loading: accessLoading, accessFor, role } = usePlanFeatureAccess();
   const [activeTab, setActiveTab] = useState(null);
-  const visibleExamTabs = EXAM_TABS.filter((tab) => accessFor(tab.featureKey).status !== 'hidden');
-  const currentTab = resolveFeatureTab(EXAM_TABS, activeTab, accessFor);
+  const visibleExamTabs = EXAM_TABS.filter((tab) => (
+    (!tab.roles || tab.roles.includes(role)) &&
+    accessFor(tab.featureKey).status !== 'hidden'
+  ));
+  const currentTab = resolveFeatureTab(visibleExamTabs, activeTab, accessFor);
   const currentTabDef = EXAM_TABS.find((tab) => tab.id === currentTab);
   const currentTabAccess = currentTabDef ? accessFor(currentTabDef.featureKey) : { status: 'hidden', message: '' };
   
@@ -167,7 +172,7 @@ export default function Exams() {
   const switchTab = (tab) => {
     if (accessLoading) return;
     const target = EXAM_TABS.find((item) => item.id === tab);
-    if (!target || accessFor(target.featureKey).status === 'hidden') return;
+    if (!target || accessFor(target.featureKey).status === 'hidden' || (target.roles && !target.roles.includes(role))) return;
     setActiveTab(tab);
     setMqClassStudents(null);
     setMqIndStudent(null);
@@ -1419,6 +1424,13 @@ export default function Exams() {
           activeMadrasa={activeMadrasa}
           classesList={classesList}
           records={records}
+          defaultYear={defaultExamYear}
+        />
+      )}
+      {currentTab === 'sheet-entry' && currentTabAccess.status === 'open' && (
+        <ExamSheetEntry
+          records={records}
+          classesList={classesList}
           defaultYear={defaultExamYear}
         />
       )}
