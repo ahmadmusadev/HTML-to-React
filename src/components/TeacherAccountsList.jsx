@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
+import { extractEdgeFunctionError } from '../utils/accountInviteValidation';
 import './TeacherAccountsList.css';
 
 const formatDate = (value) => {
@@ -10,9 +11,12 @@ const formatDate = (value) => {
 export default function TeacherAccountsList({ madrasaId, refreshKey }) {
   const [accounts, setAccounts] = useState([]);
   const [status, setStatus] = useState('loading');
+  // One account at a time: { id, step: 'confirm' | 'busy' | 'done' | 'error', password, message, copied }
+  const [reset, setReset] = useState(null);
 
   useEffect(() => {
     let active = true;
+    setReset(null);
     setStatus('loading');
     setAccounts([]);
     const load = async () => {
@@ -34,6 +38,71 @@ export default function TeacherAccountsList({ madrasaId, refreshKey }) {
       active = false;
     };
   }, [madrasaId, refreshKey]);
+
+  const resetPassword = async (id) => {
+    setReset({ id, step: 'busy' });
+    try {
+      const { data, error } = await supabase.functions.invoke('reset-teacher-password', {
+        body: { teacherId: id }
+      });
+      if (error) throw new Error(await extractEdgeFunctionError(error));
+      if (!data?.password) throw new Error(data?.error || '');
+      setReset({ id, step: 'done', password: data.password });
+    } catch (err) {
+      console.error('[Staff] Error resetting teacher password:', err);
+      // Server messages are Urdu; anything else (network, missing function) is replaced.
+      const message = /[\u0600-\u06FF]/.test(err.message)
+        ? err.message
+        : 'پاس ورڈ تبدیل نہیں ہو سکا۔ دوبارہ کوشش کریں۔';
+      setReset({ id, step: 'error', message });
+    }
+  };
+
+  const copyPassword = async () => {
+    try {
+      await navigator.clipboard.writeText(reset.password);
+      setReset((prev) => ({ ...prev, copied: true }));
+    } catch {
+      setReset((prev) => ({ ...prev, message: 'کاپی نہیں ہو سکا۔ پاس ورڈ ہاتھ سے لکھ لیں۔' }));
+    }
+  };
+
+  const renderReset = (account) => {
+    const current = reset?.id === account.id ? reset : null;
+    const locked = reset?.step === 'busy' || (reset?.step === 'done' && !current);
+    return (
+      <div className="teacher-accounts-reset">
+        {current?.step === 'confirm' && (
+          <>
+            <p>پرانا پاس ورڈ ختم ہو جائے گا۔ کیا آپ نیا پاس ورڈ بنانا چاہتے ہیں؟</p>
+            <button type="button" className="primary" onClick={() => resetPassword(account.id)}>ہاں، بنائیں</button>
+            <button type="button" onClick={() => setReset(null)}>منسوخ</button>
+          </>
+        )}
+        {current?.step === 'done' && (
+          <>
+            <p role="status">نیا پاس ورڈ ابھی کاپی کر لیں، یہ دوبارہ نہیں دکھایا جائے گا۔</p>
+            <code dir="ltr">{current.password}</code>
+            <button type="button" className="primary" onClick={copyPassword}>
+              {current.copied ? 'کاپی ہو گیا' : 'کاپی کریں'}
+            </button>
+            <button type="button" onClick={() => setReset(null)}>بند کریں</button>
+            {current.message && <p role="alert">{current.message}</p>}
+          </>
+        )}
+        {current?.step !== 'confirm' && current?.step !== 'done' && (
+          <button
+            type="button"
+            disabled={locked || current?.step === 'busy'}
+            onClick={() => setReset({ id: account.id, step: 'confirm' })}
+          >
+            {current?.step === 'busy' ? 'بن رہا ہے...' : 'نیا پاس ورڈ بنائیں'}
+          </button>
+        )}
+        {current?.step === 'error' && <p role="alert">{current.message}</p>}
+      </div>
+    );
+  };
 
   return (
     <details className="teacher-accounts" dir="rtl">
@@ -62,6 +131,7 @@ export default function TeacherAccountsList({ madrasaId, refreshKey }) {
                 <dt>بننے کی تاریخ</dt>
                 <dd><bdi dir="ltr">{formatDate(account.created_at)}</bdi></dd>
               </dl>
+              {renderReset(account)}
             </li>
           ))}
         </ul>

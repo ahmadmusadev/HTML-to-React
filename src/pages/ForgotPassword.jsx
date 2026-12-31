@@ -43,7 +43,7 @@ export default function ForgotPassword() {
       ) {
         msg = 'بہت زیادہ کوششیں کی گئیں۔ براہ کرم کچھ دیر بعد دوبارہ کوشش کریں۔';
       } else if (
-        err?.name === 'AuthRetryableFetchError' ||
+        (err?.name === 'AuthRetryableFetchError' && !(status >= 500)) ||
         rawMsg.includes('Failed to fetch') ||
         (typeof navigator !== 'undefined' && !navigator.onLine)
       ) {
@@ -60,7 +60,7 @@ export default function ForgotPassword() {
         rawMsg.includes('SMTP') ||
         rawMsg.includes('Internal Server Error')
       ) {
-        msg = 'ای میل سرور (SMTP) میں مسئلہ کی وجہ سے لنک نہیں بھیجا جا سکا۔ برائے مہربانی ادارے کے منتظم یا سپر ایڈمن سے رابطہ کریں۔';
+        msg = 'ای میل سرور میں مسئلہ کی وجہ سے لنک نہیں بھیجا جا سکا۔ برائے مہربانی ادارے کے منتظم یا سپر ایڈمن سے رابطہ کریں۔';
       } else if (
         rawMsg.toLowerCase().includes('user not found') ||
         rawMsg.toLowerCase().includes('email not found')
@@ -95,6 +95,10 @@ export default function ForgotPassword() {
           <h1 className="login-title">پاسورڈ بازیافت کریں</h1>
           <p className="login-subtitle">اپنا رجسٹرڈ ای میل درج کریں تاکہ ری سیٹ لنک ارسال کیا جا سکے</p>
         </div>
+
+        <p className="login-teacher-note" role="note">
+          اگر آپ استاد ہیں تو نیا پاس ورڈ اپنے مدرسے کے منتظم سے حاصل کریں۔
+        </p>
 
         {/* Success Alert */}
         {successMsg && (
