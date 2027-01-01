@@ -191,9 +191,52 @@ describe('ExamSheetEntry component', () => {
     fillScores('طالب علم اول', { q1: '10' });
     fireEvent.click(screen.getByRole('button', { name: 'محفوظ کریں' }));
 
-    const alert = await screen.findByRole('alert');
+    const alert = await screen.findByRole('alertdialog');
     expect(alert.textContent).toContain('طالب علم اول');
     expect(saveExamSheetData).not.toHaveBeenCalled();
+  });
+
+  it('shows error messages in a popup that stays until ٹھیک ہے is pressed', async () => {
+    renderComponent();
+    await loadSheet();
+
+    fillScores('طالب علم اول', { q1: '10' });
+    fireEvent.click(screen.getByRole('button', { name: 'محفوظ کریں' }));
+
+    const dialog = await screen.findByTestId('es-notice-dialog');
+    expect(dialog.getAttribute('role')).toBe('alertdialog');
+    expect(dialog.textContent).toContain('طالب علم اول');
+    expect(dialog.closest('.es-notice-overlay')).toBeTruthy();
+
+    await act(async () => { await Promise.resolve(); });
+    expect(screen.getByTestId('es-notice-dialog')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'ٹھیک ہے' }));
+    expect(screen.queryByTestId('es-notice-dialog')).toBeNull();
+    expect(saveExamSheetData).not.toHaveBeenCalled();
+  });
+
+  it('closes a success popup automatically after a few seconds', async () => {
+    renderComponent();
+    await loadSheet();
+
+    fireEvent.change(document.getElementById('esOverallReport'), { target: { value: 'رپورٹ' } });
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(screen.getByRole('button', { name: 'محفوظ کریں' }));
+      await act(async () => {
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+
+      expect(screen.getByTestId('es-notice-dialog').textContent)
+        .toContain('امتحانی شیٹ کامیابی سے محفوظ ہو گئی');
+
+      act(() => { vi.advanceTimersByTime(4000); });
+      expect(screen.queryByTestId('es-notice-dialog')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('shows errors and blocks saving for decimal and out-of-range values', async () => {
@@ -318,7 +361,7 @@ describe('ExamSheetEntry component', () => {
     saveExamSheetData.mockRejectedValueOnce(new Error('سرور سے رابطہ نہیں ہو سکا'));
 
     fireEvent.click(screen.getByRole('button', { name: 'محفوظ کریں' }));
-    const alert = await screen.findByRole('alert');
+    const alert = await screen.findByRole('alertdialog');
     expect(alert.textContent).toContain('سرور سے رابطہ نہیں ہو سکا');
     expect(screen.queryByText('امتحانی شیٹ کامیابی سے محفوظ ہو گئی')).toBeNull();
   });

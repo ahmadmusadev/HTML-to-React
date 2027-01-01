@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useMadrasa } from '../context/MadrasaContext';
 import { detectClassKind } from './ExamBlankForm';
 import { fetchExamSheetData, saveExamSheetData } from '../utils/examSheetApi';
@@ -43,6 +43,16 @@ export default function ExamSheetEntry({
 
   const loadRequestIdRef = useRef(0);
   const savingRef = useRef(false);
+
+  useEffect(() => {
+    if (!alertState || alertState.type !== 'success') return undefined;
+    const timer = setTimeout(() => {
+      setAlertState((prev) => (prev && prev.type === 'success' ? null : prev));
+    }, 4000);
+    return () => clearTimeout(timer);
+  }, [alertState]);
+
+  const dismissAlert = () => setAlertState(null);
 
   const selectedClassObj = useMemo(
     () => classesList.find(
@@ -424,11 +434,29 @@ export default function ExamSheetEntry({
       )}
 
       {alertState && (
-        <div
-          className={`es-alert es-alert--${alertState.type}`}
-          role={alertState.type === 'error' ? 'alert' : 'status'}
-        >
-          {alertState.text}
+        <div className="es-confirm-overlay es-notice-overlay">
+          <div
+            className={`es-confirm-dialog es-notice-dialog es-notice-dialog--${alertState.type}`}
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="esNoticeTitle"
+            aria-describedby="esNoticeText"
+            data-testid="es-notice-dialog"
+          >
+            <div className="es-notice-title" id="esNoticeTitle">
+              {alertState.type === 'success' ? 'کامیابی' : 'خرابی'}
+            </div>
+            <p className="es-notice-text" id="esNoticeText">{alertState.text}</p>
+            <div className="es-confirm-actions">
+              <button
+                type="button"
+                className="es-btn es-btn-primary"
+                onClick={dismissAlert}
+              >
+                ٹھیک ہے
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

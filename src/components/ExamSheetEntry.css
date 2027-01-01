@@ -162,36 +162,48 @@ html[data-theme="dark"] .es-btn-secondary {
   border-color: #3f3f46;
 }
 
-/* Alerts */
-.es-alert {
-  margin: 12px 0;
-  padding: 12px 14px;
-  border-radius: 8px;
-  font-size: 0.92rem;
-  font-weight: 700;
-  border: 1px solid transparent;
-  line-height: 1.6;
+/* Popup notices (visible at any scroll position) */
+.es-notice-overlay {
+  z-index: 12100;
 }
 
-.es-alert--success {
+.es-notice-dialog {
+  max-width: 420px;
+}
+
+.es-notice-title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+
+.es-notice-text {
+  margin: 0 0 16px 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.75;
+  word-break: break-word;
+}
+
+.es-notice-dialog--success {
   background: #f0fdf4;
   border-color: #bbf7d0;
   color: #166534;
 }
 
-html[data-theme="dark"] .es-alert--success {
-  background: #064e3b;
-  border-color: #047857;
-  color: #86efac;
-}
-
-.es-alert--error {
+.es-notice-dialog--error {
   background: #fef2f2;
   border-color: #fecaca;
   color: #991b1b;
 }
 
-html[data-theme="dark"] .es-alert--error {
+html[data-theme="dark"] .es-notice-dialog--success {
+  background: #064e3b;
+  border-color: #047857;
+  color: #86efac;
+}
+
+html[data-theme="dark"] .es-notice-dialog--error {
   background: #451a1a;
   border-color: #7f1d1d;
   color: #fca5a5;
