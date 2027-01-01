@@ -346,3 +346,5 @@ src/styles/a4-print.css and src/utils/printPage.js.
     must be Urdu only. Only values entered by users (names, numbers, dates) may contain Latin
     characters. Fee Print is exempt. A test must fail if a print's static labels contain Latin
     letters.
+
+Note: The exam forms (blank and filled) are an approved exception to this A4 standard (6mm margins on all sides, fonts below 10pt).

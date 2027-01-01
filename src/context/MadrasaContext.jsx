@@ -28,6 +28,7 @@ const LOGO_REMOTE_ERROR_URDU = 'لوگو سرور پر محفوظ نہیں ہو 
 
 export function MadrasaProvider({ children }) {
   const { profile, user, role, loading: authLoading } = useAuth();
+  const userId = user?.id || null;
 
   const activeMadrasaId = profile?.madrasa_id || null;
   const [activeMadrasa, setActiveMadrasa] = useState(null);
@@ -197,7 +198,7 @@ export function MadrasaProvider({ children }) {
 
     if (authLoading) return;
 
-    if (!user) {
+    if (!userId) {
       setActiveMadrasa(null);
       setMadrasaError(null);
       return;
@@ -215,7 +216,7 @@ export function MadrasaProvider({ children }) {
         setMadrasaError('آپ کے اکاؤنٹ کے ساتھ کوئی مدرسہ منسلک نہیں ہے۔ براہ کرم سپر ایڈمن سے رابطہ کریں۔');
       }
     }
-  }, [user, activeMadrasaId, role, authLoading]);
+  }, [userId, activeMadrasaId, role, authLoading]);
 
   // Auto-flush effect: on mount if online, on 'online' event, and subscribe to queue changes
   useEffect(() => {
@@ -310,7 +311,7 @@ export function MadrasaProvider({ children }) {
   };
 
   useEffect(() => {
-    if (authLoading || !user || !isCloudLogo(activeMadrasaId)) return undefined;
+    if (authLoading || !userId || !isCloudLogo(activeMadrasaId)) return undefined;
     let cancelled = false;
     const version = logoVersionRef.current;
     const isStale = () => cancelled || version !== logoVersionRef.current;
@@ -335,7 +336,7 @@ export function MadrasaProvider({ children }) {
     return () => {
       cancelled = true;
     };
-  }, [user, activeMadrasaId, role, authLoading]);
+  }, [userId, activeMadrasaId, role, authLoading]);
 
   const uploadLogo = (file, madrasaId = activeMadrasaId) => {
     return new Promise((resolve, reject) => {
