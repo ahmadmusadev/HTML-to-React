@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import PrintPortal from './PrintPortal';
 import useA4PrintPortal from '../utils/useA4PrintPortal';
+import { PRINT_SCALE_OPTIONS, buildFilledExamPages } from '../utils/examPrintLayout';
 import './ExamBlankFormPrint.css';
 
 const EXAM_OPTIONS = [
@@ -10,20 +11,30 @@ const EXAM_OPTIONS = [
 
 const KIND_OPTIONS = [
   { value: 'حفظ', label: 'حفظ' },
-  { value: 'ناظرہ', label: 'ناظرہ' }
+  { value: 'ناظرہ', label: 'ناظرہ' },
+  { value: 'قاعدہ', label: 'قاعدہ' }
 ];
 
 const ROWS_PER_PAGE = 20;
-const PRINT_SCALE_OPTIONS = [100, 99, 98, 97, 96, 95, 94, 93, 92, 91, 90];
+
+const SUMMARY_GRADE_KEYS = ['ممتاز', 'جید جداً', 'جید', 'مقبول', 'راسب'];
 
 /**
- * کلاس کے نام سے حفظ یا ناظرہ خودکار شناخت کرنے کے لیے ہیلپر فنکشن
+ * کلاس کے نام سے قاعدہ، ناظرہ یا حفظ خودکار شناخت کرنے کے لیے ہیلپر فنکشن
  */
 export function detectClassKind(classObj) {
   if (!classObj) return 'حفظ';
   const raw = String(
     classObj.name || classObj.className || classObj.class_name || classObj.category || ''
   ).toLowerCase();
+  if (
+    raw.includes('قاعدہ') ||
+    raw.includes('قاعده') ||
+    raw.includes('qaida') ||
+    raw.includes('qaeda')
+  ) {
+    return 'قاعدہ';
+  }
   if (raw.includes('ناظرہ') || raw.includes('nazra') || raw.includes('nazira')) {
     return 'ناظرہ';
   }
@@ -44,7 +55,7 @@ export function paginateExamRows(rows, perPage = 20) {
   return chunks;
 }
 
-function ExamBlankFormSheets({
+export function ExamBlankFormSheets({
   madrasaName,
   examLabel,
   classKind,
@@ -52,27 +63,80 @@ function ExamBlankFormSheets({
   year,
   examinerName,
   examDate,
-  chunks,
-  perPage,
-  printScale = 100
+  chunks = [],
+  perPage = ROWS_PER_PAGE,
+  printScale = 100,
+  filled = null
 }) {
   const scaleFactor = Number(printScale) / 100;
-  return (
-    <div
-      className={`ebf-print-root ebf-rows-${perPage}`}
-      dir="rtl"
-      style={{ '--ebf-scale': String(scaleFactor) }}
-    >
-      {chunks.map((chunk, pageIndex) => {
+  const isFilled = Boolean(filled);
+  const filledPages = isFilled
+    ? buildFilledExamPages({
+        rows: filled.rows || [],
+        perPage,
+        printScale,
+        overallReport: filled.overallReport || '',
+        examinerName: examinerName || filled.examinerName || '',
+        classNameLabel,
+        madrasaName
+      })
+    : null;
+  const pageEntries = isFilled
+    ? filledPages.map((page, pageIndex) => {
         const isFirst = pageIndex === 0;
-        const isLast = pageIndex === chunks.length - 1;
+        const hasRows = page.rows.length > 0;
+        const isFullPage = hasRows && page.rows.length >= perPage;
+        const sheetClasses = [
+          'ebf-sheet',
+          isFullPage ? (isFirst ? 'ebf-sheet--full-first' : 'ebf-sheet--full-next') : 'ebf-sheet--partial',
+          !hasRows ? 'ebf-sheet--footer' : ''
+        ].filter(Boolean).join(' ');
+        return {
+          key: `ebf-page-${pageIndex}`,
+          chunk: page.rows,
+          isFirst,
+          isLast: pageIndex === filledPages.length - 1,
+          hasTable: hasRows,
+          footerPart: page.footer,
+          sheetClasses
+        };
+      })
+    : chunks.map((chunk, pageIndex) => {
+        const isFirst = pageIndex === 0;
         const isFullPage = chunk.length >= perPage;
         const sheetClasses = [
           'ebf-sheet',
           isFullPage ? (isFirst ? 'ebf-sheet--full-first' : 'ebf-sheet--full-next') : 'ebf-sheet--partial'
         ].join(' ');
+        return {
+          key: `ebf-page-${pageIndex}`,
+          chunk,
+          isFirst,
+          isLast: pageIndex === chunks.length - 1,
+          hasTable: true,
+          footerPart: pageIndex === chunks.length - 1
+            ? { summary: true, reportText: '', reportEmpty: true, signatures: true }
+            : null,
+          sheetClasses
+        };
+      });
+  const formatCell = (value) => {
+    if (!isFilled || value === null || value === undefined) return '';
+    return String(value);
+  };
+  const filledSummary = isFilled ? (filled.summary || null) : null;
+  return (
+    <div
+      className={`ebf-print-root ebf-rows-${perPage}${isFilled ? ' ebf-filled' : ''}`}
+      dir="rtl"
+      style={{ '--ebf-scale': String(scaleFactor) }}
+    >
+      {pageEntries.map(({ key, chunk, isFirst, isLast, hasTable, footerPart, sheetClasses }) => {
+        const showFooter = isFilled ? Boolean(footerPart) : isLast;
+        const showSummary = !isFilled || (footerPart && footerPart.summary);
+        const showSign = !isFilled || (footerPart && footerPart.signatures);
         return (
-          <div className={sheetClasses} key={`ebf-page-${pageIndex}`}>
+          <div className={sheetClasses} key={key}>
             {isFirst && (
               <div className="ebf-header">
                 <div className="ebf-madrasa-name">{madrasaName}</div>
@@ -96,12 +160,13 @@ function ExamBlankFormSheets({
                   </span>
                   <span className="ebf-meta-item">
                     تاریخ:{' '}
-                    <span className="ebf-meta-value">{examDate || ''}</span>
+                    <span className="ebf-meta-value">{isFilled ? '' : (examDate || '')}</span>
                   </span>
                 </div>
               </div>
             )}
 
+            {hasTable && (
             <div className="ebf-table-wrap">
               <table className="ebf-table" dir="rtl">
                 <colgroup>
@@ -150,32 +215,36 @@ function ExamBlankFormSheets({
                 </thead>
                 <tbody>
                   {chunk.map((row) => (
-                    <tr key={`ebf-row-${row.num}`}>
+                    <tr key={`ebf-row-${row.key ?? row.num}`}>
                       <td>{row.num}</td>
                       <td>{row.regNo}</td>
                       <td className="ebf-name-cell">{row.fullName}</td>
-                      <td />
-                      <td />
-                      <td />
-                      <td />
-                      <td />
-                      <td />
-                      <td />
-                      <td />
-                      <td />
-                      <td />
-                      <td />
-                      <td />
-                      <td />
-                      <td />
+                      <td>{formatCell(row.para)}</td>
+                      <td>{formatCell(row.ruku)}</td>
+                      <td>{formatCell(row.q1)}</td>
+                      <td>{formatCell(row.q2)}</td>
+                      <td>{formatCell(row.q3)}</td>
+                      <td>{formatCell(row.q4)}</td>
+                      <td>{formatCell(row.totalHifz)}</td>
+                      <td>{formatCell(row.tajweed)}</td>
+                      <td>{formatCell(row.duasNamaz)}</td>
+                      <td>{formatCell(row.cleanliness)}</td>
+                      <td>{formatCell(row.confidence)}</td>
+                      <td>{formatCell(row.totalMarks)}</td>
+                      <td>{formatCell(row.grade)}</td>
+                      <td className={isFilled ? 'ebf-remarks-cell' : undefined}>
+                        {formatCell(row.remarks)}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
+            )}
 
-            {isLast && (
-              <div className="ebf-footer">
+            {showFooter && (
+              <div className={`ebf-footer${isFilled && !hasTable ? ' ebf-footer--standalone' : ''}`}>
+                {showSummary && (
                 <table className="ebf-summary-table" dir="rtl">
                   <colgroup>
                     <col style={{ width: '13%' }} />
@@ -202,68 +271,113 @@ function ExamBlankFormSheets({
                   <tbody>
                     <tr>
                       <td className="ebf-row-label">تعداد</td>
-                      <td />
-                      <td />
-                      <td />
-                      <td />
-                      <td />
-                      <td rowSpan={2} className="ebf-tall-cell" />
-                      <td rowSpan={2} className="ebf-tall-cell ebf-slash-cell">
-                        <div className="ebf-slash-box">
-                          <svg
-                            className="ebf-slash-svg"
-                            viewBox="0 0 100 100"
-                            preserveAspectRatio="none"
-                            aria-hidden="true"
-                          >
-                            <line
-                              x1="0"
-                              y1="100"
-                              x2="100"
-                              y2="0"
-                              stroke="#000000"
-                              strokeWidth="1"
-                            />
-                          </svg>
-                          <span className="ebf-slash-top" />
-                          <span className="ebf-slash-bottom" />
-                        </div>
-                      </td>
+                      {SUMMARY_GRADE_KEYS.map((grade) => (
+                        <td key={grade}>
+                          {isFilled && filledSummary ? (filledSummary.counts?.[grade] ?? 0) : ''}
+                        </td>
+                      ))}
+                      {isFilled ? (
+                        <>
+                          <td rowSpan={2} className="ebf-tall-cell">
+                            {filledSummary ? (filledSummary.absent ?? 0) : ''}
+                          </td>
+                          <td rowSpan={2} className="ebf-tall-cell ebf-total-filled-cell">
+                            {filledSummary && (
+                              <div className="ebf-total-filled">
+                                <span className="ebf-total-line">
+                                  شریک: {filledSummary.participants}
+                                </span>
+                                <span className="ebf-total-line">
+                                  کل: {filledSummary.total}
+                                </span>
+                              </div>
+                            )}
+                          </td>
+                        </>
+                      ) : (
+                        <>
+                          <td rowSpan={2} className="ebf-tall-cell" />
+                          <td rowSpan={2} className="ebf-tall-cell ebf-slash-cell">
+                            <div className="ebf-slash-box">
+                              <svg
+                                className="ebf-slash-svg"
+                                viewBox="0 0 100 100"
+                                preserveAspectRatio="none"
+                                aria-hidden="true"
+                              >
+                                <line
+                                  x1="0"
+                                  y1="100"
+                                  x2="100"
+                                  y2="0"
+                                  stroke="#000000"
+                                  strokeWidth="1"
+                                />
+                              </svg>
+                              <span className="ebf-slash-top" />
+                              <span className="ebf-slash-bottom" />
+                            </div>
+                          </td>
+                        </>
+                      )}
                     </tr>
                     <tr>
                       <td className="ebf-row-label">فیصد</td>
-                      <td />
-                      <td />
-                      <td />
-                      <td />
-                      <td />
+                      {SUMMARY_GRADE_KEYS.map((grade) => {
+                        const pct = isFilled && filledSummary
+                          ? filledSummary.percentages?.[grade]
+                          : null;
+                        return (
+                          <td key={grade}>
+                            {isFilled && filledSummary
+                              ? (pct !== null && pct !== undefined ? `${pct}%` : '—')
+                              : ''}
+                          </td>
+                        );
+                      })}
                     </tr>
                   </tbody>
                 </table>
+                )}
 
-                <div className="ebf-report-lines">
-                  <div className="ebf-report-line-row">
-                    <span className="ebf-report-label">مجموعی رپورٹ:</span>
-                    <span className="ebf-report-rule" />
+                {isFilled && footerPart && !footerPart.reportEmpty ? (
+                  <div className="ebf-report-lines">
+                    <div className="ebf-report-line-row ebf-report-line-row--text">
+                      <span className="ebf-report-label">مجموعی رپورٹ:</span>
+                      <span className="ebf-report-text">{footerPart.reportText}</span>
+                    </div>
                   </div>
-                  <div className="ebf-report-line-row">
-                    <span className="ebf-report-rule" />
+                ) : (
+                  <div className="ebf-report-lines">
+                    <div className="ebf-report-line-row">
+                      <span className="ebf-report-label">مجموعی رپورٹ:</span>
+                      <span className="ebf-report-rule" />
+                    </div>
+                    <div className="ebf-report-line-row">
+                      <span className="ebf-report-rule" />
+                    </div>
+                    <div className="ebf-report-line-row">
+                      <span className="ebf-report-rule" />
+                    </div>
                   </div>
-                  <div className="ebf-report-line-row">
-                    <span className="ebf-report-rule" />
-                  </div>
-                </div>
+                )}
 
+                {showSign && (
                 <div className="ebf-sign-row">
                   <div className="ebf-sign-item">
                     <span className="ebf-sign-label">نام ممتحن:</span>
-                    <span className="ebf-sign-line" />
+                    {isFilled ? (
+                      <span className="ebf-sign-value">{examinerName || ''}</span>
+                    ) : (
+                      <span className="ebf-sign-line" />
+                    )}
                   </div>
                   <div className="ebf-sign-item">
                     <span className="ebf-sign-label">دستخط ممتحن:</span>
                     <span className="ebf-sign-line" />
                   </div>
                 </div>
+                )}
               </div>
             )}
           </div>

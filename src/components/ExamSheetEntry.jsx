@@ -1,6 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useMadrasa } from '../context/MadrasaContext';
-import { detectClassKind } from './ExamBlankForm';
+import { detectClassKind, ExamBlankFormSheets } from './ExamBlankForm';
+import { PRINT_SCALE_OPTIONS } from '../utils/examPrintLayout';
+import PrintPortal from './PrintPortal';
+import useA4PrintPortal from '../utils/useA4PrintPortal';
 import { fetchExamSheetData, saveExamSheetData } from '../utils/examSheetApi';
 import {
   EXAM_OPTIONS,
@@ -18,12 +21,66 @@ import './ExamSheetEntry.css';
 
 const EMPTY_SHEET = { overall_report: '', examiner_name: '' };
 
+function buildFilledPrintRows(rows = []) {
+  return rows.map((row, index) => {
+    const name = (row.name || '').trim();
+    const father = (row.father || '').trim();
+    const fullName = name && father ? `${name} ولد ${father}` : name || father || '';
+    const base = {
+      key: row.studentId || `row-${index}`,
+      num: index + 1,
+      regNo: row.rollNo || '',
+      fullName,
+      para: '',
+      ruku: '',
+      q1: '',
+      q2: '',
+      q3: '',
+      q4: '',
+      totalHifz: '',
+      tajweed: '',
+      duasNamaz: '',
+      cleanliness: '',
+      confidence: '',
+      totalMarks: '',
+      grade: '',
+      remarks: ''
+    };
+    const saved = Boolean(row.originallySaved) && !row.touched;
+    if (!saved) return base;
+    const remarks = row.remarks || '';
+    if (row.absent) {
+      return { ...base, grade: 'غیر حاضر', remarks };
+    }
+    const evaluation = evaluateRow(row);
+    const parsed = evaluation.parsed || {};
+    const val = (value) => (value === null || value === undefined ? '' : value);
+    return {
+      ...base,
+      para: val(parsed.para),
+      ruku: val(parsed.ruku),
+      q1: val(parsed.q1),
+      q2: val(parsed.q2),
+      q3: val(parsed.q3),
+      q4: val(parsed.q4),
+      totalHifz: val(evaluation.totalHifz),
+      tajweed: val(parsed.tajweed),
+      duasNamaz: val(parsed.duas_namaz),
+      cleanliness: val(parsed.cleanliness),
+      confidence: val(parsed.confidence),
+      totalMarks: val(evaluation.totalMarks),
+      grade: evaluation.grade || '',
+      remarks
+    };
+  });
+}
+
 export default function ExamSheetEntry({
   records = [],
   classesList = [],
   defaultYear = String(new Date().getFullYear())
 }) {
-  const { activeMadrasaId } = useMadrasa() || {};
+  const { activeMadrasaId, activeMadrasa } = useMadrasa() || {};
 
   const [examType, setExamType] = useState('shashmahi');
   const [classId, setClassId] = useState('');
@@ -40,9 +97,17 @@ export default function ExamSheetEntry({
   const [saving, setSaving] = useState(false);
   const [alertState, setAlertState] = useState(null);
   const [pendingChange, setPendingChange] = useState(null);
+  const [printScale, setPrintScale] = useState(100);
+  const [printJob, setPrintJob] = useState(null);
 
   const loadRequestIdRef = useRef(0);
   const savingRef = useRef(false);
+
+  const { isPrinting, startPrint } = useA4PrintPortal(
+    'printing-exam-blank-form',
+    'landscape',
+    { pageMargin: '6mm 6mm' }
+  );
 
   useEffect(() => {
     if (!alertState || alertState.type !== 'success') return undefined;
@@ -81,6 +146,13 @@ export default function ExamSheetEntry({
     overallReport !== savedSheet.overall_report ||
     examinerName !== savedSheet.examiner_name;
   const hasUnsavedInput = rowsDirty || sheetDirty;
+  const hasSavedData = useMemo(
+    () =>
+      rows.some((row) => row.originallySaved) ||
+      Boolean((savedSheet.overall_report || '').trim()) ||
+      Boolean((savedSheet.examiner_name || '').trim()),
+    [rows, savedSheet]
+  );
 
   const resetLoadedData = () => {
     loadRequestIdRef.current += 1;
@@ -92,6 +164,7 @@ export default function ExamSheetEntry({
     setExaminerName('');
     setSavedSheet(EMPTY_SHEET);
     setAlertState(null);
+    setPrintJob(null);
   };
 
   const applyFilterChange = (field, value) => {
@@ -158,6 +231,7 @@ export default function ExamSheetEntry({
     setOverallReport('');
     setExaminerName('');
     setSavedSheet(EMPTY_SHEET);
+    setPrintJob(null);
 
     try {
       const data = await fetchExamSheetData({
@@ -306,6 +380,46 @@ export default function ExamSheetEntry({
       savingRef.current = false;
       setSaving(false);
     }
+  };
+
+  const handlePrint = () => {
+    if (savingRef.current) return;
+    setAlertState(null);
+    if (loading) {
+      setAlertState({ type: 'error', text: 'ڈیٹا لوڈ ہو رہا ہے، انتظار کریں۔' });
+      return;
+    }
+    if (!loaded || !loadedContext) {
+      setAlertState({ type: 'error', text: 'پہلے طلباء لوڈ کریں' });
+      return;
+    }
+    if (hasUnsavedInput) {
+      setAlertState({
+        type: 'error',
+        text: 'پرنٹ کرنے سے پہلے غیر محفوظ تبدیلیاں محفوظ کریں۔'
+      });
+      return;
+    }
+    if (!hasSavedData) {
+      setAlertState({
+        type: 'error',
+        text: 'ابھی تک کوئی ڈیٹا محفوظ نہیں ہے۔ پہلے امتحانی شیٹ محفوظ کریں۔'
+      });
+      return;
+    }
+    setPrintJob({
+      madrasaName: activeMadrasa?.name || 'جامعہ حفظ القرآن الکریم',
+      examLabel: loadedContext.examType === 'salana' ? 'سالانہ امتحان' : 'ششماہی امتحان',
+      classKind: loadedContext.classKind,
+      classNameLabel: loadedContext.classNameLabel,
+      year: loadedContext.year,
+      examinerName: savedSheet.examiner_name || '',
+      overallReport: savedSheet.overall_report || '',
+      rows: buildFilledPrintRows(rows),
+      summary: computeSummary(rows),
+      printScale
+    });
+    startPrint();
   };
 
   const renderNumberInput = (row, index, field, evaluation) => {
@@ -643,8 +757,51 @@ export default function ExamSheetEntry({
             >
               {saving ? 'محفوظ ہو رہا ہے...' : 'محفوظ کریں'}
             </button>
+            <div className="es-print-scale">
+              <label htmlFor="esPrintScale">پرنٹ اسکیل</label>
+              <select
+                id="esPrintScale"
+                value={printScale}
+                onChange={(e) => setPrintScale(Number(e.target.value))}
+                disabled={saving}
+              >
+                {PRINT_SCALE_OPTIONS.map((pct) => (
+                  <option key={pct} value={pct}>{pct}%</option>
+                ))}
+              </select>
+            </div>
+            <button
+              type="button"
+              className="es-btn es-btn-secondary"
+              onClick={handlePrint}
+              disabled={saving || loading || !loaded || !loadedContext}
+            >
+              پرنٹ کریں
+            </button>
           </div>
         </div>
+      )}
+
+      {isPrinting && printJob && (
+        <PrintPortal>
+          <ExamBlankFormSheets
+            madrasaName={printJob.madrasaName}
+            examLabel={printJob.examLabel}
+            classKind={printJob.classKind}
+            classNameLabel={printJob.classNameLabel}
+            year={printJob.year}
+            examinerName={printJob.examinerName}
+            examDate=""
+            perPage={20}
+            printScale={printJob.printScale}
+            filled={{
+              rows: printJob.rows,
+              summary: printJob.summary,
+              overallReport: printJob.overallReport,
+              examinerName: printJob.examinerName
+            }}
+          />
+        </PrintPortal>
       )}
     </div>
   );

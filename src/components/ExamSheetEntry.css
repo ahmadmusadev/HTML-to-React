@@ -99,6 +99,25 @@ html[data-theme="dark"] .exam-sheet-entry select option {
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
+  align-items: flex-end;
+}
+
+.es-print-scale {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 120px;
+}
+
+.es-print-scale label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text, #0f172a);
+}
+
+.exam-sheet-entry .es-print-scale select {
+  width: 120px;
+  min-height: 40px;
 }
 
 .es-btn {
@@ -635,6 +654,14 @@ html[data-theme="dark"] .es-summary-table thead th {
   }
 
   .es-btn {
+    width: 100%;
+  }
+
+  .es-print-scale {
+    width: 100%;
+  }
+
+  .exam-sheet-entry .es-print-scale select {
     width: 100%;
   }
 
