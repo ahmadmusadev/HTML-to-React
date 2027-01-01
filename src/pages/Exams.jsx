@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useMadrasa } from '../context/MadrasaContext';
 import { usePlanFeatureAccess, resolveFeatureTab } from '../hooks/usePlanFeatureAccess';
 import PlanLockedPage from '../components/PlanLockedPage';
@@ -140,6 +140,7 @@ export default function Exams() {
   const [mqTermSelect, setMqTermSelect] = useState('first');
   const [mqYear, setMqYear] = useState(defaultExamYear);
   const [mqClassStudents, setMqClassStudents] = useState(null);
+  const mqClassLoadSeqRef = useRef(0);
 
   // Sub-tab 2: Miqdar Individual state
   const [mqIndId, setMqIndId] = useState('');
@@ -151,12 +152,14 @@ export default function Exams() {
   const [mqIndEndPara, setMqIndEndPara] = useState('');
   const [mqIndEndRuku, setMqIndEndRuku] = useState('');
   const [mqIndMsg, setMqIndMsg] = useState('');
+  const mqIndLoadSeqRef = useRef(0);
 
   // Sub-tab 3: Result Entry state
   const [reClassSelect, setReClassSelect] = useState('');
   const [reTermSelect, setReTermSelect] = useState('first');
   const [reYear, setReYear] = useState(defaultExamYear);
   const [reStudents, setReStudents] = useState(null);
+  const reLoadSeqRef = useRef(0);
 
   // Sub-tab 4: Class Result state
   const [crExamClass, setCrExamClass] = useState('');
@@ -169,11 +172,34 @@ export default function Exams() {
   const [indExamYear, setIndExamYear] = useState(defaultExamYear);
   const [indResultsData, setIndResultsData] = useState(null);
 
+  const resetMiqdarClassLoad = () => {
+    mqClassLoadSeqRef.current += 1;
+    setMqClassStudents(null);
+  };
+
+  const resetMiqdarIndividualLoad = () => {
+    mqIndLoadSeqRef.current += 1;
+    setMqIndStudent(null);
+    setMqIndStartPara('');
+    setMqIndStartRuku('');
+    setMqIndEndPara('');
+    setMqIndEndRuku('');
+    setMqIndMsg('');
+  };
+
+  const resetResultEntryLoad = () => {
+    reLoadSeqRef.current += 1;
+    setReStudents(null);
+  };
+
   const switchTab = (tab) => {
     if (accessLoading) return;
     const target = EXAM_TABS.find((item) => item.id === tab);
     if (!target || accessFor(target.featureKey).status === 'hidden' || (target.roles && !target.roles.includes(role))) return;
     setActiveTab(tab);
+    mqClassLoadSeqRef.current += 1;
+    mqIndLoadSeqRef.current += 1;
+    reLoadSeqRef.current += 1;
     setMqClassStudents(null);
     setMqIndStudent(null);
     setMqIndMsg('');
@@ -245,25 +271,31 @@ export default function Exams() {
   // Load Sub-tab 1: Miqdar Class
   const loadMiqdarClass = async () => {
     if (!mqClassSelect) { alert('کلاس منتخب کریں'); return; }
-    const students = getActiveStudentsByClass(mqClassSelect);
+    const loadSeq = ++mqClassLoadSeqRef.current;
+    const selectedClass = mqClassSelect;
+    const selectedTerm = mqTermSelect;
+    const selectedYear = mqYear;
+    const students = getActiveStudentsByClass(selectedClass);
     if (!students.length) { alert('اس کلاس میں کوئی طالب علم نہیں'); setMqClassStudents(null); return; }
     
-    const cls = classesList.find(c => c.id === mqClassSelect || c.name === mqClassSelect || c.class_name === mqClassSelect);
+    const cls = classesList.find(c => c.id === selectedClass || c.name === selectedClass || c.class_name === selectedClass);
 
     let existing = [];
     try {
       const fetched = await fetchExamMiqdarFromSupabase({
-        class_id: mqClassSelect,
-        term: mqTermSelect,
-        year: parseInt(mqYear)
+        class_id: selectedClass,
+        term: selectedTerm,
+        year: parseInt(selectedYear)
       });
       existing = (fetched || []).map(mapExamMiqdarToUi).filter(Boolean);
     } catch (e) {
       console.warn('Failed to fetch miqdar from Supabase, checking local state:', e);
-      existing = examMiqdar.filter(m => (m.classId === mqClassSelect || m.class_id === mqClassSelect) && m.term === mqTermSelect && String(m.year) === String(mqYear));
+      existing = examMiqdar.filter(m => (m.classId === selectedClass || m.class_id === selectedClass) && m.term === selectedTerm && String(m.year) === String(selectedYear));
     }
 
-    const { startMonth, byStudentKey } = await fetchTermStartLiteracyMap(mqClassSelect, cls, mqTermSelect, mqYear);
+    if (loadSeq !== mqClassLoadSeqRef.current) return;
+
+    const { startMonth, byStudentKey } = await fetchTermStartLiteracyMap(selectedClass, cls, selectedTerm, selectedYear);
     let autoSyncedCount = 0;
 
     const loadedStudents = students.map(s => {
@@ -319,8 +351,10 @@ export default function Exams() {
       };
     });
 
+    if (loadSeq !== mqClassLoadSeqRef.current) return;
+
     setMqClassStudents({
-      title: `${cls ? (cls.class_name || cls.name) : ''} — ${mqTermSelect === 'first' ? 'پہلی' : 'دوسری'} ششماہی ${mqYear}`,
+      title: `${cls ? (cls.class_name || cls.name) : ''} — ${selectedTerm === 'first' ? 'پہلی' : 'دوسری'} ششماہی ${selectedYear}`,
       startMonth,
       autoSyncedCount,
       list: loadedStudents
@@ -397,8 +431,8 @@ export default function Exams() {
         const next = [...prev];
         updatedMapped.forEach(u => {
           const idx = next.findIndex(m =>
-            (u.studentId && (m.studentId === u.studentId || m.student_id === u.studentId)) ||
-            (u.regNo && m.regNo === u.regNo) &&
+            ((u.studentId && (m.studentId === u.studentId || m.student_id === u.studentId)) ||
+              (u.regNo && m.regNo === u.regNo)) &&
             m.term === u.term &&
             String(m.year) === String(u.year)
           );
@@ -418,6 +452,9 @@ export default function Exams() {
   const loadMiqdarIndividual = async () => {
     const id = mqIndId.trim();
     if (!id) { alert('رجسٹریشن نمبر درج کریں'); return; }
+    const loadSeq = ++mqIndLoadSeqRef.current;
+    const selectedTerm = mqIndTerm;
+    const selectedYear = mqIndYear;
     const s = records.find(r => r.isAdmissionProfile && (String(r.admRegNo).trim() === id || String(r.roll_number || '').trim() === id || String(r.id).trim() === id));
     if (!s) { alert('طالب علم نہیں ملا'); setMqIndStudent(null); return; }
     
@@ -425,8 +462,8 @@ export default function Exams() {
     try {
       const fetched = await fetchExamMiqdarFromSupabase({
         student_id: s.id,
-        term: mqIndTerm,
-        year: parseInt(mqIndYear)
+        term: selectedTerm,
+        year: parseInt(selectedYear)
       });
       if (fetched && fetched.length > 0) {
         prev = mapExamMiqdarToUi(fetched[0]) || {};
@@ -436,7 +473,7 @@ export default function Exams() {
     }
 
     if (!prev.id && !prev.targetRuku) {
-      prev = examMiqdar.find(m => ((m.studentId && m.studentId === s.id) || m.regNo === id) && m.term === mqIndTerm && String(m.year) === String(mqIndYear)) || {};
+      prev = examMiqdar.find(m => ((m.studentId && m.studentId === s.id) || m.regNo === id) && m.term === selectedTerm && String(m.year) === String(selectedYear)) || {};
     }
 
     let startParaVal = prev.startPara !== undefined ? prev.startPara : '';
@@ -446,7 +483,7 @@ export default function Exams() {
     let msg = '';
 
     if (!prev.startPara && !prev.startRuku && !prev.endPara && !prev.endRuku) {
-      const { startMonth, byStudentKey } = await fetchTermStartLiteracyMap(null, null, mqIndTerm, mqIndYear);
+      const { startMonth, byStudentKey } = await fetchTermStartLiteracyMap(null, null, selectedTerm, selectedYear);
       const litRow = byStudentKey.get(`id:${s.id}`) || byStudentKey.get(`reg:${String(s.admRegNo || s.roll_number || id).trim()}`);
       const litStartPara = litRow && litRow.start_para !== '' && litRow.start_para !== null && litRow.start_para !== undefined ? Number(litRow.start_para) : 0;
       const litStartPage = litRow && litRow.start_page !== '' && litRow.start_page !== null && litRow.start_page !== undefined ? Number(litRow.start_page) : 0;
@@ -461,6 +498,8 @@ export default function Exams() {
         }
       }
     }
+
+    if (loadSeq !== mqIndLoadSeqRef.current) return;
 
     setMqIndStudent(s);
     setMqIndStartPara(startParaVal);
@@ -511,8 +550,8 @@ export default function Exams() {
       setExamMiqdar(prev => {
         const next = [...prev];
         const idx = next.findIndex(m =>
-          (rec.student_id && (m.studentId === rec.student_id || m.student_id === rec.student_id)) ||
-          (rec.regNo && m.regNo === rec.regNo) &&
+          ((rec.student_id && (m.studentId === rec.student_id || m.student_id === rec.student_id)) ||
+            (rec.regNo && m.regNo === rec.regNo)) &&
           m.term === rec.term &&
           String(m.year) === String(rec.year)
         );
@@ -542,10 +581,14 @@ export default function Exams() {
   // Load Sub-tab 3: Result Entry
   const loadResultEntry = async () => {
     if (!reClassSelect) { alert('کلاس منتخب کریں'); return; }
-    const students = getActiveStudentsByClass(reClassSelect);
+    const loadSeq = ++reLoadSeqRef.current;
+    const selectedClass = reClassSelect;
+    const selectedTerm = reTermSelect;
+    const selectedYear = reYear;
+    const students = getActiveStudentsByClass(selectedClass);
     if (!students.length) { alert('اس کلاس میں کوئی طالب علم نہیں'); setReStudents(null); return; }
     
-    const cls = classesList.find(c => c.id === reClassSelect || c.name === reClassSelect || c.class_name === reClassSelect);
+    const cls = classesList.find(c => c.id === selectedClass || c.name === selectedClass || c.class_name === selectedClass);
 
     let miqdarList = [];
     let resultsList = [];
@@ -553,22 +596,22 @@ export default function Exams() {
     try {
       const [fetchedMiqdar, fetchedResults] = await Promise.all([
         fetchExamMiqdarFromSupabase({
-          class_id: reClassSelect,
-          term: reTermSelect,
-          year: parseInt(reYear)
+          class_id: selectedClass,
+          term: selectedTerm,
+          year: parseInt(selectedYear)
         }),
         fetchExamResultsFromSupabase({
-          class_id: reClassSelect,
-          term: reTermSelect,
-          year: parseInt(reYear)
+          class_id: selectedClass,
+          term: selectedTerm,
+          year: parseInt(selectedYear)
         })
       ]);
       miqdarList = (fetchedMiqdar || []).map(mapExamMiqdarToUi).filter(Boolean);
       resultsList = (fetchedResults || []).map(mapExamResultToUi).filter(Boolean);
     } catch (e) {
       console.warn('Failed to fetch from Supabase, checking local state:', e);
-      miqdarList = examMiqdar.filter(m => (m.classId === reClassSelect || m.class_id === reClassSelect) && m.term === reTermSelect && String(m.year) === String(reYear));
-      resultsList = examResults.filter(e => (e.classId === reClassSelect || e.class_id === reClassSelect) && e.term === reTermSelect && String(e.year) === String(reYear));
+      miqdarList = examMiqdar.filter(m => (m.classId === selectedClass || m.class_id === selectedClass) && m.term === selectedTerm && String(m.year) === String(selectedYear));
+      resultsList = examResults.filter(e => (e.classId === selectedClass || e.class_id === selectedClass) && e.term === selectedTerm && String(e.year) === String(selectedYear));
     }
 
     const loadedStudents = students.map(s => {
@@ -583,8 +626,10 @@ export default function Exams() {
       };
     });
 
+    if (loadSeq !== reLoadSeqRef.current) return;
+
     setReStudents({
-      title: `${cls ? (cls.class_name || cls.name) : ''} — ${reTermSelect === 'first' ? 'پہلی' : 'دوسری'} ششماہی ${reYear}`,
+      title: `${cls ? (cls.class_name || cls.name) : ''} — ${selectedTerm === 'first' ? 'پہلی' : 'دوسری'} ششماہی ${selectedYear}`,
       list: loadedStudents
     });
   };
@@ -640,8 +685,8 @@ export default function Exams() {
         const next = [...prev];
         updatedMapped.forEach(u => {
           const idx = next.findIndex(e =>
-            (u.studentId && (e.studentId === u.studentId || e.student_id === u.studentId)) ||
-            (u.regNo && e.regNo === u.regNo) &&
+            ((u.studentId && (e.studentId === u.studentId || e.student_id === u.studentId)) ||
+              (u.regNo && e.regNo === u.regNo)) &&
             e.term === u.term &&
             String(e.year) === String(u.year)
           );
@@ -833,7 +878,7 @@ export default function Exams() {
             <div className="grid-row" style={{ marginBottom: "14px" }}>
               <div>
                 <label>کلاس منتخب کریں</label>
-                <select id="mqClassSelect" value={mqClassSelect} onChange={e => setMqClassSelect(e.target.value)}>
+                <select id="mqClassSelect" value={mqClassSelect} onChange={e => { resetMiqdarClassLoad(); setMqClassSelect(e.target.value); }}>
                   <option value="">کلاس منتخب کریں...</option>
                   {classesList.map(c => (
                     <option key={c.id} value={c.id}>{c.name || c.className || c.class_name || c.id}</option>
@@ -842,14 +887,14 @@ export default function Exams() {
               </div>
               <div>
                 <label>ششماہی</label>
-                <select id="mqTermSelect" value={mqTermSelect} onChange={e => setMqTermSelect(e.target.value)}>
+                <select id="mqTermSelect" value={mqTermSelect} onChange={e => { resetMiqdarClassLoad(); setMqTermSelect(e.target.value); }}>
                   <option value="first">پہلی ششماہی</option>
                   <option value="second">دوسری ششماہی</option>
                 </select>
               </div>
               <div>
                 <label>سال</label>
-                <input type="number" id="mqYear" value={mqYear} onChange={e => setMqYear(e.target.value)} min="2020" max="2035" />
+                <input type="number" id="mqYear" value={mqYear} onChange={e => { resetMiqdarClassLoad(); setMqYear(e.target.value); }} min="2020" max="2035" />
               </div>
             </div>
             <div className="btn-container" style={{ marginTop: "0" }}>
@@ -976,18 +1021,18 @@ export default function Exams() {
             <div className="grid-row">
               <div>
                 <label>رجسٹریشن نمبر</label>
-                <input type="text" id="mqIndId" value={mqIndId} onChange={e => setMqIndId(e.target.value)} placeholder="رجسٹریشن نمبر..." />
+                <input type="text" id="mqIndId" value={mqIndId} onChange={e => { resetMiqdarIndividualLoad(); setMqIndId(e.target.value); }} placeholder="رجسٹریشن نمبر..." />
               </div>
               <div>
                 <label>ششماہی</label>
-                <select id="mqIndTerm" value={mqIndTerm} onChange={e => setMqIndTerm(e.target.value)}>
+                <select id="mqIndTerm" value={mqIndTerm} onChange={e => { resetMiqdarIndividualLoad(); setMqIndTerm(e.target.value); }}>
                   <option value="first">پہلی ششماہی</option>
                   <option value="second">دوسری ششماہی</option>
                 </select>
               </div>
               <div>
                 <label>سال</label>
-                <input type="number" id="mqIndYear" value={mqIndYear} onChange={e => setMqIndYear(e.target.value)} min="2020" max="2035" />
+                <input type="number" id="mqIndYear" value={mqIndYear} onChange={e => { resetMiqdarIndividualLoad(); setMqIndYear(e.target.value); }} min="2020" max="2035" />
               </div>
             </div>
             <div className="btn-container" style={{ marginTop: "12px" }}>
@@ -1047,7 +1092,7 @@ export default function Exams() {
             <div className="grid-row" style={{ marginBottom: "14px" }}>
               <div>
                 <label>کلاس</label>
-                <select id="reClassSelect" value={reClassSelect} onChange={e => setReClassSelect(e.target.value)}>
+                <select id="reClassSelect" value={reClassSelect} onChange={e => { resetResultEntryLoad(); setReClassSelect(e.target.value); }}>
                   <option value="">کلاس منتخب کریں...</option>
                   {classesList.map(c => (
                     <option key={c.id} value={c.id}>{c.name || c.className || c.class_name || c.id}</option>
@@ -1056,14 +1101,14 @@ export default function Exams() {
               </div>
               <div>
                 <label>ششماہی</label>
-                <select id="reTermSelect" value={reTermSelect} onChange={e => setReTermSelect(e.target.value)}>
+                <select id="reTermSelect" value={reTermSelect} onChange={e => { resetResultEntryLoad(); setReTermSelect(e.target.value); }}>
                   <option value="first">پہلی ششماہی</option>
                   <option value="second">دوسری ششماہی</option>
                 </select>
               </div>
               <div>
                 <label>سال</label>
-                <input type="number" id="reYear" value={reYear} onChange={e => setReYear(e.target.value)} min="2020" max="2035" />
+                <input type="number" id="reYear" value={reYear} onChange={e => { resetResultEntryLoad(); setReYear(e.target.value); }} min="2020" max="2035" />
               </div>
             </div>
             <div className="btn-container">

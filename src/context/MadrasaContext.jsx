@@ -3130,8 +3130,8 @@ export function MadrasaProvider({ children }) {
             const studentId = d.student_id;
             const regNo = d.students?.roll_number;
             const idx = localMiqdar.findIndex(m =>
-              (studentId && (m.student_id === studentId || m.studentId === studentId)) ||
-              (regNo && m.regNo === regNo) &&
+              ((studentId && (m.student_id === studentId || m.studentId === studentId)) ||
+                (regNo && m.regNo === regNo)) &&
               m.term === d.term &&
               String(m.year) === String(d.year)
             );
@@ -3170,8 +3170,8 @@ export function MadrasaProvider({ children }) {
         const studentId = d.student_id;
         const regNo = d.regNo;
         const idx = localMiqdar.findIndex(m =>
-          (studentId && (m.student_id === studentId || m.studentId === studentId)) ||
-          (regNo && m.regNo === regNo) &&
+          ((studentId && (m.student_id === studentId || m.studentId === studentId)) ||
+            (regNo && m.regNo === regNo)) &&
           m.term === d.term &&
           String(m.year) === String(d.year)
         );
@@ -3299,8 +3299,8 @@ export function MadrasaProvider({ children }) {
             const studentId = d.student_id;
             const regNo = d.students?.roll_number;
             const idx = localResults.findIndex(e =>
-              (studentId && (e.student_id === studentId || e.studentId === studentId)) ||
-              (regNo && e.regNo === regNo) &&
+              ((studentId && (e.student_id === studentId || e.studentId === studentId)) ||
+                (regNo && e.regNo === regNo)) &&
               e.term === d.term &&
               String(e.year) === String(d.year)
             );
@@ -3339,8 +3339,8 @@ export function MadrasaProvider({ children }) {
         const studentId = d.student_id;
         const regNo = d.regNo;
         const idx = localResults.findIndex(e =>
-          (studentId && (e.student_id === studentId || e.studentId === studentId)) ||
-          (regNo && e.regNo === regNo) &&
+          ((studentId && (e.student_id === studentId || e.studentId === studentId)) ||
+            (regNo && e.regNo === regNo)) &&
           e.term === d.term &&
           String(e.year) === String(d.year)
         );
