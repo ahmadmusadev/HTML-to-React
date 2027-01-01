@@ -350,6 +350,10 @@ html[data-theme="dark"] .es-table thead tr.es-sub-head th {
   background: rgba(148, 163, 184, 0.12);
 }
 
+html[data-theme="dark"] .exam-sheet-entry .es-table tbody tr.es-row-absent {
+  background: rgba(148, 163, 184, 0.16) !important;
+}
+
 html[data-theme="dark"] .es-table tbody td {
   border-color: #333338;
 }
@@ -384,7 +388,7 @@ html[data-theme="dark"] .es-table tbody td {
 }
 
 html[data-theme="dark"] .es-class-note {
-  color: #fcd34d;
+  color: #fcd34d !important;
 }
 
 .es-row-error {
@@ -396,7 +400,7 @@ html[data-theme="dark"] .es-class-note {
 }
 
 html[data-theme="dark"] .es-row-error {
-  color: #fca5a5;
+  color: #fca5a5 !important;
 }
 
 .es-input-wrap {
@@ -422,9 +426,18 @@ html[data-theme="dark"] .es-row-error {
 }
 
 html[data-theme="dark"] .exam-sheet-entry .es-table .es-input-invalid {
-  border-color: #f87171;
-  background: #451a1a;
-  color: #fecaca;
+  border-color: #f87171 !important;
+  background: #451a1a !important;
+  color: #fecaca !important;
+}
+
+html[data-theme="dark"] .exam-sheet-entry .es-table .es-input-invalid:focus {
+  border-color: #fca5a5 !important;
+  background: #451a1a !important;
+  color: #fef2f2 !important;
+  outline: 2px solid #f87171 !important;
+  outline-offset: 1px;
+  box-shadow: 0 0 0 2px rgba(248, 113, 113, 0.35) !important;
 }
 
 .exam-sheet-entry .es-table .es-input-missing {
@@ -432,7 +445,7 @@ html[data-theme="dark"] .exam-sheet-entry .es-table .es-input-invalid {
 }
 
 html[data-theme="dark"] .exam-sheet-entry .es-table .es-input-missing {
-  border-color: #fbbf24;
+  border-color: #fbbf24 !important;
 }
 
 .es-field-error {
@@ -444,7 +457,7 @@ html[data-theme="dark"] .exam-sheet-entry .es-table .es-input-missing {
 }
 
 html[data-theme="dark"] .es-field-error {
-  color: #fca5a5;
+  color: #fca5a5 !important;
 }
 
 .es-cell-total {
@@ -485,24 +498,24 @@ html[data-theme="dark"] .es-field-error {
   color: #991b1b;
 }
 
-html[data-theme="dark"] .es-grade--high {
+html[data-theme="dark"] .exam-sheet-entry .es-grade--high {
   background: #064e3b;
-  color: #86efac;
+  color: #86efac !important;
 }
 
-html[data-theme="dark"] .es-grade--good {
+html[data-theme="dark"] .exam-sheet-entry .es-grade--good {
   background: #1e3a8a;
-  color: #bfdbfe;
+  color: #bfdbfe !important;
 }
 
-html[data-theme="dark"] .es-grade--pass {
+html[data-theme="dark"] .exam-sheet-entry .es-grade--pass {
   background: #78350f;
-  color: #fde68a;
+  color: #fde68a !important;
 }
 
-html[data-theme="dark"] .es-grade--fail {
+html[data-theme="dark"] .exam-sheet-entry .es-grade--fail {
   background: #451a1a;
-  color: #fca5a5;
+  color: #fca5a5 !important;
 }
 
 .exam-sheet-entry .es-table .es-remarks-input {
